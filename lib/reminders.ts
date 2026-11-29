@@ -160,6 +160,17 @@ export async function takeReminders(): Promise<Reminder[]> {
 export const EXPORT_COLUMNS = ['Call number', 'Title', 'Member', 'Lent', 'Due', 'Returned', 'Handover'] as const;
 
 /**
+ * Rows as CSV text: one line per row, commas between cells, and any cell
+ * with a comma, quote or line break wrapped in quotes (quotes doubled), so
+ * "Rich Dad, Poor Dad" stays in one cell. Lines end with \r\n, as CSV
+ * expects.
+ */
+export function toCsv(rows: readonly (readonly string[])[]): string {
+  const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+  return rows.map((row) => row.map(cell).join(',')).join('\r\n');
+}
+
+/**
  * Every loan, oldest first, as the Sunday backup's rows: dates as
  * YYYY-MM-DD in India. A member who deleted their account appears by the
  * name kept on the loan, marked "(left)". No phone, email or address.
