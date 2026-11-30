@@ -10,6 +10,7 @@ import type {
   MoreTimeItem,
   OverdueItem,
   PaymentItem,
+  PlaceItem,
   RequestsItem,
   SetAsideItem,
   SignUpItem,
@@ -18,12 +19,15 @@ import type {
 import { addDays, addMonths, daysLate, MAX_LOAN_MONTHS, todayInIndia } from '@/lib/desk-loans';
 import { SET_ASIDE_DAYS } from '@/lib/desk-requests';
 import { MAX_MORE_TIME_ASKS } from '@/lib/more-time';
+import { PROBLEM_LABELS } from '@/lib/place-suggestions';
+import { PLACE_KINDS } from '@/lib/places-shared';
 import { LIFE_STAGE_LABEL, STATUS_COPY, type ChangeableField } from '@/lib/members';
 import {
   approveDetailsChange,
   approveMoreTimeAction,
   approveSignUpsAction,
   acceptRequestsAction,
+  closeSuggestionAction,
   declineDetailsChange,
   declineMoreTimeAction,
   declineRequestsAction,
@@ -37,6 +41,7 @@ import {
 } from '../actions';
 import DeskForm from '../DeskForm';
 import ExtendChoices from '../ExtendChoices';
+import CopyButton from './CopyButton';
 import DeclinePanel from './DeclinePanel';
 import { day } from './format';
 import InboxButton from './InboxButton';
@@ -51,6 +56,7 @@ export const KIND_LABEL: Record<InboxKind, string> = {
   change: 'Details change',
   more_time: 'More time',
   turn: 'First in line',
+  place: 'Place suggestion',
 };
 
 /**
@@ -76,6 +82,8 @@ export default function InboxCard({ item }: { item: InboxItem }) {
       return <MoreTimeCard item={item} />;
     case 'turn':
       return <TurnCard item={item} />;
+    case 'place':
+      return <PlaceCard item={item} />;
   }
 }
 
@@ -583,6 +591,114 @@ function TurnCard({ item }: { item: TurnItem }) {
           </li>
         ))}
       </ol>
+    </Card>
+  );
+}
+
+// ---------- Book Map suggestions (C3) ----------
+
+/** The hosted Studio (library_dataset/sanity.cli.ts, studioHost). */
+const STUDIO_URL = 'https://bibliophagist-library.sanity.studio';
+
+/**
+ * A visitor's suggestion: a new place (each field with a Copy, then "Open a
+ * new place in Studio" to paste them in), or something wrong with a place
+ * (straight to that place in Studio). Done or Dismiss clears it.
+ */
+function PlaceCard({ item }: { item: PlaceItem }) {
+  const s = item.suggestion;
+  const ids: [string, string][] = [['suggestionId', s.id]];
+  const from = s.from_name ? `from ${s.from_name}` : 'no name given';
+  const kindLabel = s.place_kind ? PLACE_KINDS.find((k) => k.value === s.place_kind)?.label : null;
+
+  const copyable = (value: string | null, what: string): ReactNode =>
+    value ? (
+      <span className="inbox-copyable">
+        <span>{value}</span>
+        <CopyButton text={value} what={what} />
+      </span>
+    ) : null;
+
+  const studio =
+    s.kind === 'fix' && s.place_id ? (
+      <a
+        href={`${STUDIO_URL}/intent/edit/id=${encodeURIComponent(s.place_id)};type=place/`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn btn-primary"
+      >
+        Open this place in Studio
+      </a>
+    ) : (
+      <a href={`${STUDIO_URL}/intent/create/type=place/`} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+        Open a new place in Studio
+      </a>
+    );
+
+  return (
+    <Card
+      kind={s.kind === 'fix' ? 'Place: something wrong' : 'Place: new'}
+      title={s.place_name}
+      sub={
+        s.kind === 'fix'
+          ? `${s.problem ? PROBLEM_LABELS[s.problem] : 'Something’s wrong'} · ${day(s.created_at)}, ${from}`
+          : `Suggested ${day(s.created_at)}, ${from}`
+      }
+      actions={
+        <>
+          {studio}
+          <InboxButton
+            action={closeSuggestionAction}
+            fields={[...ids, ['outcome', 'done']]}
+            label="Done"
+            busy="Saving…"
+            stamp="Done"
+            variant="secondary"
+            shortcut="a"
+          />
+          <InboxButton
+            action={closeSuggestionAction}
+            fields={[...ids, ['outcome', 'dismissed']]}
+            label="Dismiss"
+            busy="Dismissing…"
+            stamp="Dismissed"
+            variant="secondary"
+          />
+        </>
+      }
+    >
+      {s.kind === 'fix' ? (
+        <>
+          <Facts rows={[['Region', s.region]]} />
+          {s.about && <p className="inbox-quote">&ldquo;{s.about}&rdquo;</p>}
+        </>
+      ) : (
+        <Facts
+          rows={[
+            ['Name', copyable(s.place_name, 'the name')],
+            ['Region', s.region],
+            ['Area', copyable(s.area, 'the area')],
+            ['Kind', kindLabel ?? <span className="desk-muted">Not sure</span>],
+            [
+              'Link',
+              s.link ? (
+                <span className="inbox-copyable">
+                  <a href={s.link} target="_blank" rel="noopener noreferrer nofollow">
+                    {s.link}
+                  </a>
+                  <CopyButton text={s.link} what="the link" />
+                </span>
+              ) : null,
+            ],
+            ['What’s good there', copyable(s.about, 'the note')],
+          ]}
+        />
+      )}
+      <p className="inbox-note">
+        {s.kind === 'fix'
+          ? 'Fix it in Studio and publish, then mark it Done.'
+          : 'Check it first. Then open a new place in Studio, paste these in, pick the region and publish, then mark it Done.'}
+      </p>
     </Card>
   );
 }

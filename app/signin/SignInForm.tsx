@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { InviteText } from '@/components/JoinOrInvite';
 import { authClient } from '@/lib/auth/client';
 import type { SignInDestination } from './page';
 
@@ -38,9 +39,17 @@ async function withinTimeout<T>(request: Promise<T>): Promise<T | 'timeout'> {
  * `next` (/account, or /desk for the librarian's sign-in), which must stay
  * a path proxy.ts runs on: that's where the return trip becomes the login
  * cookie. The address is absolute because the link is opened from Neon
- * Auth's own site. An empty joinUrl hides the "Join the library" line.
+ * Auth's own site. `join` is the "New here?" line: the Join form link while
+ * sign-ups are open, how to ask for an invite while they're closed, or
+ * nothing (null, the librarian's sign-in).
  */
-export default function SignInForm({ next, joinUrl }: { next: SignInDestination; joinUrl: string }) {
+export default function SignInForm({
+  next,
+  join,
+}: {
+  next: SignInDestination;
+  join: { open: boolean; url: string } | null;
+}) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
   const busy = state.kind === 'busy';
@@ -135,13 +144,19 @@ export default function SignInForm({ next, joinUrl }: { next: SignInDestination;
         </p>
       )}
 
-      {joinUrl && (
+      {join && (
         <p className="member-hint">
           New here?{' '}
-          <a href={joinUrl} target="_blank" rel="noopener noreferrer">
-            Join the library
-          </a>{' '}
-          first.
+          {join.open ? (
+            <>
+              <a href={join.url} target="_blank" rel="noopener noreferrer">
+                Join the library
+              </a>{' '}
+              first.
+            </>
+          ) : (
+            <InviteText />
+          )}
         </p>
       )}
     </>

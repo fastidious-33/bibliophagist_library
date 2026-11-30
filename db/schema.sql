@@ -241,6 +241,17 @@ alter table more_time_asks drop constraint if exists more_time_asks_extra_check;
 alter table more_time_asks add constraint more_time_asks_extra_check
   check (extra in ('15 days', '30 days', '45 days', '1 week', '2 weeks', '1 month'));
 
+-- Added 2026-11-30 (Q1): settings the librarian changes at the desk.
+-- `signups_open`: whether the site shows the Join form link (true) or
+-- "Sign-ups are by invite" (false). Starts closed; the desk opens it.
+create table if not exists settings (
+  name       text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+insert into settings (name, value) values ('signups_open', 'false'::jsonb)
+on conflict (name) do nothing;
+
 -- So the daily run never sends the same reminder twice in a day.
 create table if not exists reminders_sent (
   loan_id uuid not null references loans (id) on delete cascade,
@@ -248,3 +259,34 @@ create table if not exists reminders_sent (
   sent_on date not null,
   primary key (loan_id, kind, sent_on)
 );
+
+-- Added 2026-12-01 (The Book Map, C3): suggestions from visitors, no
+-- sign-in needed. A new place (`kind = 'new'`) or a problem with one on
+-- the map (`kind = 'fix'`, `place_id` = its Sanity id). They wait in the
+-- desk inbox until the librarian marks them done or dismissed; the place
+-- itself is only ever changed by hand in Studio.
+-- `sender_hash`: a salted hash of the sender's connection, only for the
+-- daily limit. Cleared after two days (lib/place-suggestions.ts).
+create table if not exists place_suggestions (
+  id           uuid primary key default gen_random_uuid(),
+  kind         text not null check (kind in ('new', 'fix')),
+  place_id     text,
+  place_name   text not null,
+  region       text,
+  area         text,
+  place_kind   text,
+  link         text,
+  about        text,
+  problem      text check (problem in ('closed', 'moved', 'wrong_link', 'other')),
+  from_name    text,
+  sender_hash  text,
+  status       text not null default 'new' check (status in ('new', 'done', 'dismissed')),
+  created_at   timestamptz not null default now(),
+  handled_at   timestamptz,
+  check (kind = 'new' or place_id is not null)
+);
+
+create index if not exists place_suggestions_new_idx on place_suggestions (created_at)
+  where status = 'new';
+create index if not exists place_suggestions_sender_idx on place_suggestions (sender_hash, created_at)
+  where sender_hash is not null;

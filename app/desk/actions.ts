@@ -49,6 +49,8 @@ import {
 import { approveMoreTime, declineMoreTime } from '@/lib/more-time';
 import { copiesOf, getAvailability } from '@/lib/availability';
 import { getHoldings } from '@/lib/requests';
+import { setSignupsOpen } from '@/lib/settings';
+import { closeSuggestion } from '@/lib/place-suggestions';
 import { lineBookOf, moveInLine, removeFromLine, setAsideFromLine } from '@/lib/waitlist';
 import { deleteMember, formatCardNo, type LifeStage, type MemberStatus } from '@/lib/members';
 import type { DeskResult } from './DeskForm';
@@ -223,6 +225,26 @@ export async function removeMember(_previous: DeskResult, form: FormData): Promi
   revalidatePath('/desk');
   revalidatePath('/desk/members');
   redirect(`/desk/members?removed=${loginRemoved ? 'done' : 'login-kept'}`);
+}
+
+/**
+ * The "Sign-ups open / closed" switch (Q1): open shows the Join form link
+ * on the site; closed shows how to ask for an invite.
+ */
+export async function setSignupsAction(form: FormData): Promise<void> {
+  await requireLibrarian();
+  await setSignupsOpen(form.get('open') === 'true');
+  revalidatePath('/desk', 'layout');
+}
+
+/** A Book Map suggestion (C3): done (handled in Studio) or dismissed. */
+export async function closeSuggestionAction(_previous: DeskResult, form: FormData): Promise<DeskResult> {
+  await requireLibrarian();
+  const outcome = form.get('outcome') === 'dismissed' ? 'dismissed' : 'done';
+  const closed = await closeSuggestion(idField(form, 'suggestionId'), outcome);
+  if (!closed) return { error: ALREADY_DECIDED };
+  revalidatePath('/desk');
+  return { message: outcome === 'done' ? 'Done' : 'Dismissed' };
 }
 
 /** A member's own book limit (books at once: requests, set-asides and loans together). */

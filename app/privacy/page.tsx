@@ -45,6 +45,11 @@ export default function PrivacyPage() {
           <li>
             <strong>A courier address,</strong> only if a book goes by courier, and only until it&rsquo;s back.
           </li>
+          <li>
+            <strong>A Book Map suggestion</strong> (no sign-in needed): what you tell me about the place, and your
+            name only if you give it, which only I see. To stop spam, a scrambled stand-in for your internet
+            connection (never the address itself) is kept for two days, then deleted.
+          </li>
         </ul>
 
         <h2 className="subhead">Why</h2>

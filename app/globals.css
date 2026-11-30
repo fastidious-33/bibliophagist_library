@@ -48,6 +48,15 @@
   --wheel-fiction: #6e2a17, #8a3a21, #a8532d, #c26f43, #d48a5f;
   --wheel-non-fiction: #1f2a48, #34436b, #4d5f8e, #6a7eae, #8799c6;
 
+  /* The Book Map: each kind of place's ink, for its bookmark's stripe,
+     stamp and tassel (2026-12-01). Bookstores oxblood, libraries ledger blue,
+     second-hand bottle green, raddiwalas ochre, clubs plum; all dark
+     enough to read as small bold text on the paper. */
+  --kind-bookstore: #8c3b22;
+  --kind-library: #2e3a5c;
+  --kind-second-hand: #3d5a35;
+  --kind-raddiwala: #85570f;
+  --kind-club: #6a3460;
 
   /* Dimming: one mechanism at a time (alpha), never alpha + light weight.
      Dark theme raises these because text thins out on dark paper. */
@@ -94,6 +103,15 @@
      checked the same way against the dark paper. */
   --wheel-fiction: #8f5426, #b06e36, #d8975a, #e5b283, #f0cfaa;
   --wheel-non-fiction: #56763f, #769756, #9cbc7f, #b9d3a1, #d5e7c4;
+
+  /* The Book Map's kinds after dark, lifted to read on
+     the dark paper and kept apart from each other (the amber stamp and
+     the moss ledger are already taken, so libraries turn blue). */
+  --kind-bookstore: #e0a070;
+  --kind-library: #93b4dc;
+  --kind-second-hand: #9cbc7f;
+  --kind-raddiwala: #e3c45f;
+  --kind-club: #d3a0c8;
 
   --dim-soft: 0.9;
   --dim: 0.8;
@@ -463,27 +481,44 @@ mark {
 
 /* A line in the librarian's voice, signed off like a letter. */
 .footer-sign {
-  margin: 0 0 1.25rem;
+  margin: 0.25rem 0 1.75rem;
   font-style: italic;
   font-size: var(--step-0);
   color: var(--ink);
+  text-align: center;
 }
 
-/* The site map: Browse and The Librarian side by side, stacked on
-   narrow phones. */
+/* The site map: Browse, The Librarian, The Book Map and Elsewhere as one
+   compact block, centred under the sign-off with even gaps; the links
+   stay left-aligned in each column, for scanning. Two across on phones,
+   still centred. */
 .footer-map {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 14rem));
-  gap: 1.5rem 3rem;
+  grid-template-columns: repeat(4, auto);
+  justify-content: center;
+  gap: 1.5rem 6rem;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 1100px) {
   .footer-map {
-    grid-template-columns: 1fr;
+    column-gap: 4rem;
+  }
+}
+@media (max-width: 760px) {
+  .footer-map {
+    column-gap: 2.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-map {
+    grid-template-columns: repeat(2, auto);
+    gap: 1.75rem 2.5rem;
   }
 }
 
 .footer-heading {
+  color: var(--ink);
   margin: 0 0 0.5rem;
   font-family: var(--font-label);
   font-size: 0.78rem;
@@ -507,20 +542,25 @@ mark {
 }
 
 .footer-links a,
-.footer-social a {
+.footer-fine a {
   text-decoration: none;
   color: var(--stamp);
 }
 
 .footer-heading a:hover,
 .footer-links a:hover,
-.footer-social a:hover {
+.footer-fine a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.footer-social {
-  margin: 1.5rem 0 0;
+/* Privacy: the fine print, under a hairline across the footer. */
+.footer-fine {
+  margin: 1.75rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(var(--charcoal-rgb), var(--rule));
+  font-size: var(--step--1);
+  text-align: center;
 }
 
 /* ---------- Home: the quotes clock ---------- */
@@ -741,6 +781,14 @@ mark {
   font-weight: 300;
   font-size: var(--step-2);
   color: rgba(var(--charcoal-rgb), var(--dim-soft));
+}
+
+/* "Pick a door and step through." (Q2), tucked under the heading. */
+.doors-hint {
+  margin: -1.9rem 0 2.5rem;
+  text-align: center;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 .doors {
@@ -1456,6 +1504,30 @@ mark {
 
 .bookshelf-wall[data-rest='ajar-one'] .bookshelf-wall-face::before {
   opacity: 0;
+}
+
+/* The one-time peek (Q2, useDoorOpening's data-peek): the first time the
+   wall scrolls into view, the book tips and the door pops a crack further
+   than at rest, then settles back. Before the hover, focus and opening
+   rules, so those win if they happen at the same time. */
+.bookshelf-wall[data-peek] .bookshelf-wall-lever {
+  transform: rotateX(-30deg);
+  border-radius: 0 0 3px 3px;
+  box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    0 -4px 8px rgba(0, 0, 0, 0.55);
+}
+
+.bookshelf-wall[data-peek] .bookshelf-wall-door {
+  transform: translateX(-10%);
+  transition-duration: 0.7s;
+}
+
+.bookshelf-wall[data-peek] .bookshelf-wall-face::before {
+  opacity: 0;
+}
+
+.bookshelf-wall[data-peek] .door-inside-light {
+  opacity: 1;
 }
 
 .bookshelf-wall:focus-visible .bookshelf-wall-lever {
@@ -2575,6 +2647,29 @@ mark {
   opacity: 0.25;
 }
 
+/* The one-time peek (Q2, data-peek; with a mouse only): the doors swing
+   open a little, quicker than their usual swing, then close again. */
+.castle[data-peek] .castle-leaf,
+.castle[data-peek] .castle-leaf::after {
+  transition-duration: 0.9s;
+}
+
+.castle[data-peek] .castle-leaf--left {
+  transform: rotateY(16deg);
+}
+
+.castle[data-peek] .castle-leaf--right {
+  transform: rotateY(-12deg);
+}
+
+.castle[data-peek] .castle-leaf::after {
+  opacity: 0.35;
+}
+
+.castle[data-peek] .door-inside-light {
+  opacity: 1;
+}
+
 .castle:focus-visible .castle-leaf,
 .castle:focus-visible .castle-leaf::after,
 .castle[data-opening] .castle-leaf,
@@ -3466,6 +3561,479 @@ mark {
   border-color: var(--ledger);
 }
 
+/* ---------- The Book Map (/map/[region]) ---------- */
+
+/* The home page's Book Map section: the map, cropped to the city, beside
+   one line and the link. Laid out like .genre-hero. */
+.home-map {
+  align-items: center;
+}
+
+.home-map-picture {
+  display: block;
+}
+
+.home-map .painting-frame img {
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: 45% 40%;
+}
+
+/* The Linschoten map as a wide strip, cropped to the city and river. */
+.map-banner {
+  margin-bottom: 2rem;
+}
+
+.map-banner .painting-frame img {
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+
+@media (max-width: 760px) {
+  .map-banner .painting-frame img {
+    aspect-ratio: 3 / 2;
+  }
+}
+
+/* Pune · Goa: the region tabs, like the header's links. */
+.map-regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  margin: 0 0 1.25rem;
+}
+
+.map-region {
+  font-family: var(--font-label);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  text-decoration: none;
+  padding-bottom: 0.15rem;
+  border-bottom: 2px solid transparent;
+}
+
+.map-region:hover {
+  color: var(--ink);
+}
+
+.map-region.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--stamp);
+}
+
+.map-toolbar {
+  margin-top: 1.5rem;
+}
+
+.map-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.map-groups {
+  margin-top: 1rem;
+}
+
+.map-group {
+  margin-top: 2.25rem;
+}
+
+/* An area's name, ruled off like a ledger heading. */
+.map-area {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.35);
+  font-size: var(--step-1);
+  font-weight: 400;
+}
+
+/* Bookmarks stand in a row, each as tall as its text: about four across
+   on a laptop, two on a phone. Room above for the tassels. */
+.place-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  align-items: start;
+  gap: 2.4rem 1.4rem;
+  margin: 1rem 0 0;
+  padding: 1.6rem 0 0;
+  list-style: none;
+}
+
+/* Marks on a bookmark: "My club" and "Closed" stamps, "Librarian's pick". */
+.place-stamp {
+  font-size: 0.66rem;
+  padding: 0.25rem 0.45rem 0.2rem;
+}
+
+.place-pick {
+  font-family: var(--font-accent);
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--stamp);
+}
+
+/* "Something wrong?" at the end of a place's links: quieter than they are. */
+.place-fix {
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  font-size: 0.8rem;
+}
+
+.map-suggest {
+  margin: 2.5rem 0 0;
+  font-size: 1.05rem;
+}
+
+/* The suggestion form (/map/suggest): the account's details form, a
+   readable width. */
+.suggest-form {
+  max-width: 36rem;
+}
+
+.suggest-form select {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--charcoal);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+}
+
+.suggest-form select:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 1px;
+}
+
+.suggest-about {
+  margin: 0;
+}
+
+.suggest-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.suggest-choices legend {
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.details-form .suggest-choices label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.details-form .suggest-choices input {
+  width: auto;
+}
+
+.details-form .suggest-choices label span {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+/* The honeypot: off-screen, not display:none (some bots skip hidden fields). */
+.suggest-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.suggest-thanks {
+  margin-top: 1rem;
+}
+
+.map-credit {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(var(--charcoal-rgb), 0.35);
+  font-size: var(--step--1);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.map-credit p {
+  margin: 0 0 0.4rem;
+}
+
+/* ---------- The Book Map's bookmarks (PlaceList's PlaceItem) ---------- */
+
+.bookmark-smallcaps {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.bookmark-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.8rem;
+  margin: 0.8rem 0 0;
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+}
+
+.bookmark-links a:not(.place-fix) {
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, var(--kind) 65%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.bookmark-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin-top: 0.45rem;
+}
+
+/* Two across on phones, a little smaller. */
+@media (max-width: 480px) {
+  .place-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.2rem 0.9rem;
+  }
+
+  .place-list .bookmark-body {
+    padding-left: 0.8rem;
+    padding-right: 0.7rem;
+  }
+
+  .place-list .bookmark-name {
+    font-size: 1.02rem;
+  }
+
+  .place-list .bookmark-note {
+    font-size: 0.88rem;
+  }
+
+  .place-list .bookmark-links {
+    font-size: 0.78rem;
+  }
+}
+
+/* Laid a little askew (three tilts, repeating); straightens on hover. */
+.bookmark {
+  --tilt: -0.7deg;
+  position: relative;
+  transform: rotate(var(--tilt));
+  transition: transform 0.25s ease;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.18));
+}
+
+.bookmark:nth-child(3n + 2) {
+  --tilt: 0.6deg;
+}
+
+.bookmark:nth-child(3n) {
+  --tilt: -0.25deg;
+}
+
+.bookmark:hover,
+.bookmark:focus-within {
+  --tilt: 0deg;
+}
+
+.bookmark.is-closed {
+  filter: grayscale(0.85) drop-shadow(0 4px 5px rgba(0, 0, 0, 0.12));
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookmark {
+    transition: none;
+  }
+}
+
+/* Kraft board with a faint fibre and a stripe of the kind's colour down
+   its spine edge. */
+.bookmark-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem 1rem 1.4rem 1.25rem;
+  background-color: var(--kraft);
+  background-image: linear-gradient(to right, var(--kind) 0 5px, transparent 5px),
+    repeating-linear-gradient(100deg, rgba(var(--charcoal-rgb), 0.03) 0 2px, transparent 2px 7px);
+}
+
+.bookmark-where {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--kind);
+}
+
+/* Names in the body face, bold: readable at any size. */
+.bookmark-name {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.bookmark-details {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-label);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: rgba(var(--ink-rgb), 0.85);
+}
+
+.bookmark-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* The kind, stamped at the top left like a library's ownership stamp:
+   tilted, double-ruled, in its own ink. Clear of every shape's quirk
+   (the tassel hole is centred; the dog-ear and the arch's steep side are
+   on the right; tips and tails are at the foot). */
+.bookmark-stamp {
+  align-self: flex-start;
+  margin: 0.15rem 0 0.75rem 0.1rem;
+  transform-origin: left center;
+  padding: 0.3rem 0.5rem 0.25rem;
+  font-family: var(--font-stamp);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--kind);
+  border: 2px solid var(--kind);
+  outline: 1px solid var(--kind);
+  outline-offset: 2px;
+  transform: rotate(-5deg);
+}
+
+/* The bookstore's hole, ringed in its colour, for the tassel's cord. */
+.bookmark-hole {
+  position: absolute;
+  top: 0.7rem;
+  left: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-left: -0.4rem;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 40%, var(--kraft)), inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* The tassel: a cord out of the hole, a bead, and a fringe. */
+.bookmark-tassel {
+  position: absolute;
+  z-index: 1;
+  top: -1.3rem;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 2.4rem;
+  background: var(--kind);
+  pointer-events: none;
+}
+
+.bookmark-tassel::before {
+  content: '';
+  position: absolute;
+  top: -0.25rem;
+  left: -0.25rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.bookmark-tassel::after {
+  content: '';
+  position: absolute;
+  top: -1.2rem;
+  left: -0.45rem;
+  width: 0.95rem;
+  height: 1rem;
+  background: repeating-linear-gradient(to right, var(--kind) 0 1.5px, transparent 1.5px 3px);
+  clip-path: polygon(35% 100%, 65% 100%, 100% 0, 0 0);
+}
+
+/* -- The shapes -- */
+
+.bookmark[data-kind='bookstore'] .bookmark-body {
+  padding-top: 1.9rem;
+  padding-bottom: 2.6rem;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.5rem), 50% 100%, 0 calc(100% - 1.5rem));
+}
+
+.bookmark[data-kind='library'] .bookmark-body {
+  padding-top: 2.2rem;
+  border-radius: 50% 50% 3px 3px / 3.2rem 3.2rem 3px 3px;
+}
+
+.bookmark[data-kind='club'] .bookmark-body {
+  padding-bottom: 2.6rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1.5rem), 0 100%);
+}
+
+.bookmark[data-kind='raddiwala'] .bookmark-body {
+  padding-bottom: 2rem;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 0.5rem),
+    93% 100%,
+    85% calc(100% - 0.7rem),
+    76% calc(100% - 0.15rem),
+    67% calc(100% - 0.9rem),
+    58% calc(100% - 0.3rem),
+    49% calc(100% - 0.8rem),
+    40% 100%,
+    31% calc(100% - 0.6rem),
+    22% calc(100% - 0.1rem),
+    13% calc(100% - 0.8rem),
+    6% calc(100% - 0.3rem),
+    0 calc(100% - 0.7rem)
+  );
+}
+
+/* Second-hand: the top corner dog-eared, the fold showing darker. */
+.bookmark[data-kind='second-hand'] .bookmark-body {
+  clip-path: polygon(0 0, calc(100% - 1.8rem) 0, 100% 1.8rem, 100% 100%, 0 100%);
+}
+
+.bookmark[data-kind='second-hand'] .bookmark-body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--kraft) 72%, #000) 50%);
+}
+
 /* ---------- Genres (/catalog/genres, /catalog/genres/[slug]) ---------- */
 
 /* Painting beside the title and intro; stacked on phones. */
@@ -3535,69 +4103,6 @@ mark {
 .genre-index-count {
   font-family: var(--font-label);
   font-variant-numeric: tabular-nums;
-  color: rgba(var(--charcoal-rgb), var(--dim));
-}
-
-/* The catalog's genre shelf: plain tabs with the name and count, like the
-   labelled dividers in a card-catalogue drawer. */
-.genre-shelf {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0.75rem;
-}
-
-.genre-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  height: 100%;
-  padding: 0.65rem 0.85rem;
-  background: var(--kraft);
-  border: 1px solid rgba(var(--charcoal-rgb), 0.3);
-  border-radius: 2px;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.15s ease;
-}
-
-.genre-card:hover {
-  border-color: var(--stamp);
-}
-
-.genre-card-name {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.genre-card:hover .genre-card-name {
-  color: var(--stamp);
-}
-
-/* The genre currently filtering the catalog search. A second line of
-   stamp via box-shadow, so the tab doesn't shift. */
-.genre-card.is-active {
-  border-color: var(--stamp);
-  box-shadow: 0 0 0 1px var(--stamp);
-}
-
-.genre-card.is-active .genre-card-name {
-  color: var(--stamp);
-}
-
-/* Where a genre card scrolls to: a little air above the results. */
-.catalog-results {
-  scroll-margin-top: 1.5rem;
-}
-
-.genre-card-count {
-  font-family: var(--font-label);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--step--1);
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
@@ -5037,6 +5542,18 @@ mark {
   font-size: 0.92rem;
 }
 
+/* A waived payment on the Payments tab: the usual amount struck through,
+   and a small Waived stamp in place of the payment details. */
+.account-list s {
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.account-waived {
+  font-size: 0.68rem;
+  color: var(--ledger);
+  border-color: var(--ledger);
+}
+
 .account-upi-box {
   display: flex;
   flex-wrap: wrap;
@@ -5199,6 +5716,34 @@ mark {
   gap: 0.6rem;
 }
 
+/* "Sign-ups: Open · Close" (Q1): the state, and one click to flip it. */
+.desk-signups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  font-family: var(--font-label);
+  font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.desk-signups strong {
+  color: var(--ink);
+}
+
+.desk-signups strong.is-open {
+  color: var(--ledger);
+}
+
+.desk-signups .text-button {
+  font-size: 0.85rem;
+}
+
+.desk-signups-warning {
+  flex-basis: 100%;
+  color: var(--stamp);
+}
+
 /* The desk's search box, at the top of the sidebar. 1rem, so phones don't
    zoom in on focus. */
 .desk-side-search input {
@@ -5278,7 +5823,17 @@ mark {
   font-size: 0.9rem;
 }
 
-/* A member's book limit, on their file. */
+/* A member's book limit, on their file: a line of text, or its box while
+   being changed. */
+.desk-limit-line {
+  margin: 0;
+  color: var(--ink);
+}
+
+.desk-limit .desk-add {
+  margin-top: 0.5rem;
+}
+
 .desk-limit {
   margin-top: 1.2rem;
 }
@@ -5825,6 +6380,19 @@ mark {
   color: var(--charcoal);
   cursor: pointer;
   text-align: left;
+}
+
+/* A Book Map suggestion's field with its "Copy" beside it. */
+.inbox-copyable {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.inbox-copy {
+  font-size: 0.8rem;
 }
 
 .inbox-chip.is-on {

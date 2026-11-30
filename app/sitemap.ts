@@ -3,6 +3,7 @@ import { SITE_URL as BASE_URL } from '@/lib/site';
 import { getBooks } from '@/lib/sanity';
 import { getGenres, type Genre } from '@/lib/genres';
 import { ROOMS } from '@/lib/librarian';
+import { getRegions } from '@/lib/places';
 
 export const revalidate = 86400;
 
@@ -16,6 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (err) {
     console.error('Sitemap: could not load genres:', err);
   }
+  // Empty when Sanity can't be reached; the regions return next time.
+  const regions = await getRegions();
   return [
     { url: `${BASE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${BASE_URL}/browse`, changeFrequency: 'monthly', priority: 0.8 },
@@ -29,6 +32,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/story`, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${BASE_URL}/borrow`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${BASE_URL}/map`, changeFrequency: 'weekly', priority: 0.7 },
+    ...regions.map((r) => ({
+      url: `${BASE_URL}/map/${r.slug}`,
+      changeFrequency: 'weekly' as const,
+      priority: 0.6,
+    })),
     { url: `${BASE_URL}/librarian`, changeFrequency: 'monthly', priority: 0.5 },
     ...ROOMS.map((room) => ({
       url: `${BASE_URL}${room.href}`,

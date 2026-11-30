@@ -6,10 +6,11 @@ import { BROWSE_SECTIONS } from '@/lib/browse';
 
 // Two doors and nothing else (M1-DESIGN.md). Each link stays highlighted
 // across every section it covers: Browse includes the catalog, the story
-// of the shelves and the borrowing page.
+// of the shelves and the borrowing page; The Librarian includes The Book
+// Map, one of its rooms that keeps its own /map address.
 const LINKS = [
   { href: '/browse', label: 'Browse', sections: BROWSE_SECTIONS },
-  { href: '/librarian', label: 'The Librarian', sections: ['/librarian'] },
+  { href: '/librarian', label: 'The Librarian', sections: ['/librarian', '/map'] },
 ];
 
 export default function PrimaryNav() {

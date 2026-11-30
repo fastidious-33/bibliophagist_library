@@ -6,8 +6,9 @@ import Link from 'next/link';
 import ThemeToggle from '../components/ThemeToggle';
 import { basteleur, gambetta, pinyon } from '@/lib/fonts';
 import PrimaryNav from '@/components/PrimaryNav';
+import FooterMap from '@/components/FooterMap';
 import { THEME_COLORS } from '@/lib/theme';
-import { SITE_URL, CONTACT } from '@/lib/site';
+import { SITE_URL, CONTACT, LIBRARY_EMAIL } from '@/lib/site';
 import RandomBookLink from '@/components/RandomBookLink';
 import { BROWSE_LINKS } from '@/lib/browse';
 import { ROOMS } from '@/lib/librarian';
@@ -88,9 +89,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main id="main-content" tabIndex={-1}>
             {children}
           </main>
-          {/* A small site map: the same links as /browse and /librarian. */}
+          {/* A small site map: the same links as /browse and /librarian,
+              and The Book Map's regions. */}
           <footer className="site-footer">
-            <p className="footer-sign">Let&rsquo;s read together!</p>
+            <p className="footer-sign">Reading for pleasure</p>
             <div className="footer-map">
               <nav aria-labelledby="footer-browse">
                 <h2 id="footer-browse" className="footer-heading">
@@ -116,16 +118,30 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                   ))}
                 </ul>
               </nav>
+              <FooterMap />
+              <nav aria-labelledby="footer-elsewhere">
+                <h2 id="footer-elsewhere" className="footer-heading">
+                  Elsewhere
+                </h2>
+                <ul className="footer-links">
+                  <li>
+                    <a href={CONTACT.substack} target="_blank" rel="noopener noreferrer">
+                      Substack
+                    </a>
+                  </li>
+                  <li>
+                    <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">
+                      Instagram
+                    </a>
+                  </li>
+                  <li>
+                    <a href={`mailto:${LIBRARY_EMAIL}`}>Email</a>
+                  </li>
+                </ul>
+              </nav>
             </div>
-            <p className="footer-social">
-              <a href={CONTACT.substack} target="_blank" rel="noopener noreferrer">
-                Substack
-              </a>
-              <span aria-hidden="true"> &middot; </span>
-              <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">
-                Instagram
-              </a>
-              <span aria-hidden="true"> &middot; </span>
+            {/* The fine print, under a hairline. */}
+            <p className="footer-fine">
               <Link href="/privacy">Privacy</Link>
             </p>
           </footer>

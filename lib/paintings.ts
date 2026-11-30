@@ -54,7 +54,9 @@ export type PaintingSlot =
   /** A strip across the top of the sign-in card on /signin. */
   | 'signin'
   /** The desk's one painting: the Inbox when nothing is waiting. */
-  | 'deskEmpty';
+  | 'deskEmpty'
+  /** The banner across every region of The Book Map (/map/[region]). */
+  | 'map';
 
 // All CC0 / public domain: NGA and Met open access, Art Institute of
 // Chicago CC0, Nationalmuseum Stockholm public domain. Resized to ≤1600px.
@@ -253,5 +255,18 @@ export const PAINTINGS: Record<PaintingSlot, Painting | null> = {
     year: '1890',
     sourceUrl: 'https://www.musee-orsay.fr/en/artworks/la-meridienne-750',
     alt: 'Two farm workers asleep in the shade of a golden haystack at midday, their shoes and sickles set aside, with a cart and two oxen resting in the field behind.',
+  },
+  // Public domain; Wikimedia Commons (scan via Barry Lawrence Ruderman
+  // Antique Maps), resized from 18,856px. One banner for every region.
+  map: {
+    src: '/paintings/linschoten-goa-1596.jpg',
+    width: 1600,
+    height: 1153,
+    title: 'A Ilha e Cidade de Goa Metropolitana da India e Partes Orientais',
+    artist: 'Jan Huyghen van Linschoten',
+    year: '1596',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:A_Ilha_e_Cidade_de_Goa_Metropolitana_da_India_E_Partes_Orientais_que_esta_en_15_Graos_da_Banda_da_Norte.jpg',
+    alt: 'An engraved bird’s-eye map of the island of Goa: the city’s streets, churches and a lake packed along a river crowded with sailing ships, fields and hills around it, coats of arms and Latin verses in ornate frames at the edges.',
   },
 };

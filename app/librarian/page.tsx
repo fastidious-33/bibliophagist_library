@@ -4,7 +4,10 @@ import Painting from '@/components/Painting';
 import PaintedCard from '@/components/PaintedCard';
 import PageIndex from '@/components/PageIndex';
 import { CONTACT } from '@/lib/site';
-import { LIBRARIAN_BIO, LIBRARIAN_NAME, LIBRARIAN_PHOTO, ROOMS } from '@/lib/librarian';
+import { LIBRARIAN_BIO, LIBRARIAN_NAME, LIBRARIAN_PHOTO, MAP_ROOM, ROOMS } from '@/lib/librarian';
+
+/** The five rooms, then The Book Map. */
+const CARDS = [...ROOMS, MAP_ROOM];
 
 export const metadata: Metadata = {
   title: 'The Librarian',
@@ -26,7 +29,7 @@ export default function LibrarianPage() {
         phoneOnly
         items={[
           { id: 'about-me', label: 'About me' },
-          ...ROOMS.map((room) => ({ href: room.href, label: room.title })),
+          ...CARDS.map((room) => ({ href: room.href, label: room.title })),
         ]}
       />
 
@@ -68,7 +71,7 @@ export default function LibrarianPage() {
           The rooms
         </h2>
         <ul className="rooms">
-          {ROOMS.map((room) => (
+          {CARDS.map((room) => (
             <li key={room.href}>
               <PaintedCard href={room.href} title={room.title} blurb={room.blurb} slot={room.slot} />
             </li>

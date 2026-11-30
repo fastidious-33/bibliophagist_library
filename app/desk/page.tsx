@@ -28,6 +28,7 @@ const CHIPS: { kind: InboxKind; label: string }[] = [
   { kind: 'turn', label: 'Waitlist' },
   { kind: 'more_time', label: 'More time' },
   { kind: 'change', label: 'Details' },
+  { kind: 'place', label: 'Places' },
 ];
 
 const KINDS = CHIPS.map((chip) => chip.kind) as string[];
@@ -95,6 +96,16 @@ function toRow(item: InboxItem): InboxRow {
         ...base,
         who: item.line.book_title,
         what: item.suggested ? `${item.suggested.name} is first in line` : 'Everyone waiting is paused',
+        when,
+      };
+    case 'place':
+      return {
+        ...base,
+        label: item.suggestion.kind === 'fix' ? 'Something wrong' : 'New place',
+        who: item.suggestion.place_name,
+        what: [item.suggestion.region, item.person.name === 'Someone' ? null : `from ${item.person.name}`]
+          .filter(Boolean)
+          .join(' · '),
         when,
       };
   }

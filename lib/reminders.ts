@@ -35,6 +35,7 @@ const DIGEST_LABELS: [InboxKind, string][] = [
   ['set_aside', 'Set aside, not yet collected'],
   ['more_time', '"More time" asks'],
   ['change', 'Details changes'],
+  ['place', 'Book Map suggestions'],
 ];
 
 /**

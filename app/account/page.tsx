@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import ClothPlate from '@/components/ClothPlate';
+import { InviteText } from '@/components/JoinOrInvite';
+import { signupsOpen } from '@/lib/settings';
 import Painting from '@/components/Painting';
 import SignOutButton from '@/components/SignOutButton';
 import {
@@ -86,7 +88,7 @@ export default async function AccountPage({
     return (
       <section className="section section--flush account-page">
         <div className="account">
-          <NotJoined email={login.email} />
+          <NotJoined email={login.email} open={await signupsOpen()} />
         </div>
       </section>
     );
@@ -194,8 +196,13 @@ function BookName({ id, title, catalog }: { id: string; title: string; catalog: 
 
 // ---------- The card and What's next ----------
 
-function NotJoined({ email }: { email: string }) {
-  const joinUrl = joinFormUrl(email);
+/**
+ * Signed in, but not a member. While sign-ups are open (the desk's switch),
+ * the Join form, with their email filled in; while they're closed, how to
+ * ask for an invite.
+ */
+function NotJoined({ email, open }: { email: string; open: boolean }) {
+  const joinUrl = open ? joinFormUrl(email) : '';
   return (
     <div className="account-card stamp-card">
       <span className="stamp-label">Signed in as {email}</span>
@@ -204,6 +211,11 @@ function NotJoined({ email }: { email: string }) {
         You haven&rsquo;t joined yet. It&rsquo;s one form: your details, and the borrowing rules. I look
         over every sign-up myself and email you once I have.
       </p>
+      {!joinUrl && (
+        <p className="member-copy">
+          <InviteText />
+        </p>
+      )}
       <div className="account-card-foot">
         {joinUrl ? (
           <a href={joinUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
@@ -658,6 +670,18 @@ function Payments({ payments, awaitingPayment }: { payments: Payment[]; awaiting
       <ul className="account-list">
         {PAYMENT_ROWS.map(({ kind, label, amount }) => {
           const payment = byKind.get(kind);
+          // A waiver is stored as ₹0; show the usual amount struck through,
+          // stamped Waived. The librarian's note on it stays at the desk.
+          if (payment?.status === 'waived') {
+            return (
+              <li key={kind}>
+                <span className="account-item">
+                  {label}, <s>₹{amount}</s>
+                </span>
+                <span className="status-stamp account-waived">Waived</span>
+              </li>
+            );
+          }
           return (
             <li key={kind}>
               <span className="account-item">

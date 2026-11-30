@@ -15,7 +15,13 @@ import SignInForm from './SignInForm';
  * spent once. Signed in: on to /account or /desk. Not (the link expired or
  * was already used): the form, to send a new one.
  */
-export default function FinishSignIn({ next, joinUrl }: { next: SignInDestination; joinUrl: string }) {
+export default function FinishSignIn({
+  next,
+  join,
+}: {
+  next: SignInDestination;
+  join: { open: boolean; url: string } | null;
+}) {
   const router = useRouter();
   const { data, isPending } = authClient.useSession();
   const signedIn = Boolean(data?.user);
@@ -43,7 +49,7 @@ export default function FinishSignIn({ next, joinUrl }: { next: SignInDestinatio
       <p className="member-copy" role="alert">
         Sign-in links work once, for 15 minutes. Send yourself a new one.
       </p>
-      <SignInForm next={next} joinUrl={joinUrl} />
+      <SignInForm next={next} join={join} />
     </>
   );
 }

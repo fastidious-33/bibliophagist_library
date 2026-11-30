@@ -6,6 +6,7 @@ import type { Viewer } from '@/app/api/availability/route';
 import { joinWaitlist, leaveWaitlist, requestBook, type RequestState } from '@/app/account/actions';
 import { ordinal } from '@/app/account/format';
 import { authClient } from '@/lib/auth/client';
+import JoinOrInvite, { InviteText } from '@/components/JoinOrInvite';
 import { JOIN_FORM_URL } from '@/lib/site';
 import Availability, { type BookAnswer } from './Availability';
 
@@ -49,16 +50,23 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
     return (
       <p className="borrow-why">
         Members can request this book. <Link href="/signin">Sign in</Link>
-        {JOIN_FORM_URL && (
-          <>
-            {' '}
-            or{' '}
-            <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
-              join the library
-            </a>
-          </>
-        )}
-        .
+        <JoinOrInvite
+          whenOpen={
+            <>
+              {' '}
+              or{' '}
+              <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
+                join the library
+              </a>
+              .
+            </>
+          }
+          whenClosed={
+            <>
+              . New here? <InviteText />
+            </>
+          }
+        />
       </p>
     );
   }
@@ -183,15 +191,22 @@ function WaitlistArea({
 function whyNot(viewer: Viewer, bookId: string, available: boolean): ReactNode | null {
   if (viewer.kind === 'librarian') return '';
   if (viewer.kind === 'not_joined') {
-    return JOIN_FORM_URL ? (
-      <>
-        <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
-          Join the library
-        </a>{' '}
-        to borrow books.
-      </>
-    ) : (
-      'Join the library to borrow books.'
+    return (
+      <JoinOrInvite
+        whenOpen={
+          <>
+            <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
+              Join the library
+            </a>{' '}
+            to borrow books.
+          </>
+        }
+        whenClosed={
+          <>
+            Members can borrow books. <InviteText />
+          </>
+        }
+      />
     );
   }
   const held = viewer.holding[bookId];

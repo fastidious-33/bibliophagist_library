@@ -35,6 +35,7 @@ export default async function HomePage() {
           ...(deskBooks.length > 0
             ? [{ id: 'desk-heading', label: hasPicks ? 'On the librarian’s desk' : 'Recently shelved' }]
             : []),
+          { id: 'map-heading', label: 'The Book Map' },
           { id: 'clock-heading', label: 'The quotes clock' },
         ]}
       />
@@ -71,6 +72,7 @@ export default async function HomePage() {
         <h2 id="doors-heading" className="doors-heading">
           Which way in?
         </h2>
+        <p className="doors-hint">Pick a door and step through.</p>
         <div className="doors">
           <BookshelfWall href="/catalog" title="The Catalog" blurb="Every book on the shelves, searchable.">
             <DoorInside slot="catalogDoorInside" sizes={DOOR_SIZES} />
@@ -108,6 +110,27 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* The Book Map: reached from here, the Librarian page and the
+          footer, not the header. */}
+      <section className="section" aria-labelledby="map-heading">
+        <div className="section-heading">
+          <h2 id="map-heading">The Book Map</h2>
+        </div>
+        <div className="genre-hero home-map">
+          <Link href="/map" className="home-map-picture" tabIndex={-1} aria-hidden="true">
+            <Painting slot="map" decorative showLabel={false} sizes="(max-width: 760px) 100vw, 420px" />
+          </Link>
+          <div>
+            <p className="prose prose-lg">
+              Bookshops, libraries, raddiwalas and book clubs in Pune and Goa, with my notes.
+            </p>
+            <Link href="/map" className="read-link">
+              Open the map &rarr;
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="section quotes-clock">
         <h2 id="clock-heading" className="subhead">

@@ -5,6 +5,7 @@ import { syncPauses } from '@/lib/desk-loans';
 import { purgeDeclined } from '@/lib/desk-members';
 import type { DetailValues, MemberStatus } from '@/lib/members';
 import { firstEligible, groupLines, waitlistRowsQuery, type Line, type LineEntry } from '@/lib/waitlist';
+import { waitingSuggestions, type PlaceSuggestion } from '@/lib/place-suggestions';
 
 /**
  * The desk's inbox (PLAN.md "Account and desk rework", B3): only what waits
@@ -27,7 +28,8 @@ export type InboxKind =
   | 'overdue'
   | 'change'
   | 'more_time'
-  | 'turn';
+  | 'turn'
+  | 'place';
 
 /** Who an item is about, with what the contact links need. */
 export interface InboxPerson {
@@ -138,6 +140,16 @@ export interface TurnItem extends ItemBase {
   suggested: LineEntry | null;
 }
 
+/**
+ * A Book Map suggestion from a visitor (C3): a new place, or something
+ * wrong with one. `person` is whoever gave a name, or "Someone"; there's
+ * never contact for them.
+ */
+export interface PlaceItem extends ItemBase {
+  kind: 'place';
+  suggestion: PlaceSuggestion;
+}
+
 export type InboxItem =
   | SignUpItem
   | PaymentItem
@@ -146,7 +158,8 @@ export type InboxItem =
   | OverdueItem
   | ChangeItem
   | MoreTimeItem
-  | TurnItem;
+  | TurnItem
+  | PlaceItem;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -237,7 +250,9 @@ export async function getInbox(): Promise<InboxItem[]> {
     { readOnly: true },
   );
 
-  const copies = await copiesOf();
+  // Separate from the transaction above, so a missing table (schema not yet
+  // pasted) only drops the suggestions, not the whole inbox.
+  const [copies, suggestions] = await Promise.all([copiesOf(), waitingSuggestions()]);
   const items: InboxItem[] = [];
   const person = (row: Row): InboxPerson => ({
     id: (row.member_id as string | null) ?? null,
@@ -408,6 +423,16 @@ export async function getInbox(): Promise<InboxItem[]> {
       since: line.last_returned ?? line.entries[0].created_at,
       line,
       suggested,
+    });
+  }
+
+  for (const suggestion of suggestions) {
+    items.push({
+      kind: 'place',
+      key: `place:${suggestion.id}`,
+      person: { id: null, name: suggestion.from_name || 'Someone', email: null, phone: null, status: null },
+      since: suggestion.created_at,
+      suggestion,
     });
   }
 

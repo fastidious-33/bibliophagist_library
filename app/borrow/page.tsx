@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
+import JoinOrInvite, { InviteText } from '@/components/JoinOrInvite';
 import PageIndex from '@/components/PageIndex';
 import { DEPOSIT_AMOUNT, SUBSCRIPTION_AMOUNT } from '@/lib/account';
 import { DEFAULT_BORROW_LIMIT } from '@/lib/requests';
@@ -67,14 +68,21 @@ export default function BorrowPage() {
               <span className="step-number" aria-hidden="true">1</span>
               <p>
                 <strong>Join.</strong>{' '}
-                {JOIN_FORM_URL ? (
-                  <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
-                    One form
-                  </a>
-                ) : (
-                  'One form'
-                )}
-                : your details, and a yes to the rules below.
+                <JoinOrInvite
+                  whenOpen={
+                    <>
+                      <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
+                        One form
+                      </a>
+                      : your details, and a yes to the rules below.
+                    </>
+                  }
+                  whenClosed={
+                    <>
+                      One form: your details, and a yes to the rules below. <InviteText />
+                    </>
+                  }
+                />
               </p>
             </li>
             <li className="join-step">
@@ -177,12 +185,15 @@ export default function BorrowPage() {
       </section>
 
       <div className="btn-row mt-lg">
-        {JOIN_FORM_URL && (
-          <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-            Join the library
-          </a>
-        )}
-        <Link href="/catalog" className={`btn ${JOIN_FORM_URL ? 'btn-secondary' : 'btn-primary'}`}>
+        {/* While sign-ups are closed, step 1 above says how to ask for an invite. */}
+        <JoinOrInvite
+          whenOpen={
+            <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+              Join the library
+            </a>
+          }
+        />
+        <Link href="/catalog" className="btn btn-secondary">
           Browse the catalog &rarr;
         </Link>
       </div>

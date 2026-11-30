@@ -61,6 +61,19 @@ export const ROOMS: Room[] = [
   },
 ];
 
+/**
+ * The Book Map's card, after the rooms on /librarian. Kept out of ROOMS
+ * because it isn't under /librarian/ (it keeps its own /map address) and
+ * has its own footer column, so the footer's Librarian list and the
+ * sitemap shouldn't list it again.
+ */
+export const MAP_ROOM: Room = {
+  href: '/map',
+  title: 'The Book Map',
+  blurb: 'Bookshops, libraries, raddiwalas and book clubs I know in Pune and Goa.',
+  slot: 'map',
+};
+
 /* ---------- Body art and music links (the rooms’ lists and intros are in
    Sanity: lib/sanity/content.ts) ---------- */
 

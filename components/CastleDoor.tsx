@@ -16,7 +16,8 @@ export default function CastleDoor({
   blurb: string;
   children: ReactNode;
 }) {
-  const { ref, onClick } = useDoorOpening(href);
+  // It peeks only with a mouse: on phones one leaf already rests ajar (Q2).
+  const { ref, onClick } = useDoorOpening(href, { peek: 'with-mouse', peekDelayMs: 500 });
 
   const leaf = (side: 'left' | 'right') => (
     <span className={`castle-leaf castle-leaf--${side}`}>

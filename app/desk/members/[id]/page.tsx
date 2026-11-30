@@ -325,15 +325,29 @@ export default async function MemberPage({
             </BookGroup>
           )}
           {canPay && (
-            <DeskForm action={saveLimitAction} submit="Save limit" variant="secondary" className="desk-form desk-limit">
-              <input type="hidden" name="memberId" value={member.id} />
-              <label>
-                <span>
-                  Book limit (holding {requests.length + out.length} now; usually 2)
-                </span>
-                <input name="limit" type="number" min={1} max={10} step={1} defaultValue={member.borrow_limit} required />
-              </label>
-            </DeskForm>
+            <div className="desk-limit">
+              <EditableDetails
+                action={saveLimitAction}
+                edit="Change limit"
+                submit="Save limit"
+                view={
+                  <p className="desk-limit-line">
+                    Book limit: <strong>{member.borrow_limit}</strong>
+                    <span className="desk-meta">
+                      {' '}
+                      · holding {requests.length + out.length} now
+                      {member.borrow_limit !== 2 && ' · usually 2'}
+                    </span>
+                  </p>
+                }
+              >
+                <input type="hidden" name="memberId" value={member.id} />
+                <label>
+                  <span>Book limit (1 to 10; usually 2)</span>
+                  <input name="limit" type="number" min={1} max={10} step={1} defaultValue={member.borrow_limit} required />
+                </label>
+              </EditableDetails>
+            </div>
           )}
           {member.status !== 'declined' && (
             <p className="desk-add">

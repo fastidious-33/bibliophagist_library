@@ -6,9 +6,10 @@ import { typesenseClient, isTypesenseConfigured, BOOKS_COLLECTION_NAME } from '@
 import { bookToTypesenseDoc } from '@/lib/typesense/transform';
 import { BOOKS_TAG } from '@/lib/search';
 import { CONTENT_TAG } from '@/lib/sanity/content';
+import { PLACES_TAG } from '@/lib/places';
 
-// Sanity calls this whenever a book or a Librarian room document is
-// published or deleted.
+// Sanity calls this whenever a book, a Librarian room document, or a Book
+// Map place or region is published or deleted.
 //
 // Room documents (heading, subheading, entry): drop the cached room content
 // (tag `content`, see lib/sanity/content.ts), so the room pages rebuild on
@@ -22,6 +23,10 @@ import { CONTENT_TAG } from '@/lib/sanity/content';
 //    boot-time rebuild and scripts/sync-typesense.mjs.
 
 const CONTENT_TYPES = ['heading', 'subheading', 'entry'];
+
+// The Book Map's documents: drop the cached map (tag `places`, see
+// lib/places.ts), so its pages rebuild on their next visit.
+const PLACE_TYPES = ['place', 'region'];
 
 const WEBHOOK_SECRET = process.env.SANITY_WEBHOOK_SECRET;
 
@@ -67,10 +72,15 @@ export async function POST(request: NextRequest) {
     revalidateTag(CONTENT_TAG, { expire: 0 });
     return NextResponse.json({ revalidated: true, tag: CONTENT_TAG, id: _id });
   }
+  if (_type && PLACE_TYPES.includes(_type)) {
+    revalidateTag(PLACES_TAG, { expire: 0 });
+    return NextResponse.json({ revalidated: true, tag: PLACES_TAG, id: _id });
+  }
   if (_type && _type !== 'book') {
     // Defense in depth — the webhook's own filter (configured in Sanity's
-    // dashboard) should already restrict this to books and room documents.
-    return NextResponse.json({ ignored: true, reason: 'not a book or room document' });
+    // dashboard) should already restrict this to books, room documents and
+    // the Book Map's places and regions.
+    return NextResponse.json({ ignored: true, reason: 'not a book, room or map document' });
   }
 
   revalidateTag(BOOKS_TAG, { expire: 0 });

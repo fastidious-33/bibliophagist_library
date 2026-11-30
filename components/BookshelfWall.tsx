@@ -34,7 +34,8 @@ export default function BookshelfWall({
   blurb: string;
   children: ReactNode;
 }) {
-  const { ref, onClick } = useDoorOpening(href, { holdMs: 2700, desktopRest: 'shut' });
+  // It peeks on every screen the first time it scrolls into view (Q2).
+  const { ref, onClick } = useDoorOpening(href, { holdMs: 2700, desktopRest: 'shut', peek: 'always' });
 
   /** A puck light (or its cone of light) under each of the three shelves —
       the top of the case, the upper shelf, the lower shelf — in one bay. */
