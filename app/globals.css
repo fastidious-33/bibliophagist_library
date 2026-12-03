@@ -3678,10 +3678,28 @@ mark {
   color: var(--stamp);
 }
 
-/* "Something wrong?" at the end of a place's links: quieter than they are. */
+/* "Something wrong?": a small flag pushed to the end of a bookmark's links
+   row (the same spot on every shape), named by its hidden text and its
+   tooltip. The padding makes a finger-sized target without a bigger icon. */
 .place-fix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: -0.35rem -0.4rem -0.35rem auto;
+  padding: 0.35rem 0.4rem;
+  border-radius: 2px;
   color: rgba(var(--charcoal-rgb), var(--dim));
-  font-size: 0.8rem;
+  line-height: 0;
+}
+
+.place-fix:hover {
+  color: var(--kind, var(--stamp));
+  background: rgba(var(--charcoal-rgb), 0.08);
+}
+
+.place-fix:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 1px;
 }
 
 .map-suggest {
@@ -5709,38 +5727,90 @@ mark {
   outline-offset: -2px;
 }
 
+/* The foot: the sign-ups switch, then who's signed in and Sign out, under
+   a hairline that sets it apart from the nav. One left edge throughout. */
 .desk-side-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(var(--charcoal-rgb), var(--rule));
+}
+
+.desk-side-account {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.6rem;
 }
 
-/* "Sign-ups: Open · Close" (Q1): the state, and one click to flip it. */
+/* "Sign-ups  [Open | Closed]" (Q1): the current state filled in, the other
+   half one click to flip; a quiet line says what it means. */
 .desk-signups {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.6rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
   font-family: var(--font-label);
-  font-size: 0.85rem;
+}
+
+.desk-signups-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
-.desk-signups strong {
-  color: var(--ink);
+.desk-signups-switch {
+  display: inline-flex;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.5);
+  border-radius: 2px;
 }
 
-.desk-signups strong.is-open {
-  color: var(--ledger);
-}
-
-.desk-signups .text-button {
+.desk-signups-switch button {
+  padding: 0.35rem 0.85rem;
+  border: none;
+  background: none;
+  font-family: var(--font-label);
   font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  cursor: pointer;
+}
+
+.desk-signups-switch button + button {
+  border-left: 1px solid rgba(var(--charcoal-rgb), 0.5);
+}
+
+.desk-signups-switch button:not(:disabled):hover {
+  color: var(--ink);
+  background: rgba(var(--charcoal-rgb), 0.08);
+}
+
+.desk-signups-switch button:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+/* The current state: filled, and not a button any more (it's disabled). */
+.desk-signups-switch button.is-on {
+  background: var(--stamp);
+  color: var(--paper);
+  font-weight: 700;
+  cursor: default;
+}
+
+.desk-signups-switch button.is-on.is-open {
+  background: var(--ledger);
+}
+
+.desk-signups-hint {
+  font-size: 0.78rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 .desk-signups-warning {
-  flex-basis: 100%;
+  font-size: 0.78rem;
   color: var(--stamp);
 }
 
@@ -5917,8 +5987,16 @@ mark {
     background: none;
   }
 
+  /* Phones: the switch and Sign out side by side, no hairline (the tabs
+     already end the row above). */
   .desk-side-foot {
     flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-top: 0;
+    border-top: none;
   }
 }
 

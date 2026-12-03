@@ -251,7 +251,11 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
         {(place.myClub || place.closed || place.pick) && (
           <div className="bookmark-marks">
             {place.myClub && <span className="status-stamp place-stamp">My club</span>}
-            {place.closed && <span className="status-stamp status-stamp--muted place-stamp">Closed</span>}
+            {place.closed && (
+              <span className="status-stamp status-stamp--muted place-stamp">
+                {place.status === 'moved' ? 'Moved' : 'Closed'}
+              </span>
+            )}
             {place.pick && !place.closed && <span className="place-pick">Librarian&rsquo;s pick</span>}
           </div>
         )}
@@ -259,6 +263,11 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
         {place.goodFor.length > 0 && (
           <p className="bookmark-details">
             <span className="bookmark-smallcaps">Good for</span> {place.goodFor.join(', ')}
+          </p>
+        )}
+        {place.movedTo && (
+          <p className="bookmark-details">
+            <span className="bookmark-smallcaps">Now at</span> {place.movedTo}
           </p>
         )}
         {place.note && <p className="bookmark-note">{place.note}</p>}
@@ -281,8 +290,24 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
               <span className="visually-hidden"> on Instagram (opens in a new tab)</span>
             </a>
           )}
-          <Link href={`/map/suggest?fix=${encodeURIComponent(place.id)}`} className="place-fix">
-            Something wrong?<span className="visually-hidden"> Tell me about {place.name}</span>
+          {/* A small flag, the usual "report this" mark, at the end of the
+              row: the same spot on every shape. */}
+          <Link
+            href={`/map/suggest?fix=${encodeURIComponent(place.id)}`}
+            className="place-fix"
+            title="Something wrong? Tell me"
+          >
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+              <path d="M3.5 14.5V2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+              <path
+                d="M3.5 2.6c1.6-.9 3-.9 4.4 0s2.9.9 4.6 0v6.2c-1.7.9-3.1.9-4.6 0s-2.8-.9-4.4 0"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+            <span className="visually-hidden">Something wrong with {place.name}? Tell me</span>
           </Link>
         </p>
       </div>

@@ -6,6 +6,8 @@
 
 export type PlaceKind = 'bookstore' | 'second-hand' | 'library' | 'raddiwala' | 'club';
 
+export type PlaceStatus = 'active' | 'closed' | 'moved';
+
 /** In the order the kind chips show them. */
 export const PLACE_KINDS: { value: PlaceKind; label: string; plural: string }[] = [
   { value: 'bookstore', label: 'Bookstore', plural: 'Bookstores' },
@@ -47,6 +49,10 @@ export type Place = {
   link?: string;
   instagram?: string;
   note?: string;
+  /** Active, closed, or moved (with where to, in `movedTo`). */
+  status: PlaceStatus;
+  movedTo?: string;
+  /** Not active (closed or moved): greyed, at the bottom of its area. */
   closed: boolean;
   languages: string[];
   stock?: string;

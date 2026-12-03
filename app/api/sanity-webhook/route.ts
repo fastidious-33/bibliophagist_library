@@ -9,7 +9,7 @@ import { CONTENT_TAG } from '@/lib/sanity/content';
 import { PLACES_TAG } from '@/lib/places';
 
 // Sanity calls this whenever a book, a Librarian room document, or a Book
-// Map place or region is published or deleted.
+// Map region is published or deleted.
 //
 // Room documents (heading, subheading, entry): drop the cached room content
 // (tag `content`, see lib/sanity/content.ts), so the room pages rebuild on
@@ -24,9 +24,10 @@ import { PLACES_TAG } from '@/lib/places';
 
 const CONTENT_TYPES = ['heading', 'subheading', 'entry'];
 
-// The Book Map's documents: drop the cached map (tag `places`, see
-// lib/places.ts), so its pages rebuild on their next visit.
-const PLACE_TYPES = ['place', 'region'];
+// The Book Map's regions (its places live in Neon since Map keepers K1):
+// drop the cached map (tag `places`, see lib/places.ts), so its pages
+// rebuild on their next visit.
+const PLACE_TYPES = ['region'];
 
 const WEBHOOK_SECRET = process.env.SANITY_WEBHOOK_SECRET;
 
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
   if (_type && _type !== 'book') {
     // Defense in depth — the webhook's own filter (configured in Sanity's
     // dashboard) should already restrict this to books, room documents and
-    // the Book Map's places and regions.
+    // the Book Map's regions.
     return NextResponse.json({ ignored: true, reason: 'not a book, room or map document' });
   }
 

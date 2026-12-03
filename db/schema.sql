@@ -290,3 +290,68 @@ create index if not exists place_suggestions_new_idx on place_suggestions (creat
   where status = 'new';
 create index if not exists place_suggestions_sender_idx on place_suggestions (sender_hash, created_at)
   where sender_hash is not null;
+
+-- Added 2026-12-04 (Map keepers, K1; PLAN.md "Map keepers"): The Book
+-- Map's places move here from Sanity (regions stay in Sanity). Same ids as
+-- in Sanity, so "Something wrong?" links and old suggestions still match.
+-- `region` is the region's slug in Sanity ("pune"). Edited at the desk
+-- and by keepers (K3); every change is logged in `place_changes`.
+create table if not exists places (
+  id            text primary key,
+  name          text not null,
+  kind          text not null check (kind in ('bookstore', 'second-hand', 'library', 'raddiwala', 'club')),
+  region        text not null,
+  area          text,
+  online        boolean not null default false,
+  maps_url      text,
+  link          text,
+  instagram     text,
+  note          text,
+  status        text not null default 'active' check (status in ('active', 'closed', 'moved')),
+  moved_to      text,
+  languages     text[] not null default '{}',
+  stock         text check (stock in ('new', 'used', 'both')),
+  good_for      text[] not null default '{}',
+  club_style    text,
+  pick          boolean not null default false,
+  my_club       boolean not null default false,
+  last_checked  date,
+  lat           double precision,
+  lng           double precision,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  updated_by    text
+);
+
+create index if not exists places_region_idx on places (region);
+
+-- The map log: who changed which place, from what to what. `before` is
+-- null for an added place, `after` null for a deleted one (which keeps the
+-- whole place in `before`, so Undo can bring it back). `reviewed_at`: the
+-- librarian looked at it ("Fine"). `undo_of`: the change this one undid.
+create table if not exists place_changes (
+  id           uuid primary key default gen_random_uuid(),
+  place_id     text not null,
+  action       text not null check (action in ('add', 'edit', 'status', 'checked', 'delete', 'undo')),
+  changed_by   text not null,
+  before       jsonb,
+  after        jsonb,
+  reviewed_at  timestamptz,
+  undo_of      uuid references place_changes (id),
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists place_changes_place_idx on place_changes (place_id, created_at);
+create index if not exists place_changes_unreviewed_idx on place_changes (created_at)
+  where reviewed_at is null;
+
+-- Map keepers (K2): members trusted to keep the map; and the librarian's
+-- own member record, marked so it's left out of counts and nudges. The
+-- librarian's powers still come only from LIBRARIAN_EMAILS.
+alter table members add column if not exists keeper boolean not null default false;
+alter table members add column if not exists keeper_since timestamptz;
+alter table members add column if not exists keeper_applied_at timestamptz;
+alter table members add column if not exists librarian boolean not null default false;
+
+-- Who closed a "Something wrong?" report (K4): the librarian or a keeper.
+alter table place_suggestions add column if not exists closed_by text;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
+import { announceSignedIn } from '@/lib/auth/signin-signal';
 
 /**
  * The header's top-right corner (M3): "Sign in"; your first name once you
@@ -28,6 +29,12 @@ export default function AccountLink() {
   const user = data?.user;
   const userId = user?.id;
   const [role, setRole] = useState<{ userId: string; librarian: boolean } | null>(null);
+
+  // Signed in on this page: tell any tab still waiting on "Check your
+  // email" (Q3), so it moves on too. Once per login per page load.
+  useEffect(() => {
+    if (userId) announceSignedIn();
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) return;

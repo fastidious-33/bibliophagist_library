@@ -227,14 +227,24 @@ export async function removeMember(_previous: DeskResult, form: FormData): Promi
   redirect(`/desk/members?removed=${loginRemoved ? 'done' : 'login-kept'}`);
 }
 
+export type SignupsState = { error?: string };
+
 /**
  * The "Sign-ups open / closed" switch (Q1): open shows the Join form link
- * on the site; closed shows how to ask for an invite.
+ * on the site; closed shows how to ask for an invite. A failure to save
+ * (say, the `settings` table isn't there) comes back as a note under the
+ * switch rather than the error page.
  */
-export async function setSignupsAction(form: FormData): Promise<void> {
+export async function setSignupsAction(_previous: SignupsState, form: FormData): Promise<SignupsState> {
   await requireLibrarian();
-  await setSignupsOpen(form.get('open') === 'true');
+  try {
+    await setSignupsOpen(form.get('open') === 'true');
+  } catch (error) {
+    console.error('Desk: could not save signups_open', error);
+    return { error: 'Couldn’t save. Is the settings table set up (db/schema.sql)?' };
+  }
   revalidatePath('/desk', 'layout');
+  return {};
 }
 
 /** A Book Map suggestion (C3): done (handled in Studio) or dismissed. */

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { InviteText } from '@/components/JoinOrInvite';
 import { authClient } from '@/lib/auth/client';
+import { listenForSignIn } from '@/lib/auth/signin-signal';
 import type { SignInDestination } from './page';
 
 type State =
@@ -32,6 +33,65 @@ async function withinTimeout<T>(request: Promise<T>): Promise<T | 'timeout'> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** How often the waiting tab checks, and for how long (the link's lifetime). */
+const POLL_MS = 5_000;
+const WATCH_MS = 15 * 60_000;
+
+/**
+ * Q3 (PLAN.md): while this tab says "Check your email", the link opens in
+ * another tab and signs in there. This tab notices and moves on to the
+ * same destination: at once when that tab announces it (signin-signal),
+ * when this tab is looked at again, and every few seconds while it's
+ * visible, for up to 15 minutes. A full page load, so the header and
+ * everything else arrive signed in. (A link opened in Gmail's own browser
+ * on a phone has separate cookies; there this tab can't see the sign-in.)
+ */
+function WaitForSignIn({ next }: { next: SignInDestination }) {
+  useEffect(() => {
+    const started = Date.now();
+    let done = false;
+    let checking = false;
+
+    const check = async () => {
+      if (done || checking) return;
+      if (Date.now() - started > WATCH_MS) {
+        window.clearInterval(timer);
+        return;
+      }
+      checking = true;
+      try {
+        const { data } = await authClient.getSession();
+        if (data?.user && !done) {
+          done = true;
+          window.location.assign(next);
+        }
+      } catch {
+        // Couldn't ask just now; the next check tries again.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const whenVisible = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    const timer = window.setInterval(whenVisible, POLL_MS);
+    const stopListening = listenForSignIn(() => void check());
+    document.addEventListener('visibilitychange', whenVisible);
+    window.addEventListener('focus', whenVisible);
+
+    return () => {
+      done = true;
+      window.clearInterval(timer);
+      stopListening();
+      document.removeEventListener('visibilitychange', whenVisible);
+      window.removeEventListener('focus', whenVisible);
+    };
+  }, [next]);
+
+  return null;
 }
 
 /**
@@ -96,10 +156,12 @@ export default function SignInForm({
   if (state.kind === 'sent') {
     return (
       <div className="member-sent" role="status">
+        <WaitForSignIn next={next} />
         <p className="member-copy">
           Check your email. A sign-in link is on its way to <strong>{state.email}</strong>, and it works
           for 15 minutes.
         </p>
+        <p className="member-hint">This tab will move on by itself once you&rsquo;ve signed in.</p>
         <p className="member-hint">
           Not there? Look in spam, or{' '}
           <button type="button" className="text-button" onClick={() => setState({ kind: 'idle' })}>

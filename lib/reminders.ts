@@ -172,6 +172,76 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
 }
 
 /**
+ * The Book Map's places, for the Sunday backup's Places tab (Map keepers
+ * K1): every field, since Neon is now their only home. The region is its
+ * address ("pune"); lists are joined with "; ".
+ */
+export const PLACE_EXPORT_COLUMNS = [
+  'ID',
+  'Name',
+  'Kind',
+  'Region',
+  'Area',
+  'Online',
+  'Status',
+  'Moved to',
+  'Languages',
+  'New or used',
+  'Good for',
+  'Club style',
+  'Pick',
+  'My club',
+  'Last checked',
+  'Maps',
+  'Website',
+  'Instagram',
+  'Note',
+  'Updated',
+  'Updated by',
+] as const;
+
+export async function placesForExport(): Promise<string[][]> {
+  const rows = (await db()`
+    select id, name, kind, region, coalesce(area, '') as area,
+           case when online then 'yes' else '' end as online,
+           status, coalesce(moved_to, '') as moved_to,
+           array_to_string(languages, '; ') as languages, coalesce(stock, '') as stock,
+           array_to_string(good_for, '; ') as good_for, coalesce(club_style, '') as club_style,
+           case when pick then 'yes' else '' end as pick,
+           case when my_club then 'yes' else '' end as my_club,
+           coalesce(last_checked::text, '') as last_checked,
+           coalesce(maps_url, '') as maps_url, coalesce(link, '') as link,
+           coalesce(instagram, '') as instagram, coalesce(note, '') as note,
+           (updated_at at time zone 'Asia/Kolkata')::date::text as updated,
+           coalesce(updated_by, '') as updated_by
+    from places
+    order by region, name`) as Record<string, string>[];
+  return rows.map((r) => [
+    r.id,
+    r.name,
+    r.kind,
+    r.region,
+    r.area,
+    r.online,
+    r.status,
+    r.moved_to,
+    r.languages,
+    r.stock,
+    r.good_for,
+    r.club_style,
+    r.pick,
+    r.my_club,
+    r.last_checked,
+    r.maps_url,
+    r.link,
+    r.instagram,
+    r.note,
+    r.updated,
+    r.updated_by,
+  ]);
+}
+
+/**
  * Every loan, oldest first, as the Sunday backup's rows: dates as
  * YYYY-MM-DD in India. A member who deleted their account appears by the
  * name kept on the loan, marked "(left)". No phone, email or address.

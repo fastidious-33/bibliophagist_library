@@ -4,8 +4,8 @@ import SignOutButton from '@/components/SignOutButton';
 import { librarian } from '@/lib/desk';
 import { signupsOpen } from '@/lib/settings';
 import { JOIN_FORM_URL } from '@/lib/site';
-import { setSignupsAction } from './actions';
 import DeskNav from './DeskNav';
+import SignupsSwitch from './SignupsSwitch';
 
 /**
  * The desk's frame (PLAN.md "Account and desk rework", B3): Inbox · Out now
@@ -32,19 +32,11 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
         </form>
         <DeskNav />
         <div className="desk-side-foot">
-          {/* Open: the site links the Join form. Closed: "Sign-ups are by invite". */}
-          <form action={setSignupsAction} className="desk-signups">
-            <input type="hidden" name="open" value={open ? 'false' : 'true'} />
-            <span>
-              Sign-ups: <strong className={open ? 'is-open' : undefined}>{open ? 'Open' : 'Closed'}</strong>
-            </span>
-            <button type="submit" className="text-button">
-              {open ? 'Close' : 'Open'}
-            </button>
-            {open && !JOIN_FORM_URL && <span className="desk-signups-warning">No Join form link is set.</span>}
-          </form>
-          <span className="desk-side-who">{me.email}</span>
-          <SignOutButton />
+          <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} />
+          <div className="desk-side-account">
+            <span className="desk-side-who">{me.email}</span>
+            <SignOutButton />
+          </div>
         </div>
       </aside>
       <div className="desk-main">{children}</div>
