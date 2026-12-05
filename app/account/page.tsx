@@ -23,6 +23,7 @@ import {
 import { getAuth, isAuthConfigured } from '@/lib/auth/server';
 import { isDatabaseConfigured } from '@/lib/db';
 import { isOverdue } from '@/lib/desk-loans';
+import { librarian } from '@/lib/desk';
 import { findMemberForLogin, formatCardNo, STATUS_COPY, type Member, type MemberStatus } from '@/lib/members';
 import { MAX_MORE_TIME_ASKS } from '@/lib/more-time';
 import { isSanityConfigured } from '@/lib/sanity/client';
@@ -33,6 +34,8 @@ import AskMoreTime from './AskMoreTime';
 import CancelRequest from './CancelRequest';
 import CopyText from './CopyText';
 import DeleteAccount, { AccountCard } from './DeleteAccount';
+import VolunteerKeeper from './VolunteerKeeper';
+import MapTab from './MapTab';
 import DetailsCard from './DetailsCard';
 import { books, formatDate, formatDay, formatMonth, ordinal, yearOf } from './format';
 import LeaveWaitlist from './LeaveWaitlist';
@@ -59,13 +62,18 @@ export const dynamic = 'force-dynamic';
  * below is the page's own guard, so it never shows anyone else's card.
  */
 
-const TAB_LABEL = { books: 'Books', waitlist: 'Waitlist', payments: 'Payments', details: 'Details' } as const;
+const TAB_LABEL = { books: 'Books', waitlist: 'Waitlist', payments: 'Payments', details: 'Details', map: 'Map' } as const;
 type Tab = keyof typeof TAB_LABEL;
 
-function tabsFor(status: MemberStatus): Tab[] {
-  if (status === 'active' || status === 'paused') return ['books', 'waitlist', 'payments', 'details'];
-  if (status === 'approved') return ['books', 'payments', 'details'];
-  return [];
+/** The tabs for a stage; "Map" last, for keepers and the librarian (Map keepers K3). */
+function tabsFor(status: MemberStatus, mapKeeper: boolean): Tab[] {
+  const tabs: Tab[] =
+    status === 'active' || status === 'paused'
+      ? ['books', 'waitlist', 'payments', 'details']
+      : status === 'approved'
+        ? ['books', 'payments', 'details']
+        : [];
+  return mapKeeper && tabs.length > 0 ? [...tabs, 'map'] : tabs;
 }
 
 function first(value: string | string[] | undefined): string {
@@ -95,8 +103,12 @@ export default async function AccountPage({
   }
 
   const params = await searchParams;
-  const records = await getAccountRecords(member.id);
-  const tabs = tabsFor(member.status);
+  // The librarian's own record (Map keepers K2): a link to the desk, and
+  // no "Delete my account" (it's protected).
+  const [records, isLibrarian] = await Promise.all([getAccountRecords(member.id), librarian().then(Boolean)]);
+  // Keepers in good standing (approved, active, paused all have tabs) and
+  // the librarian get the Map tab; lib/access.ts checks every save anyway.
+  const tabs = tabsFor(member.status, member.keeper || isLibrarian);
   const asked = first(params.tab) as Tab;
   const tab: Tab | null =
     tabs.length === 0 ? null : tabs.includes(asked) ? asked : member.status === 'approved' ? 'payments' : 'books';
@@ -104,13 +116,18 @@ export default async function AccountPage({
   const catalog = tab === 'books' || tab === 'waitlist' ? await catalogLookup() : new Map<string, CatalogEntry>();
 
   const details = (
-    <DetailsTab member={member} records={records} canRequest={member.status !== 'declined' && member.status !== 'left'} />
+    <DetailsTab
+      member={member}
+      records={records}
+      canRequest={member.status !== 'declined' && member.status !== 'left'}
+      isLibrarian={isLibrarian}
+    />
   );
 
   return (
     <section className="section section--flush account-page">
       <AccountCard>
-        <HeaderCard member={member} />
+        <HeaderCard member={member} isLibrarian={isLibrarian} />
         <WhatsNext member={member} records={records} />
         {tab ? (
           <div className="account-drawer">
@@ -152,6 +169,14 @@ export default async function AccountPage({
                 <Payments payments={records.payments} awaitingPayment={member.status === 'approved'} />
               )}
               {tab === 'details' && details}
+              {tab === 'map' && (
+                <MapTab
+                  email={login.email}
+                  isLibrarian={isLibrarian}
+                  q={first(params.q).slice(0, 80)}
+                  region={first(params.region).slice(0, 40)}
+                />
+              )}
             </div>
           </div>
         ) : (
@@ -231,7 +256,7 @@ function NotJoined({ email, open }: { email: string; open: boolean }) {
   );
 }
 
-function HeaderCard({ member }: { member: Member }) {
+function HeaderCard({ member, isLibrarian }: { member: Member; isLibrarian: boolean }) {
   const status = STATUS_COPY[member.status];
   return (
     <header className="account-card stamp-card">
@@ -250,7 +275,14 @@ function HeaderCard({ member }: { member: Member }) {
               : `Joined ${formatDate(member.joined_at)}`}
           </span>
         </p>
-        <SignOutButton />
+        <span className="account-card-actions">
+          {isLibrarian && (
+            <Link href="/desk" className="btn btn-secondary">
+              The desk
+            </Link>
+          )}
+          <SignOutButton />
+        </span>
       </div>
     </header>
   );
@@ -707,7 +739,17 @@ function Payments({ payments, awaitingPayment }: { payments: Payment[]; awaiting
 
 // ---------- Details ----------
 
-function DetailsTab({ member, records, canRequest }: { member: Member; records: AccountRecords; canRequest: boolean }) {
+function DetailsTab({
+  member,
+  records,
+  canRequest,
+  isLibrarian,
+}: {
+  member: Member;
+  records: AccountRecords;
+  canRequest: boolean;
+  isLibrarian: boolean;
+}) {
   return (
     <>
       <section className="account-section" aria-labelledby="account-details">
@@ -731,8 +773,21 @@ function DetailsTab({ member, records, canRequest }: { member: Member; records: 
           canRequest={canRequest}
         />
       </section>
+      {/* Map keepers (K2): approved, active or paused members can offer. */}
+      {!isLibrarian && ['approved', 'active', 'paused'].includes(member.status) && (
+        <section className="account-section" aria-labelledby="account-keeper">
+          <h2 id="account-keeper" className="account-heading">
+            The Book Map
+          </h2>
+          <VolunteerKeeper state={member.keeper ? 'keeper' : member.keeper_applied_at ? 'offered' : 'none'} />
+        </section>
+      )}
       <section className="account-section account-leave" aria-label="Delete my account">
-        <DeleteAccount booksOut={records.loansOut.length} />
+        {isLibrarian ? (
+          <p className="account-fine-print">The librarian&rsquo;s record can&rsquo;t be deleted.</p>
+        ) : (
+          <DeleteAccount booksOut={records.loansOut.length} />
+        )}
       </section>
     </>
   );

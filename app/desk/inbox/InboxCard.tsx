@@ -10,7 +10,8 @@ import type {
   MoreTimeItem,
   OverdueItem,
   PaymentItem,
-  PlaceItem,
+  KeeperItem,
+  MapCheckItem,
   RequestsItem,
   SetAsideItem,
   SignUpItem,
@@ -19,15 +20,14 @@ import type {
 import { addDays, addMonths, daysLate, MAX_LOAN_MONTHS, todayInIndia } from '@/lib/desk-loans';
 import { SET_ASIDE_DAYS } from '@/lib/desk-requests';
 import { MAX_MORE_TIME_ASKS } from '@/lib/more-time';
-import { PROBLEM_LABELS } from '@/lib/place-suggestions';
-import { PLACE_KINDS } from '@/lib/places-shared';
 import { LIFE_STAGE_LABEL, STATUS_COPY, type ChangeableField } from '@/lib/members';
 import {
   approveDetailsChange,
   approveMoreTimeAction,
   approveSignUpsAction,
   acceptRequestsAction,
-  closeSuggestionAction,
+  declineKeeperOfferAction,
+  setKeeperAction,
   declineDetailsChange,
   declineMoreTimeAction,
   declineRequestsAction,
@@ -41,7 +41,8 @@ import {
 } from '../actions';
 import DeskForm from '../DeskForm';
 import ExtendChoices from '../ExtendChoices';
-import CopyButton from './CopyButton';
+import { deleteAddedPlaceAction, reviewChangesAction, undoChangeAction } from '@/app/map/edit-actions';
+import type { ReviewLine } from '@/lib/place-edits';
 import DeclinePanel from './DeclinePanel';
 import { day } from './format';
 import InboxButton from './InboxButton';
@@ -56,7 +57,8 @@ export const KIND_LABEL: Record<InboxKind, string> = {
   change: 'Details change',
   more_time: 'More time',
   turn: 'First in line',
-  place: 'Place suggestion',
+  keeper: 'Keeper offer',
+  mapcheck: 'Map changes',
 };
 
 /**
@@ -82,8 +84,10 @@ export default function InboxCard({ item }: { item: InboxItem }) {
       return <MoreTimeCard item={item} />;
     case 'turn':
       return <TurnCard item={item} />;
-    case 'place':
-      return <PlaceCard item={item} />;
+    case 'keeper':
+      return <KeeperCard item={item} />;
+    case 'mapcheck':
+      return <MapCheckCard item={item} />;
   }
 }
 
@@ -595,109 +599,164 @@ function TurnCard({ item }: { item: TurnItem }) {
   );
 }
 
-// ---------- Book Map suggestions (C3) ----------
+// ---------- Keeper changes to check (Map keepers K4) ----------
 
-/** The hosted Studio (library_dataset/sanity.cli.ts, studioHost). */
-const STUDIO_URL = 'https://bibliophagist-library.sanity.studio';
+const MAP_ACTION_LABEL: Record<ReviewLine['action'], string> = {
+  add: 'Added',
+  edit: 'Edited',
+  status: 'Changed the status of',
+  checked: 'Checked',
+  delete: 'Deleted',
+  undo: 'Undid a change to',
+};
+
+/** A place on the librarian's Map tab, found by name (Map keepers K5). */
+const mapTabFor = (name: string) => `/account?${new URLSearchParams({ tab: 'map', q: name })}`;
 
 /**
- * A visitor's suggestion: a new place (each field with a Copy, then "Open a
- * new place in Studio" to paste them in), or something wrong with a place
- * (straight to that place in Studio). Done or Dismiss clears it.
+ * Keepers' changes are live at once; these cards are for looking them
+ * over. One keeper's edits on one day share a card (Fine for all, Undo per
+ * line); a place a keeper added gets its own (Fine, Edit, Delete).
  */
-function PlaceCard({ item }: { item: PlaceItem }) {
-  const s = item.suggestion;
-  const ids: [string, string][] = [['suggestionId', s.id]];
-  const from = s.from_name ? `from ${s.from_name}` : 'no name given';
-  const kindLabel = s.place_kind ? PLACE_KINDS.find((k) => k.value === s.place_kind)?.label : null;
+function MapCheckCard({ item }: { item: MapCheckItem }) {
+  const ids: [string, string][] = item.lines.map((line) => ['changeId', line.id]);
+  const fine = (
+    <InboxButton action={reviewChangesAction} fields={ids} label="Fine" busy="Saving…" stamp="Looked at" shortcut="a" />
+  );
 
-  const copyable = (value: string | null, what: string): ReactNode =>
-    value ? (
-      <span className="inbox-copyable">
-        <span>{value}</span>
-        <CopyButton text={value} what={what} />
-      </span>
-    ) : null;
-
-  const studio =
-    s.kind === 'fix' && s.place_id ? (
-      <a
-        href={`${STUDIO_URL}/intent/edit/id=${encodeURIComponent(s.place_id)};type=place/`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn btn-primary"
+  if (item.added) {
+    const line = item.lines[0];
+    return (
+      <Card
+        kind="Map: new place"
+        title={line.placeName}
+        sub={`Added by ${item.person.name} on ${day(line.at)}`}
+        actions={
+          <>
+            {fine}
+            {item.place && (
+              <InboxButton
+                action={deleteAddedPlaceAction}
+                fields={[
+                  ['changeId', line.id],
+                  ['placeId', item.place.id],
+                  ['updatedAt', item.place.updatedAt],
+                ]}
+                label="Delete"
+                busy="Deleting…"
+                stamp="Deleted"
+                variant="secondary"
+                confirm={`Delete “${line.placeName}” from the map? You can undo it from the log.`}
+              />
+            )}
+          </>
+        }
       >
-        Open this place in Studio
-      </a>
-    ) : (
-      <a href={`${STUDIO_URL}/intent/create/type=place/`} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-        Open a new place in Studio
-      </a>
+        {line.changes.length > 0 && (
+          <ul className="map-log-changes">
+            {line.changes.map((change) => (
+              <li key={change}>{change}</li>
+            ))}
+          </ul>
+        )}
+        {item.place ? (
+          <p className="inbox-note">
+            <Link href={mapTabFor(line.placeName)} prefetch={false}>
+              Edit it on your Map tab
+            </Link>
+          </p>
+        ) : (
+          <p className="inbox-note">It isn&rsquo;t on the map any more.</p>
+        )}
+      </Card>
     );
+  }
 
+  const count = item.lines.length;
   return (
     <Card
-      kind={s.kind === 'fix' ? 'Place: something wrong' : 'Place: new'}
-      title={s.place_name}
-      sub={
-        s.kind === 'fix'
-          ? `${s.problem ? PROBLEM_LABELS[s.problem] : 'Something’s wrong'} · ${day(s.created_at)}, ${from}`
-          : `Suggested ${day(s.created_at)}, ${from}`
-      }
+      kind="Map changes"
+      title={item.person.name}
+      sub={`${count} ${count === 1 ? 'change' : 'changes'} on ${day(item.lines[0].at)}. Live already; Undo any that look wrong.`}
+      actions={fine}
+    >
+      <ul className="map-log">
+        {item.lines.map((line) => (
+          <li key={line.id} className={line.undone ? 'is-undone' : undefined}>
+            <div className="map-log-head">
+              <span>
+                {MAP_ACTION_LABEL[line.action]} <em>{line.placeName}</em>
+              </span>
+              <Link href={mapTabFor(line.placeName)} className="desk-link" prefetch={false}>
+                Edit
+              </Link>
+            </div>
+            {line.changes.length > 0 && (
+              <ul className="map-log-changes">
+                {line.changes.map((change) => (
+                  <li key={change}>{change}</li>
+                ))}
+              </ul>
+            )}
+            {!line.undone && (
+              <DeskForm action={undoChangeAction} submit="Undo" busy="Undoing…" variant="text">
+                <input type="hidden" name="changeId" value={line.id} />
+              </DeskForm>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+// ---------- Keeper offers (Map keepers K2) ----------
+
+/**
+ * A member offered to keep The Book Map. Make them a keeper (they can mark
+ * places checked, change status, fix facts and add places; changes are
+ * live and logged), or decline. No email either way.
+ */
+function KeeperCard({ item }: { item: KeeperItem }) {
+  const ids: [string, string][] = [['memberId', item.person.id!]];
+  return (
+    <Card
+      kind={KIND_LABEL.keeper}
+      title={item.person.name}
+      sub={`Offered to keep the map on ${day(item.since)}`}
+      contact={<Contact person={item.person} />}
       actions={
         <>
-          {studio}
           <InboxButton
-            action={closeSuggestionAction}
-            fields={[...ids, ['outcome', 'done']]}
-            label="Done"
+            action={setKeeperAction}
+            fields={[...ids, ['keeper', 'true']]}
+            label="Make keeper"
             busy="Saving…"
-            stamp="Done"
-            variant="secondary"
+            stamp="Keeper"
             shortcut="a"
+            confirm={`Make ${item.person.name} a map keeper? They'll be able to change places on the map, live.`}
           />
           <InboxButton
-            action={closeSuggestionAction}
-            fields={[...ids, ['outcome', 'dismissed']]}
-            label="Dismiss"
-            busy="Dismissing…"
-            stamp="Dismissed"
+            action={declineKeeperOfferAction}
+            fields={ids}
+            label="Decline"
+            busy="Declining…"
+            stamp="Declined"
             variant="secondary"
           />
         </>
       }
     >
-      {s.kind === 'fix' ? (
-        <>
-          <Facts rows={[['Region', s.region]]} />
-          {s.about && <p className="inbox-quote">&ldquo;{s.about}&rdquo;</p>}
-        </>
-      ) : (
-        <Facts
-          rows={[
-            ['Name', copyable(s.place_name, 'the name')],
-            ['Region', s.region],
-            ['Area', copyable(s.area, 'the area')],
-            ['Kind', kindLabel ?? <span className="desk-muted">Not sure</span>],
-            [
-              'Link',
-              s.link ? (
-                <span className="inbox-copyable">
-                  <a href={s.link} target="_blank" rel="noopener noreferrer nofollow">
-                    {s.link}
-                  </a>
-                  <CopyButton text={s.link} what="the link" />
-                </span>
-              ) : null,
-            ],
-            ['What’s good there', copyable(s.about, 'the note')],
-          ]}
-        />
-      )}
+      <Facts
+        rows={[
+          ['Stage', STATUS_COPY[item.offer.status].stamp],
+          ['Member since', item.offer.approved_at ? day(item.offer.approved_at) : null],
+          ['Books borrowed', String(item.offer.borrowed)],
+        ]}
+      />
       <p className="inbox-note">
-        {s.kind === 'fix'
-          ? 'Fix it in Studio and publish, then mark it Done.'
-          : 'Check it first. Then open a new place in Studio, paste these in, pick the region and publish, then mark it Done.'}
+        Keepers can mark places checked, closed or moved, fix their facts and add places. Changes go live at once;
+        you see each one at the desk and can undo it.
       </p>
     </Card>
   );

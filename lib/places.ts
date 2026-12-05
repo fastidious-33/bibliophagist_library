@@ -17,7 +17,7 @@ export const PLACES_TAG = 'places';
 
 // Types and labels live in places-shared.ts, so browser code can import
 // them without pulling in server code; re-exported here for server code.
-import type { Place, PlaceKind, PlaceStatus, Region } from '@/lib/places-shared';
+import { isRecentlyChecked, type Place, type PlaceKind, type PlaceStatus, type Region } from '@/lib/places-shared';
 export * from '@/lib/places-shared';
 
 export type RegionWithPlaces = Region & { places: Place[] };
@@ -80,7 +80,15 @@ function toPlace(row: PlaceRow): Place {
     pick: row.pick,
     myClub: club && row.my_club,
     lastChecked: text(row.last_checked),
+    // Worked out when the map is cached (daily, and on every save), so the
+    // six months can be a day out at most.
+    recentlyChecked: isRecentlyChecked(row.last_checked, todayInIndia()),
   };
+}
+
+/** Today's date in India, YYYY-MM-DD. */
+function todayInIndia(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 }
 
 // Throw on a failure rather than return empty: a thrown call isn't cached,

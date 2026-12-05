@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { db } from '@/lib/db';
-import type { PlaceKind } from '@/lib/places-shared';
+import type { EditablePlace, PlaceKind } from '@/lib/places-shared';
 
 /**
  * Suggestions for The Book Map (PLAN.md "The Book Map", C3), from anyone,
@@ -87,10 +87,14 @@ export async function waitingSuggestions(): Promise<PlaceSuggestion[]> {
   }
 }
 
-/** Done (handled in Studio) or dismissed. False if it was already handled. */
-export async function closeSuggestion(id: string, outcome: 'done' | 'dismissed'): Promise<boolean> {
+/**
+ * Done (handled) or dismissed, recording who closed it (the librarian's or
+ * a keeper's email; Map keepers K4). False if it was already handled.
+ */
+export async function closeSuggestion(id: string, outcome: 'done' | 'dismissed', closedBy: string): Promise<boolean> {
   const rows = await db()`
-    update place_suggestions set status = ${outcome}, handled_at = now(), sender_hash = null
+    update place_suggestions
+    set status = ${outcome}, handled_at = now(), sender_hash = null, closed_by = ${closedBy}
     where id = ${id} and status = 'new'
     returning id`;
   return rows.length > 0;
@@ -129,4 +133,47 @@ export async function saveSuggestion(s: NewSuggestion, sender: string): Promise<
                       ${s.about ?? null}, ${s.fromName ?? null}, ${sender})`;
   }
   return 'saved';
+}
+
+/**
+ * Open suggestions for keepers (Map keepers K4): the same as the desk's,
+ * but never with the sender's name.
+ */
+export async function suggestionsForKeepers(): Promise<PlaceSuggestion[]> {
+  const all = await waitingSuggestions();
+  return all.map((s) => ({ ...s, from_name: null }));
+}
+
+/** A visitor's link, sorted into the editor's right box. */
+function linkFields(link: string | null): Partial<EditablePlace> {
+  if (!link) return {};
+  if (/google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(link)) return { mapsUrl: link };
+  const insta = link.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i);
+  if (insta) return { instagram: insta[1] };
+  return { link };
+}
+
+/**
+ * A new-place suggestion as the editor's starting values ("Add to the
+ * map"): its region matched by name, its link in the right box, and what's
+ * good there as the note (only the librarian's editor keeps a note).
+ */
+export function suggestionPrefill(
+  s: PlaceSuggestion,
+  regions: { slug: string; name: string }[],
+): Partial<EditablePlace> {
+  return {
+    name: s.place_name,
+    region: regions.find((r) => r.name.toLowerCase() === (s.region ?? '').toLowerCase())?.slug,
+    area: s.area ?? '',
+    kind: s.place_kind ?? undefined,
+    note: s.about ?? '',
+    ...linkFields(s.link),
+  };
+}
+
+/** An open suggestion's kind (new place or "Something wrong?"), or null if it's closed or gone. */
+export async function suggestionKind(id: string): Promise<'new' | 'fix' | null> {
+  const rows = await db()`select kind from place_suggestions where id = ${id} and status = 'new'`;
+  return ((rows[0] as { kind?: 'new' | 'fix' } | undefined)?.kind) ?? null;
 }

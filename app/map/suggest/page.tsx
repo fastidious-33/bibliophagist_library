@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Breadcrumbs, { LIBRARIAN } from '@/components/Breadcrumbs';
+import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
 import { getAllPlaces, getRegions } from '@/lib/places';
 import SuggestForm from './SuggestForm';
 
@@ -34,7 +34,7 @@ export default async function SuggestPage(props: {
 
   return (
     <section className="section section--flush">
-      <Breadcrumbs trail={[LIBRARIAN, { label: 'The Book Map', href: '/map' }, { label: title }]} />
+      <Breadcrumbs trail={[BROWSE, { label: 'The Book Map', href: '/map' }, { label: title }]} />
       <div className="section-heading">
         <h1>{title}</h1>
       </div>

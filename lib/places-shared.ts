@@ -62,6 +62,8 @@ export type Place = {
   myClub: boolean;
   /** ISO date, 'YYYY-MM-DD'; only the month is shown. */
   lastChecked?: string;
+  /** Checked within the last six months (K5): "Recently checked" on its bookmark. */
+  recentlyChecked: boolean;
   /** Its region, filled in on the All page only. */
   region?: { name: string; slug: string };
 };
@@ -71,3 +73,53 @@ export type Region = {
   slug: string;
   intro?: string;
 };
+
+/**
+ * A place as the editors see it (Map keepers K3): every field, with its
+ * region as an address ("pune") and when it was last saved, so a stale save
+ * can be refused. Safe for the browser.
+ */
+export interface EditablePlace {
+  id: string;
+  name: string;
+  kind: PlaceKind;
+  region: string;
+  area: string;
+  online: boolean;
+  mapsUrl: string;
+  link: string;
+  instagram: string;
+  note: string;
+  status: PlaceStatus;
+  movedTo: string;
+  languages: string[];
+  stock: string;
+  goodFor: string[];
+  clubStyle: string;
+  pick: boolean;
+  myClub: boolean;
+  lastChecked: string;
+  /** Checked within the last six months (K5), worked out on the server. */
+  recentlyChecked: boolean;
+  /** Postgres's own text for updated_at: compared exactly on save. */
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** Club styles, in the editor's order (the map shows these; "other" shows nothing). */
+export const CLUB_STYLES: { value: string; label: string }[] = [
+  { value: 'silent-reading', label: 'Silent reading' },
+  { value: 'discussion', label: 'Discussion' },
+  { value: 'genre', label: 'Genre' },
+  { value: 'other', label: 'Other' },
+];
+
+/** How long a check counts as "recent" (Map keepers K5): about six months. */
+export const RECENT_CHECK_DAYS = 183;
+
+/** Whether a YYYY-MM-DD check date is recent, as of `today` (YYYY-MM-DD, India). */
+export function isRecentlyChecked(lastChecked: string | null | undefined, today: string): boolean {
+  if (!lastChecked || !/^\d{4}-\d{2}-\d{2}/.test(lastChecked)) return false;
+  const days = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${lastChecked.slice(0, 10)}T00:00:00Z`)) / 86_400_000;
+  return days >= 0 && days <= RECENT_CHECK_DAYS;
+}

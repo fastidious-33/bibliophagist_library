@@ -7,6 +7,7 @@ import {
   createMember,
   deletePayment,
   DESK_STATUSES,
+  isLibrarianRecord,
   memberContact,
   memberLoginId,
   paidDeposit,
@@ -50,7 +51,8 @@ import { approveMoreTime, declineMoreTime } from '@/lib/more-time';
 import { copiesOf, getAvailability } from '@/lib/availability';
 import { getHoldings } from '@/lib/requests';
 import { setSignupsOpen } from '@/lib/settings';
-import { closeSuggestion } from '@/lib/place-suggestions';
+import { requireAccess } from '@/lib/access';
+import { declineKeeperOffer, makeKeeper, removeKeeper } from '@/lib/keepers';
 import { lineBookOf, moveInLine, removeFromLine, setAsideFromLine } from '@/lib/waitlist';
 import { deleteMember, formatCardNo, type LifeStage, type MemberStatus } from '@/lib/members';
 import type { DeskResult } from './DeskForm';
@@ -208,6 +210,7 @@ export async function saveMember(_previous: DeskResult, form: FormData): Promise
 export async function removeMember(_previous: DeskResult, form: FormData): Promise<DeskResult> {
   await requireLibrarian();
   const id = idField(form, 'memberId');
+  if (await isLibrarianRecord(id)) return { error: 'The librarian’s own record can’t be removed.' };
   // Read before deleting: their payments go with them.
   const [loginId, member, deposit] = await Promise.all([memberLoginId(id), memberContact(id), paidDeposit(id)]);
   const result = await deleteMember(id);
@@ -247,14 +250,32 @@ export async function setSignupsAction(_previous: SignupsState, form: FormData):
   return {};
 }
 
-/** A Book Map suggestion (C3): done (handled in Studio) or dismissed. */
-export async function closeSuggestionAction(_previous: DeskResult, form: FormData): Promise<DeskResult> {
-  await requireLibrarian();
-  const outcome = form.get('outcome') === 'dismissed' ? 'dismissed' : 'done';
-  const closed = await closeSuggestion(idField(form, 'suggestionId'), outcome);
-  if (!closed) return { error: ALREADY_DECIDED };
+/**
+ * Map keepers (K2): make a member a keeper (`keeper=true`, which also
+ * accepts their offer) or remove them (`keeper=false`). On the member file
+ * and the inbox's "Keeper offer" card. Takes effect on their next click.
+ */
+export async function setKeeperAction(_previous: DeskResult, form: FormData): Promise<DeskResult> {
+  await requireAccess('keeper.grant');
+  const id = idField(form, 'memberId');
+  const on = form.get('keeper') === 'true';
+  const done = on ? await makeKeeper(id) : await removeKeeper(id);
+  if (!done) {
+    return { error: on ? 'Only approved, active or paused members can keep the map.' : 'No such member.' };
+  }
   revalidatePath('/desk');
-  return { message: outcome === 'done' ? 'Done' : 'Dismissed' };
+  revalidatePath(`/desk/members/${id}`);
+  return { message: on ? 'Keeper' : 'Removed' };
+}
+
+/** Map keepers (K2): turn down a member's offer to keep the map. */
+export async function declineKeeperOfferAction(_previous: DeskResult, form: FormData): Promise<DeskResult> {
+  await requireAccess('keeper.grant');
+  const id = idField(form, 'memberId');
+  if (!(await declineKeeperOffer(id))) return { error: ALREADY_DECIDED };
+  revalidatePath('/desk');
+  revalidatePath(`/desk/members/${id}`);
+  return { message: 'Declined' };
 }
 
 /** A member's own book limit (books at once: requests, set-asides and loans together). */

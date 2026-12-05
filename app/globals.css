@@ -3678,6 +3678,26 @@ mark {
   color: var(--stamp);
 }
 
+/* K5: the line above the map's list explaining the wordless flag. */
+.map-flag-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.2rem 0 0;
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* "Recently checked" on a bookmark (K5): small, in the kind's colour. */
+.bookmark-checked {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--kind);
+}
+
 /* "Something wrong?": a small flag pushed to the end of a bookmark's links
    row (the same spot on every shape), named by its hidden text and its
    tooltip. The padding makes a finger-sized target without a bigger icon. */
@@ -4050,6 +4070,205 @@ mark {
   width: 1.8rem;
   height: 1.8rem;
   background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--kraft) 72%, #000) 50%);
+}
+
+/* ---------- Editing The Book Map (Map keepers K3) ----------
+   The desk's Map page and the keepers' Map tab: a list of places, each
+   with Checked ✓ / Edit / Delete and the editor opening underneath; and the
+   map log. */
+
+.map-edit-list {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+}
+
+/* K5: one quiet line per place in the Map tab's results; small text
+   actions at the right; two lines on a phone. */
+.map-edit-row {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.18);
+}
+
+.map-edit-row.is-closed .map-edit-name {
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.map-edit-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+}
+
+.map-edit-name {
+  font-weight: 700;
+}
+
+.map-edit-meta {
+  font-family: var(--font-label);
+  font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.map-edit-checked {
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  color: var(--ledger);
+}
+
+.map-edit-actions {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin-left: auto;
+}
+
+.map-edit-actions .text-button {
+  font-size: 0.85rem;
+}
+
+/* The desk form helper's footer sits inline here. */
+.map-edit-actions form,
+.map-edit-actions .desk-form-foot {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+}
+
+.map-edit-delete .text-button {
+  color: var(--stamp);
+}
+
+@media (max-width: 560px) {
+  .map-edit-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+/* The tick at the top of the editor: "I've checked this place recently". */
+.details-form .place-editor-checked {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px dashed rgba(var(--charcoal-rgb), 0.3);
+}
+
+/* The editor, opened under a row (or under "Add a place"). */
+.place-editor {
+  margin-top: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.3);
+  background: var(--kraft);
+}
+
+.place-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.place-editor-wide {
+  grid-column: 1 / -1;
+}
+
+.place-editor select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--charcoal);
+  border-radius: 2px;
+  background: var(--paper);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.details-form .place-editor-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.details-form .place-editor-check input {
+  width: auto;
+}
+
+.details-form .place-editor-check span {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+/* The librarian's own fields, set apart. */
+.place-editor-curate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(var(--charcoal-rgb), 0.35);
+}
+
+/* The keepers' Map tab on /account: one fold per region. */
+.map-tab-region {
+  margin-top: 1rem;
+  border-top: 1px solid rgba(var(--charcoal-rgb), 0.25);
+}
+
+.map-tab-region > summary {
+  padding: 0.7rem 0 0.2rem;
+  font-family: var(--font-label);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.map-tab-mine {
+  margin-top: 2rem;
+}
+
+/* "To look at" on the keepers' Map tab: what visitors sent. */
+.map-tab-inbox {
+  margin: 1rem 0 1.5rem;
+  padding: 0.25rem 1rem 0.5rem;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.3);
+  background: var(--kraft);
+}
+
+/* "Undo all their changes since…" on the member file. */
+.desk-undo-all {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed rgba(var(--charcoal-rgb), 0.3);
+}
+
+/* The map log: newest first, who did what, before → after, Undo. */
+.map-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.map-log > li {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.15);
+}
+
+.map-log > li.is-undone {
+  opacity: 0.6;
+}
+
+.map-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.map-log-changes {
+  margin: 0.3rem 0 0.2rem;
+  padding-left: 1.1rem;
+  font-family: var(--font-label);
+  font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Genres (/catalog/genres, /catalog/genres/[slug]) ---------- */
@@ -5745,6 +5964,34 @@ mark {
   gap: 0.6rem;
 }
 
+/* "My account" and Sign out (Map keepers K5): two matching buttons side
+   by side, the same height and size. */
+.desk-side-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.desk-side-buttons .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The librarian's own record in the Members list: tagged, not counted. */
+.desk-librarian-tag {
+  margin-left: 0.5rem;
+}
+
+/* The borrower's card's buttons: "The desk" (for the librarian) and Sign out. */
+.account-card-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* "Sign-ups  [Open | Closed]" (Q1): the current state filled in, the other
    half one click to flip; a quiet line says what it means. */
 .desk-signups {
@@ -5962,17 +6209,14 @@ mark {
     flex-basis: 100%;
   }
 
+  /* Phones: the tabs wrap onto a second line rather than scroll sideways
+     (six tabs since the desk's Map page, Map keepers K3). */
   .desk-tabs {
     flex: 1 1 auto;
     flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
     border-left: 0;
     border-bottom: 1.5px solid rgba(var(--charcoal-rgb), var(--rule));
-  }
-
-  .desk-tabs::-webkit-scrollbar {
-    display: none;
   }
 
   .desk-tab {
@@ -6458,19 +6702,6 @@ mark {
   color: var(--charcoal);
   cursor: pointer;
   text-align: left;
-}
-
-/* A Book Map suggestion's field with its "Copy" beside it. */
-.inbox-copyable {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.6rem;
-  overflow-wrap: anywhere;
-}
-
-.inbox-copy {
-  font-size: 0.8rem;
 }
 
 .inbox-chip.is-on {

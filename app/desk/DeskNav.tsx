@@ -10,6 +10,7 @@ const PAGES = [
   { href: '/desk/waitlist', label: 'Waitlist' },
   { href: '/desk/members', label: 'Members' },
   { href: '/desk/lend', label: 'Lend' },
+  { href: '/desk/map', label: 'Map' },
 ] as const;
 
 /** The desk's navigation: a column in the sidebar, or tabs on a phone. The current page is marked. */

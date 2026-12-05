@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { waitingSuggestions } from '@/lib/place-suggestions';
 import { getInbox, type InboxKind } from '@/lib/desk-inbox';
 import { syncPauses } from '@/lib/desk-loans';
 import { purgeDeclined } from '@/lib/desk-members';
@@ -35,7 +36,8 @@ const DIGEST_LABELS: [InboxKind, string][] = [
   ['set_aside', 'Set aside, not yet collected'],
   ['more_time', '"More time" asks'],
   ['change', 'Details changes'],
-  ['place', 'Book Map suggestions'],
+  ['keeper', 'Offers to keep the map'],
+  ['mapcheck', 'Map changes to look over'],
 ];
 
 /**
@@ -67,7 +69,11 @@ export async function runDaily(): Promise<DailyRun> {
     label,
     count: inbox.filter((item) => item.kind === kind).length,
   }));
-  const digest = inbox.length > 0 && Boolean(librarianEmail());
+  // Visitors' Book Map suggestions aren't in the inbox (they're handled on
+  // the Map tab, Map keepers K5), but the digest still counts them.
+  const suggestions = await waitingSuggestions();
+  counts.push({ label: 'Book Map suggestions waiting (on your Map tab)', count: suggestions.length });
+  const digest = (inbox.length > 0 || suggestions.length > 0) && Boolean(librarianEmail());
   if (digest) {
     const email = digestEmail(counts, `${SITE_URL}/desk`);
     sendEvent('desk.digest', { to: librarianEmail(), name: 'Librarian', ...email });
@@ -117,7 +123,8 @@ export async function takeReminders(): Promise<Reminder[]> {
              (l.due_at at time zone 'Asia/Kolkata')::date as due_on,
              (select d from today) - (l.due_at at time zone 'Asia/Kolkata')::date as late
       from loans l join members m on m.id = l.member_id
-      where l.returned_at is null
+      -- The librarian's own loans get no reminders (Map keepers K2).
+      where l.returned_at is null and not m.librarian
     ),
     picked as (
       select *,

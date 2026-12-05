@@ -26,6 +26,9 @@ export interface Member {
   card_no: number | null;
   /** Books at once (requests, set-asides and books out together). */
   borrow_limit: number;
+  /** Map keepers (K2): ticked as a keeper, and when they offered (if waiting). */
+  keeper: boolean;
+  keeper_applied_at: string | null;
 }
 
 /** "No. 0042": a card number as it's printed. */
@@ -57,7 +60,7 @@ export async function findMemberForLogin(login: Login): Promise<Member | null> {
 
   const linked = await sql`
     select id, name, email, phone, location, instagram, life_stage, college, linkedin,
-           status, decline_note, joined_at, approved_at, card_no, borrow_limit
+           status, decline_note, joined_at, approved_at, card_no, borrow_limit, keeper, keeper_applied_at
     from members
     where login_id = ${login.id}
     limit 1`;
@@ -70,7 +73,7 @@ export async function findMemberForLogin(login: Login): Promise<Member | null> {
     set login_id = ${login.id}
     where lower(email) = lower(${login.email}) and status <> 'left'
     returning id, name, email, phone, location, instagram, life_stage, college, linkedin,
-              status, decline_note, joined_at, approved_at, card_no, borrow_limit`;
+              status, decline_note, joined_at, approved_at, card_no, borrow_limit, keeper, keeper_applied_at`;
   return (claimed[0] as Member | undefined) ?? null;
 }
 

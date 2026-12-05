@@ -13,7 +13,14 @@ export type BrowseLink = {
   slot: PaintingSlot;
 };
 
+/** In this order on /browse and in the footer's Browse column (Map keepers K5). */
 export const BROWSE_LINKS: BrowseLink[] = [
+  {
+    href: '/story',
+    title: 'The Story of the Shelves',
+    blurb: 'What the library is made of, counted.',
+    slot: 'story',
+  },
   {
     href: '/borrow',
     title: 'How to borrow',
@@ -27,24 +34,29 @@ export const BROWSE_LINKS: BrowseLink[] = [
     slot: 'catalog',
   },
   {
-    href: '/catalog/genres',
-    title: 'Genres',
-    blurb: 'Every shelf, by theme.',
-    slot: 'genresIndex',
-  },
-  {
     href: `/catalog?${new URLSearchParams({ tags: LIBRARIANS_PICK_TAG })}`,
     title: 'Librarian’s Picks',
     blurb: 'The books I’d hand you first.',
     slot: 'browsePicks',
   },
   {
-    href: '/story',
-    title: 'The Story of the Shelves',
-    blurb: 'What the library is made of, counted.',
-    slot: 'story',
+    href: '/catalog/genres',
+    title: 'Genres',
+    blurb: 'Every shelf, by theme.',
+    slot: 'genresIndex',
   },
 ];
 
+/**
+ * The Book Map's card: last on /browse only (Map keepers K5). Not in the
+ * footer's Browse column, which keeps its own Book Map column.
+ */
+export const BOOK_MAP_LINK: BrowseLink = {
+  href: '/map',
+  title: 'The Book Map',
+  blurb: 'Bookshops, libraries, raddiwalas and book clubs in Pune and Goa.',
+  slot: 'map',
+};
+
 /** Paths that sit under Browse, for the header's highlight. */
-export const BROWSE_SECTIONS = ['/browse', '/catalog', '/story', '/borrow'];
+export const BROWSE_SECTIONS = ['/browse', '/catalog', '/story', '/borrow', '/map'];

@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getAuth, isAuthConfigured } from '@/lib/auth/server';
 
 /**
- * Members-only pages (M3). Signed-out visitors to /account go to /signin;
- * to /desk, to the librarian's sign-in (/signin?next=/desk), which brings
- * them back to the desk. It also finishes a sign-in: Google and the email
+ * Members-only pages (M3). Signed-out visitors to /account or /desk go to
+ * the one sign-in page (/signin); from /desk with ?next=/desk, so they land
+ * back on the desk. It also finishes a sign-in: Google and the email
  * links return to /account or /desk (the callbackURL /signin sets), and
  * this is what turns that return trip into the login cookie, so
  * callbackURL must stay on a path listed in the matcher below. When it

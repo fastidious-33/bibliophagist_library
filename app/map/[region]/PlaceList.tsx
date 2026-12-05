@@ -181,6 +181,10 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
           ? `Showing ${shown.length} of ${places.length} ${places.length === 1 ? 'place' : 'places'}`
           : `${places.length} ${places.length === 1 ? 'place' : 'places'}`}
       </p>
+      {/* K5: the flag is wordless on the bookmarks, so the page says once what it's for. */}
+      <p className="map-flag-hint">
+        <FlagIcon /> on a place: tell me if it&rsquo;s closed, moved or wrong.
+      </p>
 
       {shown.length === 0 ? (
         <div className="catalog-empty">
@@ -247,6 +251,7 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
         {place.kind === 'bookstore' && <span className="bookmark-hole" aria-hidden="true" />}
         <span className="bookmark-stamp">{kindLabel(place.kind)}</span>
         {where && <p className="bookmark-where">{where}</p>}
+        {place.recentlyChecked && <p className="bookmark-checked">Recently checked</p>}
         <h3 className="bookmark-name">{place.name}</h3>
         {(place.myClub || place.closed || place.pick) && (
           <div className="bookmark-marks">
@@ -297,20 +302,27 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
             className="place-fix"
             title="Something wrong? Tell me"
           >
-            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
-              <path d="M3.5 14.5V2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
-              <path
-                d="M3.5 2.6c1.6-.9 3-.9 4.4 0s2.9.9 4.6 0v6.2c-1.7.9-3.1.9-4.6 0s-2.8-.9-4.4 0"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
+            <FlagIcon />
             <span className="visually-hidden">Something wrong with {place.name}? Tell me</span>
           </Link>
         </p>
       </div>
     </li>
+  );
+}
+
+/** The "Something wrong?" flag: on each bookmark, and in the line above the list that explains it. */
+function FlagIcon() {
+  return (
+    <svg className="flag-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+      <path d="M3.5 14.5V2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      <path
+        d="M3.5 2.6c1.6-.9 3-.9 4.4 0s2.9.9 4.6 0v6.2c-1.7.9-3.1.9-4.6 0s-2.8-.9-4.4 0"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </svg>
   );
 }

@@ -28,7 +28,8 @@ const CHIPS: { kind: InboxKind; label: string }[] = [
   { kind: 'turn', label: 'Waitlist' },
   { kind: 'more_time', label: 'More time' },
   { kind: 'change', label: 'Details' },
-  { kind: 'place', label: 'Places' },
+  { kind: 'keeper', label: 'Keepers' },
+  { kind: 'mapcheck', label: 'Map' },
 ];
 
 const KINDS = CHIPS.map((chip) => chip.kind) as string[];
@@ -98,16 +99,16 @@ function toRow(item: InboxItem): InboxRow {
         what: item.suggested ? `${item.suggested.name} is first in line` : 'Everyone waiting is paused',
         when,
       };
-    case 'place':
-      return {
-        ...base,
-        label: item.suggestion.kind === 'fix' ? 'Something wrong' : 'New place',
-        who: item.suggestion.place_name,
-        what: [item.suggestion.region, item.person.name === 'Someone' ? null : `from ${item.person.name}`]
-          .filter(Boolean)
-          .join(' · '),
-        when,
-      };
+    case 'keeper':
+      return { ...base, what: 'Offered to keep the map', when };
+    case 'mapcheck':
+      return item.added
+        ? { ...base, label: 'New place', who: item.lines[0].placeName, what: `added by ${item.person.name}`, when }
+        : {
+            ...base,
+            what: `${item.lines.length} map ${item.lines.length === 1 ? 'change' : 'changes'}`,
+            when,
+          };
   }
 }
 

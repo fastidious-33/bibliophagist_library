@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { hasMemberRecord } from '@/lib/desk-members';
 import SignOutButton from '@/components/SignOutButton';
 import { librarian } from '@/lib/desk';
 import { signupsOpen } from '@/lib/settings';
@@ -18,7 +20,8 @@ import SignupsSwitch from './SignupsSwitch';
 export default async function DeskLayout({ children }: { children: ReactNode }) {
   const me = await librarian();
   if (!me) notFound();
-  const open = await signupsOpen();
+  // "My account" shows once the librarian has a member record (Map keepers K2).
+  const [open, hasAccount] = await Promise.all([signupsOpen(), hasMemberRecord(me.email)]);
 
   return (
     <div className="desk-frame">
@@ -35,7 +38,15 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
           <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} />
           <div className="desk-side-account">
             <span className="desk-side-who">{me.email}</span>
-            <SignOutButton />
+            {/* K5: two matching buttons side by side. */}
+            <div className="desk-side-buttons">
+              {hasAccount && (
+                <Link href="/account" className="btn btn-secondary">
+                  My account
+                </Link>
+              )}
+              <SignOutButton />
+            </div>
           </div>
         </div>
       </aside>

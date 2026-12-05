@@ -50,6 +50,10 @@ export default function PrivacyPage() {
             name only if you give it, which only I see. To stop spam, a scrambled stand-in for your internet
             connection (never the address itself) is kept for two days, then deleted.
           </li>
+          <li>
+            <strong>If you keep the map:</strong> each change you make to The Book Map is logged with your name and
+            when, so it can be checked and undone. Only I see the log; nobody is named on the map itself.
+          </li>
         </ul>
 
         <h2 className="subhead">Why</h2>

@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import PaintedCard from '@/components/PaintedCard';
 import PageIndex from '@/components/PageIndex';
-import { BROWSE_LINKS } from '@/lib/browse';
+import { BOOK_MAP_LINK, BROWSE_LINKS } from '@/lib/browse';
+
+/** The Browse cards, then The Book Map last (3 + 3). */
+const CARDS = [...BROWSE_LINKS, BOOK_MAP_LINK];
 
 export const metadata: Metadata = {
   title: 'Browse',
-  description: 'Borrow a book, search the catalog, wander the genres, see the librarian’s picks and the story of the shelves.',
+  description: 'The story of the shelves, how to borrow, the catalog, the librarian’s picks, the genres, and The Book Map.',
 };
 
 export default function BrowsePage() {
@@ -18,10 +21,10 @@ export default function BrowsePage() {
 
       {/* Phones only: the pages under Browse, straight from the same list as
           the cards below. */}
-      <PageIndex phoneOnly items={BROWSE_LINKS.map((link) => ({ href: link.href, label: link.title }))} />
+      <PageIndex phoneOnly items={CARDS.map((link) => ({ href: link.href, label: link.title }))} />
 
       <ul className="rooms">
-        {BROWSE_LINKS.map((link) => (
+        {CARDS.map((link) => (
           <li key={link.href}>
             <PaintedCard href={link.href} title={link.title} blurb={link.blurb} slot={link.slot} />
           </li>

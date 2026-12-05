@@ -56,19 +56,21 @@ export default async function MembersPage({
   const stage: ListFilter = (LIST_FILTERS as readonly string[]).includes(status) ? (status as ListFilter) : '';
   const archive = stage === 'declined';
   const [members, emails] = await Promise.all([listMembers(search, stage), memberEmails()]);
+  // The librarian's own record is listed (tagged), but not counted.
+  const counted = members.filter((m) => !m.librarian).length;
   const noun = archive
     ? 'in the archive'
     : stage === 'pending'
-      ? members.length === 1
+      ? counted === 1
         ? 'sign-up'
         : 'sign-ups'
-      : members.length === 1
+      : counted === 1
         ? 'member'
         : 'members';
 
   return (
     <section className="section section--flush desk">
-      <DeskHeader title="Members" aside={`${members.length} ${noun}${search ? ' found' : ''}`} />
+      <DeskHeader title="Members" aside={`${counted} ${noun}${search ? ' found' : ''}`} />
 
       {first(params.removed) === 'done' && (
         <p className="desk-done" role="status">
@@ -154,6 +156,7 @@ export default async function MembersPage({
                     <Link href={`/desk/members/${m.id}`} prefetch={false}>
                       {m.name}
                     </Link>
+                    {m.librarian && <span className="inbox-tag desk-librarian-tag">Librarian</span>}
                   </td>
                   <td className="desk-num">{m.card_no !== null ? String(m.card_no).padStart(4, '0') : '—'}</td>
                   <td>{STATUS_COPY[m.status].stamp}</td>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Painting from '@/components/Painting';
-import Breadcrumbs, { LIBRARIAN } from '@/components/Breadcrumbs';
+import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
 import { monthLabel, type Place, type Region } from '@/lib/places';
 
 /** The lists each region was first compiled from (PLAN.md, the credit). */
@@ -52,13 +52,13 @@ export default function MapFrame({
 
   return (
     <section className="section section--flush map-page">
-      {/* One of the Librarian's rooms, though it keeps its /map address. */}
+      {/* Under Browse since Map keepers K5. */}
       <Breadcrumbs
         trail={
           active === 'all'
-            ? [LIBRARIAN, { label: 'The Book Map' }]
+            ? [BROWSE, { label: 'The Book Map' }]
             : [
-                LIBRARIAN,
+                BROWSE,
                 { label: 'The Book Map', href: '/map' },
                 { label: regions.find((r) => r.slug === active)?.name ?? '' },
               ]
@@ -123,8 +123,8 @@ export default function MapFrame({
       </footer>
 
       <div className="back-row">
-        <Link href="/librarian" className="btn btn-secondary">
-          &larr; Back to the Librarian
+        <Link href="/browse" className="btn btn-secondary">
+          &larr; Back to Browse
         </Link>
       </div>
     </section>

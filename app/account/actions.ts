@@ -5,7 +5,7 @@ import { getAuth, isAuthConfigured } from '@/lib/auth/server';
 import { getAvailability } from '@/lib/availability';
 import { isDatabaseConfigured } from '@/lib/db';
 import { getBook } from '@/lib/desk-loans';
-import { paidDeposit } from '@/lib/desk-members';
+import { paidDeposit, isLibrarianRecord } from '@/lib/desk-members';
 import { eventDate, librarianEmail, sendEvent } from '@/lib/events';
 import {
   deleteMember,
@@ -15,6 +15,8 @@ import {
 } from '@/lib/members';
 import { askMoreTime as storeMoreTimeAsk, isMoreTime, MAX_MORE_TIME_ASKS } from '@/lib/more-time';
 import { cancelOwnRequest, createRequest, getHoldings } from '@/lib/requests';
+import { allowed, currentActor } from '@/lib/access';
+import { offerToKeep } from '@/lib/keepers';
 import { joinWaitlist as addToWaitlist, leaveWaitlist as removeFromWaitlist, MAX_WAITLISTS } from '@/lib/waitlist';
 
 /**
@@ -268,6 +270,9 @@ export interface DeleteState {
 export async function deleteAccount(): Promise<DeleteState> {
   const member = await signedInMember();
   if (!member) return { status: 'error' };
+  // The librarian's own record is protected (Map keepers K2); the page
+  // doesn't offer it, and this refuses it if called anyway.
+  if (await isLibrarianRecord(member.id)) return { status: 'error' };
 
   // Read before deleting: their payments go with them.
   const deposit = await paidDeposit(member.id);
@@ -289,4 +294,23 @@ export async function deleteAccount(): Promise<DeleteState> {
   }
   await auth.signOut().catch(() => undefined);
   return { status: 'deleted' };
+}
+
+export type VolunteerState = { status: 'idle' | 'sent' | 'error'; message?: string };
+
+/**
+ * Map keepers (K2): "Volunteer to keep the map" on /account. Only members
+ * in good standing who aren't keepers yet; the offer waits in the desk
+ * inbox ("Keeper offer") until the librarian decides. No email either way.
+ */
+export async function volunteerToKeep(): Promise<VolunteerState> {
+  const actor = await currentActor();
+  if (!actor.memberId || !allowed(actor.role, 'keeper.volunteer')) {
+    return { status: 'error', message: 'Only members can offer to keep the map.' };
+  }
+  if (!(await offerToKeep(actor.memberId))) {
+    return { status: 'error', message: 'You’ve already offered, or you keep the map already.' };
+  }
+  revalidatePath('/account');
+  return { status: 'sent' };
 }

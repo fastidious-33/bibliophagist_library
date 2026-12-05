@@ -1,4 +1,5 @@
 import { getAuth } from '@/lib/auth/server';
+import { librarianEmails } from '@/lib/desk';
 import { db } from '@/lib/db';
 import { sendEvent } from '@/lib/events';
 import {
@@ -25,6 +26,8 @@ export interface MemberRow {
   joined_at: string;
   declined_at: string | null;
   books_out: number;
+  /** The librarian's own record (Map keepers K2): tagged, and not counted. */
+  librarian: boolean;
 }
 
 /**
@@ -72,6 +75,11 @@ export interface DeskMember {
   declined_at: string | null;
   card_no: number | null;
   borrow_limit: number;
+  /** Map keepers (K2). */
+  keeper: boolean;
+  keeper_since: string | null;
+  keeper_applied_at: string | null;
+  librarian: boolean;
 }
 
 export interface DeskPayment {
@@ -129,7 +137,7 @@ export async function listMembers(search: string, filter: ListFilter | 'all', li
   const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
   const cardNo = cardNoFromSearch(search);
   const rows = await db()`
-    select m.id, m.name, m.email, m.phone, m.status, m.card_no, m.joined_at, m.declined_at,
+    select m.id, m.name, m.email, m.phone, m.status, m.card_no, m.joined_at, m.declined_at, m.librarian,
            (select count(*) from loans l where l.member_id = m.id and l.returned_at is null)::int as books_out
     from members m
     where (${search} = '' or m.name ilike ${pattern} or m.email ilike ${pattern} or m.phone ilike ${pattern}
@@ -142,6 +150,32 @@ export async function listMembers(search: string, filter: ListFilter | 'all', li
   return rows as MemberRow[];
 }
 
+/**
+ * Marks the librarian's own member record (Map keepers K2): the record
+ * whose email is in LIBRARIAN_EMAILS is `librarian`, and no other is. Runs
+ * whenever the desk's inbox loads, so there's nothing to remember. A marked
+ * record owes no payments, gets no reminders, isn't counted or emailed as
+ * a member, and can't be deleted.
+ */
+export async function syncLibrarianRecords(emails: string[]): Promise<void> {
+  await db()`
+    update members
+    set librarian = (lower(email) = any(${emails}::text[]))
+    where librarian <> (lower(email) = any(${emails}::text[]))`;
+}
+
+/** Whether anyone (the librarian, at the desk) has a member record under this email. */
+export async function hasMemberRecord(email: string): Promise<boolean> {
+  const rows = await db()`select 1 from members where lower(email) = lower(${email}) and status <> 'left' limit 1`;
+  return rows.length > 0;
+}
+
+/** Whether this member record is the librarian's own (protected from deletion). */
+export async function isLibrarianRecord(memberId: string): Promise<boolean> {
+  const rows = await db()`select librarian from members where id = ${memberId}`;
+  return Boolean((rows[0] as { librarian?: boolean } | undefined)?.librarian);
+}
+
 /** A member's own book limit (1–10). False if there's no such member. */
 export async function setBorrowLimit(memberId: string, limit: number): Promise<boolean> {
   const rows = await db()`
@@ -152,7 +186,9 @@ export async function setBorrowLimit(memberId: string, limit: number): Promise<b
 /** Everyone counted as a member, for "Email all members". */
 export async function memberEmails(): Promise<string[]> {
   const rows = await db()`
-    select email from members where status in ('approved', 'active', 'paused') order by lower(name)`;
+    select email from members
+    where status in ('approved', 'active', 'paused') and not librarian
+    order by lower(name)`;
   return rows.map((row) => (row as { email: string }).email);
 }
 
@@ -186,7 +222,7 @@ export async function getMemberFile(id: string): Promise<MemberFile | null> {
       sql`
         select id, login_id, source, name, email, phone, location, instagram, life_stage, college,
                linkedin, status, librarian_note, decline_note, consent_at, joined_at, approved_at,
-               declined_at, card_no, borrow_limit
+               declined_at, card_no, borrow_limit, keeper, keeper_since, keeper_applied_at, librarian
         from members where id = ${id}`,
       sql`
         select id, kind, amount, status, method, reference, paid_at, refunded_at, refund_amount, note
@@ -252,6 +288,9 @@ export async function createMember(m: MemberInput): Promise<{ id: string } | 'em
                 then nextval('member_card_no_seq') end)
       returning id`;
     const id = (rows[0] as { id: string }).id;
+    // Mark the librarian's own record before the stage check, which skips
+    // it: the librarian owes no payments, so Active stays Active (Map keepers K2).
+    await syncLibrarianRecords(librarianEmails());
     await refreshStage(id);
     return { id };
   } catch (error) {
@@ -291,6 +330,8 @@ export async function updateMember(id: string, m: MemberInput): Promise<'saved' 
     if (isUniqueViolation(error)) return 'email_taken';
     throw error;
   }
+  // As in createMember: mark the librarian's record first (the email may have changed).
+  await syncLibrarianRecords(librarianEmails());
   await refreshStage(id);
   return 'saved';
 }
@@ -311,7 +352,7 @@ export async function refreshStage(memberId: string): Promise<void> {
             where p.member_id = m.id and p.status in ('paid', 'waived')) = 2 then 'active'
       else 'approved' end
     from prior
-    where m.id = prior.id and m.status in ('approved', 'active')
+    where m.id = prior.id and m.status in ('approved', 'active') and not m.librarian
     returning m.name, m.email, m.status, m.borrow_limit, prior.status as was`;
   const row = rows[0] as { name: string; email: string; status: string; borrow_limit: number; was: string } | undefined;
   if (row && row.was === 'approved' && row.status === 'active') {

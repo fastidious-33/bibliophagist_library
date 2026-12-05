@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { DEPOSIT_AMOUNT, SUBSCRIPTION_AMOUNT } from '@/lib/account';
 import { librarian } from '@/lib/desk';
-import { isOverdue } from '@/lib/desk-loans';
+import { addDays, isOverdue } from '@/lib/desk-loans';
 import {
   archiveEndsOn,
   getMemberFile,
@@ -19,11 +19,15 @@ import {
   allowChangeRequests,
   refund,
   removeMember,
+  setKeeperAction,
+  declineKeeperOfferAction,
   removePayment,
   saveLimitAction,
   saveMember,
 } from '../../actions';
 import DeskForm from '../../DeskForm';
+import { undoAllSinceAction } from '@/app/map/edit-actions';
+import { changeStats } from '@/lib/place-edits';
 import EditableDetails from '../EditableDetails';
 import MemberFields from '../MemberFields';
 
@@ -119,10 +123,14 @@ export default async function MemberPage({
   if (!file) notFound();
 
   const { member, payments, loans, requests, waiting, changesClosed } = file;
+  // Their changes to The Book Map (Map keepers K3), for "Undo all since…".
+  const mapChanges = await changeStats(member.email);
   const status = STATUS_COPY[member.status];
   const out = loans.filter((loan) => !loan.returned_at);
   const returned = loans.filter((loan) => loan.returned_at);
   const today = todayInIndia();
+  // "Undo all their changes since…" starts a week back.
+  const weekAgo = addDays(today, -7);
   // Payments only for members: not pending or declined people.
   const canPay = MEMBER_STATUSES.includes(member.status);
 
@@ -373,6 +381,91 @@ export default async function MemberPage({
           </DeskForm>
         </section>
       )}
+
+      {/* Map keepers (K2): who keeps The Book Map live. */}
+      <section className="desk-queue" aria-labelledby="member-keeper">
+        <h2 id="member-keeper" className="subhead">
+          Map keeper
+        </h2>
+        {member.librarian ? (
+          <p className="desk-empty">Your own record: you keep the map already.</p>
+        ) : member.keeper ? (
+          <>
+            <p className="desk-empty">
+              Keeper{member.keeper_since && <> since {formatDate(member.keeper_since)}</>}. They can mark
+              places checked, change a place&rsquo;s status, fix its facts and add places.
+            </p>
+            <DeskForm
+              action={setKeeperAction}
+              submit="Remove as keeper"
+              busy="Removing…"
+              variant="secondary"
+              confirm={`Stop ${member.name} keeping the map?`}
+            >
+              <input type="hidden" name="memberId" value={member.id} />
+              <input type="hidden" name="keeper" value="false" />
+            </DeskForm>
+          </>
+        ) : member.keeper_applied_at ? (
+          <>
+            <p className="desk-empty">Offered to keep the map on {formatDate(member.keeper_applied_at)}.</p>
+            <div className="btn-row">
+              <DeskForm
+                action={setKeeperAction}
+                submit="Make keeper"
+                busy="Saving…"
+                confirm={`Make ${member.name} a map keeper? They'll be able to change places on the map, live.`}
+              >
+                <input type="hidden" name="memberId" value={member.id} />
+                <input type="hidden" name="keeper" value="true" />
+              </DeskForm>
+              <DeskForm action={declineKeeperOfferAction} submit="Decline" busy="Declining…" variant="secondary">
+                <input type="hidden" name="memberId" value={member.id} />
+              </DeskForm>
+            </div>
+          </>
+        ) : MEMBER_STATUSES.includes(member.status) ? (
+          <>
+            <p className="desk-empty">Not a keeper.</p>
+            <DeskForm
+              action={setKeeperAction}
+              submit="Make keeper"
+              busy="Saving…"
+              variant="secondary"
+              confirm={`Make ${member.name} a map keeper? They'll be able to change places on the map, live.`}
+            >
+              <input type="hidden" name="memberId" value={member.id} />
+              <input type="hidden" name="keeper" value="true" />
+            </DeskForm>
+          </>
+        ) : (
+          <p className="desk-empty">Only approved, active or paused members can keep the map.</p>
+        )}
+        {!member.librarian && mapChanges.count > 0 && (
+          <div className="desk-undo-all">
+            <p className="desk-empty">
+              {mapChanges.count} map {mapChanges.count === 1 ? 'change' : 'changes'}
+              {mapChanges.last && <>, the latest on {formatDate(mapChanges.last)}</>}.{' '}
+              <Link href="/desk/map#map-log">See the map log</Link>.
+            </p>
+            <DeskForm
+              action={undoAllSinceAction}
+              submit="Undo all their changes since this date"
+              busy="Undoing…"
+              variant="secondary"
+              confirm={`Undo every map change ${member.name} made since the date you picked? Places someone else changed since are left alone.`}
+            >
+              <input type="hidden" name="memberId" value={member.id} />
+              <div className="desk-fields">
+                <label>
+                  <span>Since</span>
+                  <input type="date" name="since" required defaultValue={weekAgo} />
+                </label>
+              </div>
+            </DeskForm>
+          </div>
+        )}
+      </section>
 
       <section className="desk-queue desk-danger" aria-labelledby="member-remove">
         <h2 id="member-remove" className="subhead">

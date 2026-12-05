@@ -1,11 +1,13 @@
 import { copiesOf } from '@/lib/availability';
 import { db } from '@/lib/db';
-import type { SignUp } from '@/lib/desk';
+import { librarianEmails, type SignUp } from '@/lib/desk';
 import { syncPauses } from '@/lib/desk-loans';
-import { purgeDeclined } from '@/lib/desk-members';
+import { purgeDeclined, syncLibrarianRecords } from '@/lib/desk-members';
 import type { DetailValues, MemberStatus } from '@/lib/members';
 import { firstEligible, groupLines, waitlistRowsQuery, type Line, type LineEntry } from '@/lib/waitlist';
-import { waitingSuggestions, type PlaceSuggestion } from '@/lib/place-suggestions';
+import { syncKeepers } from '@/lib/keepers';
+import { changesToReview, placesByIds, type ReviewLine } from '@/lib/place-edits';
+import type { EditablePlace } from '@/lib/places-shared';
 
 /**
  * The desk's inbox (PLAN.md "Account and desk rework", B3): only what waits
@@ -29,7 +31,8 @@ export type InboxKind =
   | 'change'
   | 'more_time'
   | 'turn'
-  | 'place';
+  | 'keeper'
+  | 'mapcheck';
 
 /** Who an item is about, with what the contact links need. */
 export interface InboxPerson {
@@ -141,13 +144,28 @@ export interface TurnItem extends ItemBase {
 }
 
 /**
- * A Book Map suggestion from a visitor (C3): a new place, or something
- * wrong with one. `person` is whoever gave a name, or "Someone"; there's
- * never contact for them.
+ * Map keepers (K4): keeper changes for the librarian to look over. Either
+ * one keeper's edits on one day (`added` false), or one place a keeper
+ * added (`added` true, with the place as it is now: null if it's gone).
  */
-export interface PlaceItem extends ItemBase {
-  kind: 'place';
-  suggestion: PlaceSuggestion;
+export interface MapCheckItem extends ItemBase {
+  kind: 'mapcheck';
+  added: boolean;
+  day: string;
+  lines: ReviewLine[];
+  /** An added place as it is now (for Delete); null if it's gone. */
+  place: EditablePlace | null;
+}
+
+/** Map keepers (K2): a member offered to keep the map; make them a keeper, or decline. */
+export interface KeeperItem extends ItemBase {
+  kind: 'keeper';
+  offer: {
+    status: MemberStatus;
+    approved_at: string | null;
+    /** Books they've borrowed so far, for a sense of who they are. */
+    borrowed: number;
+  };
 }
 
 export type InboxItem =
@@ -159,7 +177,8 @@ export type InboxItem =
   | ChangeItem
   | MoreTimeItem
   | TurnItem
-  | PlaceItem;
+  | KeeperItem
+  | MapCheckItem;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -174,7 +193,7 @@ function iso(value: unknown): string {
  * reads are one read-only transaction: one round trip.
  */
 export async function getInbox(): Promise<InboxItem[]> {
-  await Promise.all([syncPauses(), purgeDeclined()]);
+  await Promise.all([syncPauses(), purgeDeclined(), syncLibrarianRecords(librarianEmails()), syncKeepers()]);
   const sql = db();
   const [signUps, approved, requests, setAsides, overdue, changes, asks, waiting] = await sql.transaction(
     [
@@ -189,7 +208,7 @@ export async function getInbox(): Promise<InboxItem[]> {
                array(select distinct p.kind from payments p
                      where p.member_id = m.id and p.status in ('paid', 'waived')) as settled
         from members m
-        where m.status = 'approved'`,
+        where m.status = 'approved' and not m.librarian`,
       sql`
         select r.id, r.book_id, r.book_title, r.handover, r.courier_address, r.member_note, r.created_at,
                m.id as member_id, m.name as member_name, m.email, m.phone, m.status as member_status,
@@ -250,9 +269,26 @@ export async function getInbox(): Promise<InboxItem[]> {
     { readOnly: true },
   );
 
-  // Separate from the transaction above, so a missing table (schema not yet
-  // pasted) only drops the suggestions, not the whole inbox.
-  const [copies, suggestions] = await Promise.all([copiesOf(), waitingSuggestions()]);
+  // Visitors' Book Map suggestions aren't here: they're handled on the Map
+  // tab (Map keepers K5); the morning digest still counts them.
+  const [copies, offers, review] = await Promise.all([
+    copiesOf(),
+    db()`
+      select m.id, m.name, m.email, m.phone, m.status, m.approved_at, m.keeper_applied_at,
+             (select count(*) from loans l where l.member_id = m.id)::int as borrowed
+      from members m
+      where m.keeper_applied_at is not null and not m.keeper
+        and m.status in ('approved', 'active', 'paused')
+      order by m.keeper_applied_at`,
+    changesToReview(librarianEmails()).catch((error) => {
+      console.error('Inbox: could not read map changes', error);
+      return [] as ReviewLine[];
+    }),
+  ]);
+  // Keepers' added places as they are now, for Delete on their cards.
+  const editable = await placesByIds(
+    review.filter((line) => line.action === 'add').map((line) => line.placeId),
+  ).catch(() => new Map<string, EditablePlace>());
   const items: InboxItem[] = [];
   const person = (row: Row): InboxPerson => ({
     id: (row.member_id as string | null) ?? null,
@@ -426,13 +462,58 @@ export async function getInbox(): Promise<InboxItem[]> {
     });
   }
 
-  for (const suggestion of suggestions) {
+  // Keepers' changes: each added place on its own card; the rest grouped
+  // per keeper per day (India), so dozens of edits don't flood the inbox.
+  const groups = new Map<string, MapCheckItem>();
+  for (const line of review) {
+    const person: InboxPerson = { id: line.memberId, name: line.who, email: line.changedBy, phone: null, status: null };
+    if (line.action === 'add') {
+      items.push({
+        kind: 'mapcheck',
+        key: `mapcheck:add:${line.id}`,
+        person,
+        since: line.at,
+        added: true,
+        day: line.day,
+        lines: [line],
+        place: editable.get(line.placeId) ?? null,
+      });
+      continue;
+    }
+    const key = `mapcheck:${line.changedBy.toLowerCase()}:${line.day}`;
+    const group = groups.get(key);
+    if (group) group.lines.push(line);
+    else
+      groups.set(key, {
+        kind: 'mapcheck',
+        key,
+        person,
+        since: line.at,
+        added: false,
+        day: line.day,
+        lines: [line],
+        place: null,
+      });
+  }
+  items.push(...groups.values());
+
+  for (const row of offers as Row[]) {
     items.push({
-      kind: 'place',
-      key: `place:${suggestion.id}`,
-      person: { id: null, name: suggestion.from_name || 'Someone', email: null, phone: null, status: null },
-      since: suggestion.created_at,
-      suggestion,
+      kind: 'keeper',
+      key: `keeper:${row.id}`,
+      person: {
+        id: row.id as string,
+        name: row.name as string,
+        email: (row.email as string | null) ?? null,
+        phone: (row.phone as string | null) ?? null,
+        status: row.status as MemberStatus,
+      },
+      since: iso(row.keeper_applied_at),
+      offer: {
+        status: row.status as MemberStatus,
+        approved_at: row.approved_at ? iso(row.approved_at) : null,
+        borrowed: row.borrowed as number,
+      },
     });
   }
 

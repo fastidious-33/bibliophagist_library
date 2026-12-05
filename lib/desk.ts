@@ -16,6 +16,16 @@ const LIBRARIAN_EMAILS = (process.env.LIBRARIAN_EMAILS ?? '')
   .map((email) => email.trim().toLowerCase())
   .filter(Boolean);
 
+/** Whether this email is one of LIBRARIAN_EMAILS (case doesn't matter). */
+export function isLibrarianEmail(email: string): boolean {
+  return LIBRARIAN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+/** The librarians' emails, lower-cased (for marking their own member records). */
+export function librarianEmails(): string[] {
+  return [...LIBRARIAN_EMAILS];
+}
+
 /**
  * The signed-in librarian, or null for anyone else (signed out, another
  * account, an email Neon Auth hasn't confirmed, or no LIBRARIAN_EMAILS set).

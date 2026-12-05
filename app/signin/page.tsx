@@ -16,10 +16,11 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * Where a sign-in ends up: the librarian's sign-in (?next=/desk, where
- * proxy.ts sends signed-out visits to /desk) returns to the desk; every
- * other sign-in to /account. Only these two, so the page can't be used to
- * send anyone to another site.
+ * Where a sign-in ends up: back at the desk when it started there
+ * (?next=/desk, where proxy.ts sends signed-out visits to /desk); every
+ * other sign-in at /account. Only these two, so the page can't be used to
+ * send anyone to another site. The page itself is the same for everyone:
+ * one login for members and the librarian (Map keepers, 2026-12-04).
  */
 export type SignInDestination = '/account' | '/desk';
 
@@ -41,28 +42,25 @@ export default async function SignInPage({
   const { data: session } = await getAuth().getSession();
   if (session?.user) redirect(next);
 
-  const forDesk = next === '/desk';
   // An email link or Google whose return trip proxy.ts couldn't finish
   // arrives here with this one-time code: finish it in the browser.
   const finishing = Boolean(params.neon_auth_session_verifier);
   // "New here?": the Join form while sign-ups are open, the invite line
-  // while they're closed (the desk's switch); none on the librarian's sign-in.
-  const join = forDesk ? null : { open: Boolean(JOIN_FORM_URL) && (await signupsOpen()), url: JOIN_FORM_URL };
+  // while they're closed (the desk's switch).
+  const join = { open: Boolean(JOIN_FORM_URL) && (await signupsOpen()), url: JOIN_FORM_URL };
 
   return (
     <section className="section section--flush signin-room">
       <div className="member-card stamp-card">
         <Painting slot="signin" className="signin-card-painting" priority sizes="(max-width: 560px) 100vw, 480px" />
-        <span className="stamp-label">{forDesk ? 'The desk' : 'Members'}</span>
+        <span className="stamp-label">Members</span>
         {finishing ? (
           <FinishSignIn next={next} join={join} />
         ) : (
           <>
-            <h1 className="member-title">{forDesk ? 'Librarian sign-in' : 'Sign in'}</h1>
+            <h1 className="member-title">Sign in</h1>
             <p className="member-copy">
-              {forDesk
-                ? 'Sign in with your librarian email: by link or with Google.'
-                : 'No password: I’ll email you a link, or you can use Google. Use the email you joined with.'}
+              No password: I&rsquo;ll email you a link, or you can use Google. Use the email you joined with.
             </p>
             <SignInForm next={next} join={join} />
           </>
