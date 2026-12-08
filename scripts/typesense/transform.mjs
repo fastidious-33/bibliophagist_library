@@ -1,26 +1,42 @@
-// Sanity -> Typesense: fetch + transform.
+// Sanity -> Typesense: fetch + transform (M4 T1).
 //
 // IMPORTANT: this file is a plain-JS twin of lib/typesense/transform.ts,
 // which the Next.js webhook route (app/api/sanity-webhook/route.ts) uses.
 // This one runs standalone under Node inside the Docker container / the
-// manual sync script, so it can't import TS directly. If you change the
-// field mapping here, change it there too.
+// manual sync script. If you change the field mapping here, change it there
+// too.
+//
+// It reads the genre families and the series tidying straight from the
+// site's own TypeScript (Node 22.18+ reads type-only TypeScript), so the
+// index always uses the same lists as the site: no second copy to keep in
+// step. The Dockerfile copies those two files into the image.
 
-const SANITY_QUERY = `*[_type == "book"]{
+import { FAMILIES } from '../../lib/genres/families.ts';
+import { cleanSeries } from '../../lib/search/catalog-facets.ts';
+
+/** Every field the index needs, from a Sanity book. Twin: BOOK_INDEX_FIELDS in lib/typesense/transform.ts. */
+const BOOK_FIELDS = `
   _id,
+  _createdAt,
   bookId,
   title,
   author,
+  additionalAuthors,
+  series,
   tags,
   rating,
+  pages,
+  isbn,
   publishingDate,
+  originalPublicationYear,
   "slug": slug.current,
-  coverUrl
-}`;
+  coverUrl`;
+
+const SANITY_QUERY = `*[_type == "book" && !(_id in path("drafts.**"))]{${BOOK_FIELDS}}`;
 
 /**
- * Fetch every book from Sanity via the public GROQ HTTP API. No auth token
- * needed — this project's dataset is read-public (see lib/sanity/client.ts).
+ * Fetch every published book from Sanity via the public GROQ HTTP API. No
+ * auth token needed: this project's dataset is read-public.
  */
 export async function fetchAllBooksFromSanity({ projectId, dataset }) {
   if (!projectId) {
@@ -39,50 +55,79 @@ export async function fetchAllBooksFromSanity({ projectId, dataset }) {
   return result || [];
 }
 
-// Normalizes tags into a real array. Mirrors the same
-// defensive coercion already used in lib/sanity/queries.ts — old data or a
-// manual Studio edit can leave a scalar where an array is expected, and we
-// don't want every consumer (here, the search index) re-implementing this.
+// Normalizes a list field into a real array of non-empty strings. Old data
+// or a manual Studio edit can leave a scalar where an array is expected.
 function toArray(value) {
-  if (Array.isArray(value)) return value.filter((v) => typeof v === 'string');
-  if (typeof value === 'string' && value.trim() !== '') return [value];
+  if (Array.isArray(value)) return value.filter((v) => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());
+  if (typeof value === 'string' && value.trim() !== '') return [value.trim()];
   return [];
 }
 
-// publishingDate is a plain string, not a Sanity date field — it may be a
-// bare year ("1966") or, from older imports, a padded fake date
-// ("1966-01-01"). Either way we only trust the first 4 digits; we never
-// fabricate a full date, and we never fabricate a year that isn't there.
-function parseYear(publishingDate) {
-  if (!publishingDate) return undefined;
-  const y = String(publishingDate).slice(0, 4);
+// Years are plain strings in Sanity ("1966"); only the first four digits
+// are trusted, and a year that isn't there is never made up.
+function parseYear(value) {
+  if (!value) return undefined;
+  const y = String(value).slice(0, 4);
   return /^\d{4}$/.test(y) ? Number(y) : undefined;
 }
 
+// Lower-cased, accents removed: Typesense then orders A–Z the way the
+// Sanity search's localeCompare does.
+function sortKey(title) {
+  return title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+// Every family any of the book's genres sits in (either wing).
+function familiesOf(tags) {
+  const names = new Set();
+  for (const family of FAMILIES) {
+    if (tags.some((tag) => family.genres.includes(tag))) names.add(family.name);
+  }
+  return [...names];
+}
+
 /**
- * Sanity book document -> Typesense document.
- * Always overwrites every field from Sanity (the authoritative source) —
- * no partial "fill only if blank" logic, per the project's own pitfalls
- * list: an incomplete blank-check is worse than just always overwriting.
+ * Sanity book document -> Typesense document. Always overwrites every
+ * field from Sanity (the source of truth).
  */
 export function bookToTypesenseDoc(book) {
   if (!book.slug) {
-    // Typesense requires `slug` (used to link back to /catalog/[slug]).
-    // A book with no slug can't be indexed usefully — skip it explicitly
-    // rather than writing a doc with an empty required-looking field.
+    // A book with no slug can't link to /catalog/[slug]: skip it.
     return null;
   }
+  const title = (book.title || '').trim() || '(untitled)';
+  const tags = toArray(book.tags);
   const doc = {
     id: book._id,
-    title: book.title || '(untitled)',
+    title,
+    titleSort: sortKey(title),
     author: book.author || '',
-    tags: toArray(book.tags),
+    tags,
     slug: book.slug,
     coverUrl: book.coverUrl || '',
   };
+  const additional = toArray(book.additionalAuthors);
+  if (additional.length) doc.additionalAuthors = additional;
+  const series = cleanSeries(book.series);
+  if (series) doc.series = series;
+  const families = familiesOf(tags);
+  if (families.length) doc.families = families;
   if (book.bookId) doc.bookId = book.bookId;
-  const year = parseYear(book.publishingDate);
-  if (year !== undefined) doc.publishingYear = year;
+  const edition = parseYear(book.publishingDate);
+  const original = parseYear(book.originalPublicationYear);
+  if (edition !== undefined) doc.publishingYear = edition;
+  if (original !== undefined) doc.originalYear = original;
+  // The catalog's year: first published, else the edition year.
+  const year = original ?? edition;
+  if (year !== undefined) doc.year = year;
+  if (typeof book.pages === 'number' && Number.isFinite(book.pages)) doc.pages = Math.round(book.pages);
+  if (typeof book.isbn === 'string' && book.isbn.trim()) doc.isbn = book.isbn.replace(/[\s-]/g, '');
   if (typeof book.rating === 'number') doc.rating = book.rating;
+  const added = Date.parse(book._createdAt);
+  if (Number.isFinite(added)) doc.addedAt = Math.floor(added / 1000);
   return doc;
 }

@@ -4,26 +4,27 @@ import { sanityClient, isSanityConfigured } from './client';
 import { PLACEHOLDER_BOOKS } from './placeholder-books';
 import type { Book } from './types';
 import { LIBRARIANS_PICK_TAG } from '@/lib/genres/shared';
+import { BOOKS_TAG, getAllBooks } from '@/lib/search/sanity';
+import type { SearchBook } from '@/lib/search/types';
 
-export const BOOKS_QUERY = `*[_type == "book"] | order(title asc) {
-  _id,
-  bookId,
-  title,
-  "slug": slug.current,
-  author,
-  tags,
-  rating,
-  publishingDate,
-  publisher,
-  description,
-  link,
-  coverUrl,
-  notes
-}`;
+/**
+ * Book reads for the pages (M4 T2b). Everything that only needs what a
+ * book card shows (the home page's shelves, the count, the static pages,
+ * the sitemap, the random book) is worked out from the ONE cached list of
+ * every book (getAllBooks, lib/search/sanity.ts): refreshed when you
+ * publish (the Sanity webhook) or once a day, instead of each page asking
+ * Sanity again up to once a minute. If Sanity can't be reached and nothing
+ * is cached yet, these fall back to the placeholder books, as before.
+ *
+ * Only the book page's full details (description, notes, publisher, link)
+ * aren't in that list; they get their own cache per book, under the same
+ * `books` tag, so publishing refreshes them too.
+ */
 
-// Same field list as BOOKS_QUERY, but filtered to one document by slug —
-// Sanity does the filtering server-side, so only one book's data ever
-// comes back over the wire.
+export { LIBRARIANS_PICK_TAG };
+
+// The book page's full details. Sanity filters by slug server-side, so
+// only one book comes back.
 const BOOK_BY_SLUG_QUERY = `*[_type == "book" && slug.current == $slug][0]{
   _id,
   bookId,
@@ -41,57 +42,6 @@ const BOOK_BY_SLUG_QUERY = `*[_type == "book" && slug.current == $slug][0]{
   notes
 }`;
 
-// Fields the homepage preview card actually renders — see app/page.tsx.
-// Deliberately narrower than BOOKS_QUERY (skips publisher, description,
-// link, publishingDate, which that widget never displays).
-// Ordered by _createdAt desc (newest additions first) — deliberately NOT
-// the same "order(title asc)" as the main catalog list, since this widget
-// is meant to surface what's recently been added, not an alphabetical slice.
-const BOOKS_PREVIEW_QUERY = `*[_type == "book"] | order(_createdAt desc) [0...$count]{
-  _id,
-  bookId,
-  title,
-  "slug": slug.current,
-  author,
-  tags,
-  rating,
-  coverUrl,
-  notes
-}`;
-
-export { LIBRARIANS_PICK_TAG };
-
-// Same fields as the preview card. Most recently edited first, so a book
-// you've just picked turns up on the desk. ($pickTag, not $tag: `tag` is
-// reserved by @sanity/client as a request option.)
-const PICKS_QUERY = `*[_type == "book" && $pickTag in tags] | order(_updatedAt desc) [0...$count]{
-  _id,
-  bookId,
-  title,
-  "slug": slug.current,
-  author,
-  tags,
-  rating,
-  coverUrl,
-  notes
-}`;
-
-// GROQ has no built-in random-order function, so the random pick happens
-// in application code — but we avoid transferring every book's data to do
-// it. Two lightweight requests: first ask how many books exist, then pick
-// a random position and ask Sanity for just that one book's slug. Total
-// data transferred stays tiny (a number, then one slug) no matter how
-// large the catalog grows — unlike fetching every slug up front, which
-// scales linearly with catalog size.
-const BOOK_COUNT_QUERY = `count(*[_type == "book" && defined(slug.current)])`;
-
-// order(_id) gives a stable, consistent ordering so "position $offset"
-// means the same thing between the count query and this one — the actual
-// order doesn't matter, only that it's deterministic.
-const BOOK_SLUG_AT_OFFSET_QUERY = `*[_type == "book" && defined(slug.current)] | order(_id) [$offset]{
-  "slug": slug.current
-}`;
-
 function toArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string');
   if (typeof value === 'string' && value.trim() !== '') return [value];
@@ -102,120 +52,100 @@ function normalizeBook(book: Book): Book {
   return { ...book, tags: toArray(book.tags) };
 }
 
-export async function getBooks(): Promise<Book[]> {
-  if (!isSanityConfigured || !sanityClient) {
-    return PLACEHOLDER_BOOKS;
-  }
+/** A book from the shared list, in the shape the pages and cards use. */
+function toBook(b: SearchBook): Book {
+  return {
+    _id: b.id,
+    bookId: b.bookId,
+    title: b.title,
+    slug: b.slug,
+    author: b.author,
+    tags: b.tags,
+    series: b.series,
+    rating: b.rating,
+    publishingDate: b.publishingYear !== undefined ? String(b.publishingYear) : undefined,
+    coverUrl: b.coverUrl,
+  };
+}
+
+/** The shared list, or null when it can't be had (no Sanity, or a failure with nothing cached). */
+async function sharedList(): Promise<SearchBook[] | null> {
+  if (!isSanityConfigured || !sanityClient) return null;
   try {
-    const books = await sanityClient.fetch<Book[]>(BOOKS_QUERY);
-    // An entry can end up storing tags as a single string instead of an
-    // array — normalize here so every consumer of
-    // getBooks() can safely assume these are always arrays.
-    return books.map(normalizeBook);
+    return await getAllBooks();
   } catch (err) {
-    console.error('Sanity fetch failed, falling back to placeholder data:', err);
-    return PLACEHOLDER_BOOKS;
+    console.error('The shared book list could not be loaded; using placeholder data:', err);
+    return null;
   }
 }
 
+/** Every book with a page, title order (the book pages' static params, the sitemap). */
+export async function getBooks(): Promise<Book[]> {
+  const list = await sharedList();
+  if (!list) return PLACEHOLDER_BOOKS;
+  return list.map(toBook).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+const loadBookBySlug = unstable_cache(
+  async (slug: string): Promise<Book | null> => {
+    const book = await sanityClient!.fetch<Book | null>(BOOK_BY_SLUG_QUERY, { slug });
+    return book ? normalizeBook(book) : null;
+  },
+  ['book-by-slug'],
+  { tags: [BOOKS_TAG], revalidate: 86400 }
+);
+
 /**
- * Targeted single-book fetch — Sanity filters server-side by slug, rather
- * than fetching every book and finding the match client-side. Same request
- * count as before (still one Sanity call), much smaller payload per call.
- *
- * Wrapped in React's cache() because the book page calls it twice per
- * render (generateMetadata and the page body). The cache lasts one render,
- * so the second call reuses the first result and can never serve stale data.
+ * One book's full details, cached per book under the `books` tag (so
+ * publishing refreshes it) instead of asked of Sanity on every
+ * regeneration. Wrapped in React's cache() too, because the book page
+ * calls it twice per render (generateMetadata and the page body).
  */
 export const getBookBySlug = cache(async (slug: string): Promise<Book | undefined> => {
   if (!isSanityConfigured || !sanityClient) {
     return PLACEHOLDER_BOOKS.find((book) => book.slug === slug);
   }
   try {
-    const book = await sanityClient.fetch<Book | null>(BOOK_BY_SLUG_QUERY, { slug });
-    return book ? normalizeBook(book) : undefined;
+    return (await loadBookBySlug(slug)) ?? undefined;
   } catch (err) {
     console.error('Sanity fetch failed for getBookBySlug, falling back to placeholder data:', err);
     return PLACEHOLDER_BOOKS.find((book) => book.slug === slug);
   }
 });
 
-/**
- * Lean, count-limited fetch for the homepage's book preview widget — same
- * request count as before (one Sanity call), but only `count` documents
- * and only the fields that widget actually renders, instead of every
- * field of every book in the catalog.
- */
+/** The home page's newest additions: the latest `count` books added. */
 export async function getBooksPreview(count: number): Promise<Book[]> {
-  if (!isSanityConfigured || !sanityClient) {
-    return PLACEHOLDER_BOOKS.slice(0, count);
-  }
-  try {
-    const books = await sanityClient.fetch<Book[]>(BOOKS_PREVIEW_QUERY, { count });
-    return books.map(normalizeBook);
-  } catch (err) {
-    console.error('Sanity fetch failed for getBooksPreview, falling back to placeholder data:', err);
-    return PLACEHOLDER_BOOKS.slice(0, count);
-  }
+  const list = await sharedList();
+  if (!list) return PLACEHOLDER_BOOKS.slice(0, count);
+  return [...list]
+    .sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0))
+    .slice(0, count)
+    .map(toBook);
 }
 
-/** Up to `count` Librarian's Picks for the home desk shelf. */
+/** Up to `count` Librarian's Picks for the home desk shelf, most recently edited first. */
 export async function getLibrariansPicks(count: number): Promise<Book[]> {
-  const fromPlaceholders = () =>
-    PLACEHOLDER_BOOKS.filter((book) => toArray(book.tags).includes(LIBRARIANS_PICK_TAG)).slice(0, count);
-  if (!isSanityConfigured || !sanityClient) {
-    return fromPlaceholders();
+  const list = await sharedList();
+  if (!list) {
+    return PLACEHOLDER_BOOKS.filter((book) => toArray(book.tags).includes(LIBRARIANS_PICK_TAG)).slice(0, count);
   }
-  try {
-    const books = await sanityClient.fetch<Book[]>(PICKS_QUERY, { pickTag: LIBRARIANS_PICK_TAG, count });
-    return books.map(normalizeBook);
-  } catch (err) {
-    console.error('Sanity fetch failed for getLibrariansPicks, falling back to placeholder data:', err);
-    return fromPlaceholders();
-  }
+  return list
+    .filter((b) => b.tags.includes(LIBRARIANS_PICK_TAG))
+    .sort((a, b) => (b.editedAt ?? 0) - (a.editedAt ?? 0))
+    .slice(0, count)
+    .map(toBook);
 }
 
+/** How many books have a page; null when it can't be known. */
 export async function getBookCount(): Promise<number | null> {
-  if (!isSanityConfigured || !sanityClient) {
-    return PLACEHOLDER_BOOKS.length;
-  }
-  try {
-    const count = await sanityClient.fetch<number>(BOOK_COUNT_QUERY);
-    return typeof count === 'number' ? count : null;
-  } catch (err) {
-    console.error('Sanity fetch failed for getBookCount:', err);
-    return null;
-  }
+  const list = await sharedList();
+  if (list) return list.length;
+  return isSanityConfigured ? null : PLACEHOLDER_BOOKS.length;
 }
 
-/** Label on the stored count, so the random route can discard it early. */
-export const BOOK_COUNT_TAG = 'book-count';
-
-const ONE_WEEK = 60 * 60 * 24 * 7;
-
-/**
- * The book count, kept in Next's Data Cache for a week so a random pick
- * costs one Sanity request instead of two. It survives restarts and
- * redeploys (on Vercel it lives in shared storage, not memory).
- *
- * Throws rather than returning a fallback: a thrown call isn't stored, so a
- * Sanity blip can never be cached as the count for a week.
- * Only call when Sanity is configured.
- */
-export const getStoredBookCount = unstable_cache(
-  async (): Promise<number> => {
-    const count = await sanityClient!.fetch<number>(BOOK_COUNT_QUERY);
-    if (typeof count !== 'number') throw new Error('Book count query returned no number');
-    return count;
-  },
-  [BOOK_COUNT_TAG],
-  { revalidate: ONE_WEEK, tags: [BOOK_COUNT_TAG] }
-);
-
-/** The slug of the book at `offset` in a stable order, or undefined past the end. */
-export async function getBookSlugAt(offset: number): Promise<string | undefined> {
-  const result = await sanityClient!.fetch<{ slug: string } | null>(BOOK_SLUG_AT_OFFSET_QUERY, {
-    offset,
-  });
-  return result?.slug;
+/** A random book's slug, from the shared list (no Sanity request per click). */
+export async function getRandomBookSlug(): Promise<string | undefined> {
+  const list = (await sharedList()) ?? PLACEHOLDER_BOOKS.map((b) => ({ slug: b.slug }));
+  if (list.length === 0) return undefined;
+  return list[Math.floor(Math.random() * list.length)]?.slug;
 }

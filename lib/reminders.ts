@@ -6,6 +6,7 @@ import { purgeDeclined } from '@/lib/desk-members';
 import { digestEmail, reminderEmail } from '@/lib/emails';
 import { eventBooks, eventDate, eventsEnabled, librarianEmail, sendEvent, type EventBook } from '@/lib/events';
 import { SITE_URL } from '@/lib/site';
+import { checkTypesense } from '@/lib/typesense/health';
 
 /**
  * The daily run (M3-BORROWING.md §12): reminders and the librarian's
@@ -73,9 +74,13 @@ export async function runDaily(): Promise<DailyRun> {
   // the Map tab, Map keepers K5), but the digest still counts them.
   const suggestions = await waitingSuggestions();
   counts.push({ label: 'Book Map suggestions waiting (on your Map tab)', count: suggestions.length });
-  const digest = (inbox.length > 0 || suggestions.length > 0) && Boolean(librarianEmail());
+  // M4 T3: is search (Typesense) answering, with every book? A problem is
+  // one line in the digest; the catalog meanwhile uses the Sanity search.
+  const search = await checkTypesense().catch(() => null);
+  const notes = search && !search.ok ? [search.problem] : [];
+  const digest = (inbox.length > 0 || suggestions.length > 0 || notes.length > 0) && Boolean(librarianEmail());
   if (digest) {
-    const email = digestEmail(counts, `${SITE_URL}/desk`);
+    const email = digestEmail(counts, `${SITE_URL}/desk`, notes);
     sendEvent('desk.digest', { to: librarianEmail(), name: 'Librarian', ...email });
   }
 

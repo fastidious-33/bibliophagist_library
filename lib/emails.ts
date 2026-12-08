@@ -239,16 +239,21 @@ export function reminderEmail(name: string, lines: ReminderLine[], accountUrl: s
 }
 
 /** The morning digest to the librarian: what's waiting in the desk's inbox. */
-export function digestEmail(counts: { label: string; count: number }[], deskUrl: string): Email {
+export function digestEmail(
+  counts: { label: string; count: number }[],
+  deskUrl: string,
+  /** Plain lines about the site itself, e.g. search being down (M4 T3). */
+  notes: string[] = [],
+): Email {
   const total = counts.reduce((sum, c) => sum + c.count, 0);
+  const waiting = counts.filter((c) => c.count > 0);
   return {
-    subject: `Desk: ${total} waiting`,
+    subject: total > 0 ? `Desk: ${total} waiting` : 'Desk: a note about the site',
     text: [
-      `Waiting at the desk this morning:`,
-      counts
-        .filter((c) => c.count > 0)
-        .map((c) => `  ${c.label}: ${c.count}`)
-        .join('\n'),
+      ...(waiting.length > 0
+        ? ['Waiting at the desk this morning:', waiting.map((c) => `  ${c.label}: ${c.count}`).join('\n')]
+        : []),
+      ...(notes.length > 0 ? ['About the site:', notes.map((n) => `  ${n}`).join('\n')] : []),
       deskUrl,
     ].join('\n\n'),
   };

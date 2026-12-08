@@ -13,14 +13,19 @@
 #   - Build context: / (repo root)
 #   - Dockerfile Path: typesense/Dockerfile
 
-FROM typesense/typesense:29.0
+# Typesense 30.2, the newest stable release (checked 2026-12-07; 31 was
+# still release candidates). The index is rebuilt on every boot, so moving
+# versions has no data to migrate.
+FROM typesense/typesense:30.2
 
-# The base image is Ubuntu 22.04 with just the typesense-server binary at
+# The base image is Ubuntu with just the typesense-server binary at
 # /opt/typesense-server (no package manager conveniences pre-installed) —
-# so we install Node.js ourselves to run the sync script.
+# so we install Node.js ourselves to run the sync script. Node 24 (LTS):
+# the sync reads the site's genre families and series tidying straight
+# from TypeScript, which needs Node 22.18 or newer.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends curl ca-certificates gnupg && \
-    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && \
     apt-get install -y --no-install-recommends nodejs && \
     rm -rf /var/lib/apt/lists/*
 
@@ -29,6 +34,12 @@ COPY scripts/typesense/package.json ./scripts/typesense/package.json
 RUN cd scripts/typesense && npm install --omit=dev
 
 COPY scripts/typesense ./scripts/typesense
+# The two site files the sync reads (scripts/typesense/transform.mjs), at
+# the same paths relative to the script as in the repo. The package.json
+# tells Node they're ES modules.
+COPY lib/genres/families.ts ./lib/genres/families.ts
+COPY lib/search/catalog-facets.ts ./lib/search/catalog-facets.ts
+RUN echo '{"type":"module"}' > ./lib/package.json
 COPY typesense/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 

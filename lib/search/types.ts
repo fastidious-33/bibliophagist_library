@@ -25,6 +25,21 @@ export interface SearchBook {
   rating?: number;
   /** Page count of the copy on the shelf. */
   pages?: number;
+  /**
+   * The year the catalog filters and sorts by (M4): first published, else
+   * the edition year. Matches /story (lib/story.ts).
+   */
+  year?: number;
+  /** When the book was added (seconds since 1970): "Recently added". */
+  addedAt?: number;
+  /** When it was last edited in Studio (seconds): the picks shelf shows the latest first. */
+  editedAt?: number;
+  /** Co-authors, searched along with the author. */
+  additionalAuthors?: string[];
+  /** The genre families its tags sit in (lib/genres/families.ts), searched too. */
+  families?: string[];
+  /** Digits only; matched exactly. */
+  isbn?: string;
   slug: string;
   coverUrl: string;
 }
@@ -34,7 +49,8 @@ export type BookHit = SearchBook & {
   matched?: Partial<Record<'title' | 'author', string[]>>;
 };
 
-export const FACET_FIELDS = ['tags', 'author', 'publishingYear'] as const;
+/** The fields the catalog's filters read (M4: series is a filter again; years come from `year`). */
+export const FACET_FIELDS = ['tags', 'series', 'year'] as const;
 export type FacetField = (typeof FACET_FIELDS)[number];
 
 export interface BooksSearchResponse {

@@ -50,6 +50,8 @@ export interface SortOption {
  */
 export const SORT_OPTIONS: SortOption[] = [
   { id: 'relevance', label: 'Best match' },
+  // M4: newest additions to the shelves first (when the book was added).
+  { id: 'added', label: 'Recently added' },
   { id: 'rating', label: 'Highest rated on Goodreads' },
   { id: 'newest', label: 'Newest first' },
   { id: 'oldest', label: 'Oldest first' },

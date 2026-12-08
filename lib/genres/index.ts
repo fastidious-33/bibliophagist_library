@@ -1,9 +1,8 @@
 import { cache } from 'react';
-import { unstable_cache } from 'next/cache';
 import { sanityClient, isSanityConfigured } from '@/lib/sanity/client';
 import { PLACEHOLDER_BOOKS } from '@/lib/sanity/placeholder-books';
 import type { Book } from '@/lib/sanity/types';
-import { BOOKS_TAG } from '@/lib/search/sanity';
+import { getAllBooks } from '@/lib/search/sanity';
 import { FICTION_TAG, NON_FICTION_TAG, genreSlug, isGenreTag, stampsFor, type Wing } from './shared';
 
 export * from './shared';
@@ -12,9 +11,9 @@ export * from './shared';
  * Genres, derived from the tags on the books (M1-DESIGN.md). Server-only —
  * client components import './shared' instead.
  *
- * Always read from Sanity, whichever search backend is running, and cached
- * under the same `books` tag as the search index, so the Sanity webhook
- * refreshes both on every publish.
+ * Worked out from the one cached list of every book (getAllBooks, M4 T2b),
+ * whichever search backend is running: refreshed when you publish (the
+ * Sanity webhook) or once a day, with no Sanity request of their own.
  */
 
 export interface Genre {
@@ -27,8 +26,6 @@ export interface Genre {
 }
 
 const RELATED_LIMIT = 6;
-
-const TAGS_QUERY = `*[_type == "book" && defined(slug.current)]{ tags }`;
 
 function toArray(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '');
@@ -72,41 +69,18 @@ function buildGenres(tagLists: string[][]): Genre[] {
   })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
-/** Throws on a Sanity failure, so a blip is never cached as "no genres". */
-const loadGenres = unstable_cache(
-  async (): Promise<Genre[]> => {
-    const rows = await sanityClient!.fetch<{ tags?: unknown }[]>(TAGS_QUERY);
-    return buildGenres((rows || []).map((r) => toArray(r.tags)));
-  },
-  ['genres'],
-  { tags: [BOOKS_TAG], revalidate: 3600 }
-);
-
 /** Every genre, largest first. Throws if Sanity can't be reached. */
 export async function getGenres(): Promise<Genre[]> {
   if (!isSanityConfigured || !sanityClient) {
     return buildGenres(PLACEHOLDER_BOOKS.map((b) => toArray(b.tags)));
   }
-  return loadGenres();
+  return buildGenres((await getAllBooks()).map((b) => b.tags));
 }
 
 export const getGenreBySlug = cache(async (slug: string): Promise<Genre | undefined> => {
   const genres = await getGenres();
   return genres.find((g) => g.slug === slug);
 });
-
-// The fields a book card needs. Case-insensitive match, like TSBC's
-// books-by-theme query. The param is $genre, not $tag: `tag` is reserved
-// by @sanity/client as a request option and won't type-check as a param.
-const BOOKS_BY_TAG_QUERY = `*[_type == "book" && defined(slug.current) && count(tags[lower(@) == lower($genre)]) > 0] | order(title asc) {
-  _id,
-  bookId,
-  title,
-  "slug": slug.current,
-  author,
-  tags,
-  coverUrl
-}`;
 
 /**
  * Every book carrying `tag`, title order. Throws on a Sanity failure so the
@@ -117,6 +91,9 @@ export async function getBooksByTag(tag: string): Promise<Book[]> {
   if (!isSanityConfigured || !sanityClient) {
     return PLACEHOLDER_BOOKS.filter((b) => toArray(b.tags).some((t) => t.toLowerCase() === lower));
   }
-  const books = await sanityClient.fetch<Book[]>(BOOKS_BY_TAG_QUERY, { genre: tag });
-  return (books || []).map((b) => ({ ...b, tags: toArray(b.tags) }));
+  // Case-insensitive, like TSBC's books-by-theme query.
+  return (await getAllBooks())
+    .filter((b) => b.tags.some((t) => t.toLowerCase() === lower))
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map((b) => ({ _id: b.id, bookId: b.bookId, title: b.title, slug: b.slug, author: b.author, tags: b.tags, coverUrl: b.coverUrl }));
 }

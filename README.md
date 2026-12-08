@@ -11,7 +11,7 @@ is still TSBC's card-catalog theme, pending a redesign.
 Live at <https://bibliophagist-library.vercel.app>
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Sanity CMS ·
-Chart.js · Vercel · (later) Typesense on Northflank
+Chart.js · Vercel · Neon · Typesense on Northflank
 
 ---
 
@@ -21,46 +21,58 @@ Chart.js · Vercel · (later) Typesense on Northflank
 | --- | --- | --- |
 | **Next.js app** | The website itself | Vercel |
 | **Sanity** | Source of truth for books. The Studio (editing UI) is its own repo, `library_dataset/`, next to this one | Sanity's cloud (free tier) |
-| **Typesense** | *Optional, not deployed yet.* Search index for the catalog | Northflank (free tier) |
+| **Typesense** | Search index for the catalog (production only); a copy it can always rebuild from Sanity | Northflank (its own free account) |
 
-### Search: Sanity now, Typesense later
+### Search: Typesense, with Sanity as the fallback
 
 All catalog search goes through one function, `searchBooks` in
-`lib/search/index.ts`, which picks a backend by env vars:
+`lib/search/index.ts`:
 
-- **Sanity (the default)** — `lib/search/sanity.ts` loads a light projection
-  of every book once, keeps it in Next's Data Cache under the `books` tag, and
-  does the text match, filters, facet counts, sorting and paging in memory.
-  Comfortable up to a couple of thousand books. The Sanity webhook drops the
-  cached copy on every publish/delete; an hourly revalidate is the safety net.
-- **Typesense** — `lib/typesense/search.ts`, used automatically once
-  `TYPESENSE_HOST` and `TYPESENSE_API_KEY` are both set. Same response shape,
-  so nothing else changes.
+- **Typesense** (`lib/typesense/search.ts`), when `TYPESENSE_HOST` and
+  `TYPESENSE_SEARCH_KEY` are set: **Vercel production only**. It searches
+  the `books` alias with the search-only key: title > author (and
+  co-authors) > series > genres > genre families, with typo tolerance;
+  genres as whole words ("fiction" doesn't find Non-Fiction); ISBNs exactly.
+- **The Sanity search** (`lib/search/sanity.ts`) answers instead when
+  Typesense isn't set up (previews, laptops), **or when it takes longer than
+  about 1.5 seconds, fails, or is empty** (rebuilding after a restart). It
+  works from the one cached list of every book (`getAllBooks`) and gives the
+  same filters, sorts and response shape, so the catalog looks the same
+  whichever one answered.
 
-Either way Sanity holds the real data; Typesense would only hold a searchable
-*copy*. If they ever disagree, Sanity wins — Typesense can always be rebuilt
-from scratch.
+Sanity holds the real data; Typesense holds a searchable *copy*. If they
+ever disagree, Sanity wins: Typesense can always be rebuilt.
 
-### Keeping Typesense in sync (once it's deployed)
+The rest of the site (home page, genre pages, book pages' list, sitemap,
+random book, `/story`, `/account`, the desk) never asks Typesense: it reads
+the same cached list, refreshed when you publish (the webhook) or daily.
 
-There are **three** sync paths, deliberately. Understanding this is most of
-understanding the project:
+### Keeping Typesense in sync
 
-1. **Boot-time full rebuild** (`typesense/docker-entrypoint.sh`)
-   The Typesense container has **no persistent disk**. Every time it boots it
-   starts with an empty index and repopulates it from Sanity before serving
-   traffic. This is what replaces paying for a volume: cold starts are slower,
-   but nothing is ever permanently lost.
+There are **three** sync paths, deliberately:
 
-2. **Webhook, one document at a time** (`app/api/sanity-webhook/route.ts`)
-   Sanity calls this route whenever a book is published or deleted. It always
-   revalidates the `books` cache tag (the Sanity search index), and when
-   Typesense is configured it also re-fetches that single document and
-   upserts or deletes it there. Signature-verified with `@sanity/webhook`.
+1. **Boot-time full rebuild** (`typesense/docker-entrypoint.sh`). The
+   container has **no persistent disk**. On every boot it recreates the
+   search-only key (from `TYPESENSE_SEARCH_KEY`), then rebuilds the index
+   from Sanity. Meanwhile the site falls back to the Sanity search.
+2. **Webhook, one book at a time** (`app/api/sanity-webhook/route.ts`).
+   On publish or delete it refreshes the `books` cache tag and, with the
+   admin key, upserts or deletes that one book through the `books` alias.
+3. **Manual full resync** (`npm run sync:typesense`), from your laptop
+   against production, only when you mean to (e.g. after editing
+   `lib/genres/families.ts`, which the webhook doesn't pick up).
 
-3. **Manual full resync** (`npm run sync:typesense`)
-   Disaster recovery, run from your laptop against the live Typesense host.
-   See the caveat under "Known rough edges" before relying on it.
+Both full rebuilds (1 and 3) build a **fresh collection** (`books_<time>`),
+fill it, then point the `books` alias at it in one step and drop the old
+one: deleted books disappear, schema changes apply, and nobody searches a
+half-built index. If Sanity returns no books, or nothing imports, the alias
+stays where it was. The sync reads the genre families and series tidying
+straight from the site's TypeScript (`lib/genres/families.ts`,
+`lib/search/catalog-facets.ts`), which needs **Node 22.18+**.
+
+**Watching it:** the morning run checks Typesense answers and holds as many
+books as Sanity (`lib/typesense/health.ts`); a problem is one line in the
+librarian's digest. `/api/health` reports it too.
 
 ### The catalog
 
@@ -74,9 +86,13 @@ understanding the project:
   round trip that re-renders the page and runs the search — meaning every
   click cost two searches. Next patches `pushState`/`replaceState` so
   `useSearchParams` still sees the change.
-- **Filters are tags and year bands.** Tags double as collections/genres
-  (Fiction, Non-Fiction, Indian Authors, …). Several selected tags are OR'd;
-  tags and bands are AND'd.
+- **Filters are tags, series and year bands.** Tags double as
+  collections/genres (Fiction, Non-Fiction, Indian Authors, …). Several
+  selected values of one filter are OR'd; different filters are AND'd.
+  Years use the **first-published year**, falling back to the edition year
+  (as `/story` does).
+- **Sorts:** Best match (A–Z with no search text) · Recently added ·
+  Highest rated on Goodreads · Newest first · Oldest first.
 - **Filter options are disjunctive.** Each filter's options reflect every
   *other* active filter but ignore its own — so selecting one tag never
   hides another (which would break multi-select), while selecting a year band
@@ -137,7 +153,7 @@ understanding the project:
 
 ## Local setup
 
-Requires **Node 20.9+**.
+Requires **Node 20.9+** for the site, and **Node 22.18+** for `npm run sync:typesense` (it reads TypeScript directly).
 
 ```bash
 npm install
@@ -147,7 +163,7 @@ npm run dev
 
 Without env vars the site still runs: `lib/sanity/queries.ts` falls back to a
 small set of placeholder books so a fresh clone renders something, and the
-catalog searches those. Leave `TYPESENSE_HOST` empty to use Sanity search.
+catalog searches those. Leave the Typesense variables empty to use the Sanity search (the normal setup on a laptop).
 
 ### Scripts
 
@@ -175,16 +191,18 @@ Two separate sets, because two separate services need them.
 | `NEXT_PUBLIC_SANITY_PROJECT_ID` | Sanity project. Public, not a secret |
 | `NEXT_PUBLIC_SANITY_DATASET` | Usually `production` |
 | `SANITY_WEBHOOK_SECRET` | **Secret.** Must match the secret set on the Sanity webhook |
-| `TYPESENSE_HOST` | *Optional.* Northflank service hostname (no protocol). Empty = Sanity search |
-| `TYPESENSE_PORT` | *Optional.* Usually `443` |
-| `TYPESENSE_PROTOCOL` | *Optional.* Usually `https` |
-| `TYPESENSE_API_KEY` | *Optional.* **Secret.** Never prefix with `NEXT_PUBLIC_` |
+| `TYPESENSE_HOST` | *Production only.* Northflank service hostname (no protocol). Empty = Sanity search |
+| `TYPESENSE_PORT` | *Production only.* Usually `443` |
+| `TYPESENSE_PROTOCOL` | *Production only.* Usually `https` |
+| `TYPESENSE_API_KEY` | *Production only.* **Secret.** The admin key: the webhook's writes and the sync |
+| `TYPESENSE_SEARCH_KEY` | *Production only.* **Secret.** The search-only key the catalog uses |
 
 ### The Typesense container (Northflank service settings)
 
 | Variable | Purpose |
 | --- | --- |
 | `TYPESENSE_API_KEY` | Same value as above — this is what creates it |
+| `TYPESENSE_SEARCH_KEY` | Same value as above; recreated with this value on every boot |
 | `SANITY_PROJECT_ID` | Falls back to `NEXT_PUBLIC_SANITY_PROJECT_ID` if unset |
 | `SANITY_DATASET` | Defaults to `production` |
 
@@ -219,17 +237,19 @@ The ndjson comes from the import script kept outside this repo; its guide
 The `production` dataset must be **public**: the Typesense sync reads it via
 the GROQ HTTP API without a token.
 
-### 2. Typesense on Northflank (later — optional)
+### 2. Typesense on Northflank
 
-Build from `typesense/Dockerfile`, with the **repo root** as build context
-(the image needs `scripts/typesense/`). Set the three container env vars
-above, expose port `8108`, and give the service a public HTTPS endpoint —
-that hostname becomes `TYPESENSE_HOST` for the Next app.
+Its **own Northflank account**, separate from TSBC's. One service built
+from `typesense/Dockerfile` (Typesense 30.2, Node 24) with the **repo root**
+as build context (the image needs `scripts/typesense/`,
+`lib/genres/families.ts` and `lib/search/catalog-facets.ts`). Set the four
+container env vars above, expose port `8108` with a public HTTPS endpoint;
+that hostname becomes `TYPESENSE_HOST`. No disk.
 
 ### 3. Next.js on Vercel
 
 Import the repo, add the env vars from the first table (the Typesense ones
-only once Typesense is running), deploy. Pushes to the working branch
+in **Production only**, so previews never touch the live index), deploy. Pushes to the working branch
 redeploy automatically.
 
 ### 4. The Sanity webhook
@@ -238,11 +258,12 @@ In [manage.sanity.io](https://manage.sanity.io) → API → Webhooks:
 
 - **URL:** `https://bibliophagist-library.vercel.app/api/sanity-webhook`
 - **Trigger on:** create, update, delete
-- **Filter:** `_type in ["book","heading","subheading","entry"]`
+- **Filter:** `_type in ["book", "heading", "subheading", "entry", "region"]`
+- **Projection:** `{_id, _type}`; **Drafts:** off
 - **Secret:** same value as `SANITY_WEBHOOK_SECRET` on Vercel
 
 Without the matching secret every call is rejected with a 401, and new or
-edited books and room entries only show up on the hourly revalidate.
+edited books, rooms and regions only show up on the daily refresh.
 
 ---
 
@@ -317,14 +338,13 @@ Things that look wrong but are deliberate:
 
 Honest list, so future-you doesn't rediscover these from scratch.
 
-- **`runFullSync` doesn't truncate.** `scripts/typesense/sync-core.mjs` creates
-  the collection only if missing, then upserts. So `npm run sync:typesense`
-  will not remove books deleted from Sanity, and edits to `schema.mjs` never
-  apply to an existing collection. The boot-time path gets away with this
-  because it always starts empty. **This also blocks a "recently added" sort
-  option on the catalog**, which would need a new indexed field.
-- **The webhook refreshes search and the rooms, not book pages.** The
-  catalog's search index and the Librarian rooms update right away; the
-  book's own page and the home page are ISR and can lag by a minute or more.
-- **Substring search.** The Sanity backend matches substrings, so "fiction"
-  also finds books tagged "Non-Fiction". Typesense would rank these better.
+- **Pages can lag a minute after a publish.** The webhook refreshes the
+  cached book list (and each book's details) at once, but pages are ISR
+  (`revalidate = 60`), so a page shows the change on its next regeneration.
+- **Family edits need a full resync for Typesense.** Editing
+  `lib/genres/families.ts` changes the Sanity search at once, but the
+  Typesense index only picks it up on the next restart or
+  `npm run sync:typesense`.
+- **Substring search in the fallback.** The Sanity search matches substrings,
+  so there "fiction" also finds books tagged "Non-Fiction". Typesense matches
+  genres as whole words; the fallback only answers when Typesense can't.

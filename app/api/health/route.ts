@@ -1,4 +1,5 @@
 import { sanityClient, isSanityConfigured } from '@/lib/sanity';
+import { checkTypesense } from '@/lib/typesense/health';
 
 // Never cached, never prerendered — a cached health check tells you
 // nothing about health right now.
@@ -22,7 +23,17 @@ export async function GET() {
       .withConfig({ useCdn: false })
       .fetch<number>('count(*[_type == "book"])');
 
-    return Response.json({ status: 'ok', books: count }, { status: 200, headers });
+    // M4 T3: search too. A Typesense problem doesn't fail the check (the
+    // catalog falls back to Sanity); it's reported here and in the digest.
+    const search = await checkTypesense().catch(() => null);
+    return Response.json(
+      {
+        status: 'ok',
+        books: count,
+        search: search === null ? 'sanity' : search.ok ? { typesense: 'ok', books: search.books } : { typesense: 'problem', problem: search.problem },
+      },
+      { status: 200, headers },
+    );
   } catch (err) {
     console.error('Health check failed — Sanity unreachable:', err);
     return Response.json(

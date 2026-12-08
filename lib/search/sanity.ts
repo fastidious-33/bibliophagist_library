@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { sanityClient, isSanityConfigured } from '@/lib/sanity/client';
 import { PLACEHOLDER_BOOKS } from '@/lib/sanity/placeholder-books';
+import { FAMILIES } from '@/lib/genres/families';
 import { BAND_BY_ID, YEAR_BANDS, bandForYear, cleanSeries } from './catalog-facets';
 import {
   PAGE_SIZE,
@@ -29,7 +30,11 @@ export const BOOKS_TAG = 'books';
 
 const INDEX_QUERY = `*[_type == "book" && defined(slug.current)]{
   _id,
+  _createdAt,
+  _updatedAt,
   bookId,
+  additionalAuthors,
+  isbn,
   title,
   author,
   tags,
@@ -44,7 +49,11 @@ const INDEX_QUERY = `*[_type == "book" && defined(slug.current)]{
 
 interface RawBook {
   _id: string;
+  _createdAt?: string;
+  _updatedAt?: string;
   bookId?: string;
+  additionalAuthors?: unknown;
+  isbn?: string;
   title?: string;
   author?: string;
   tags?: unknown;
@@ -89,6 +98,20 @@ function toSearchBook(raw: RawBook): SearchBook | null {
   if (originalYear !== undefined) book.originalYear = originalYear;
   if (typeof raw.rating === 'number') book.rating = raw.rating;
   if (typeof raw.pages === 'number' && raw.pages > 0) book.pages = raw.pages;
+  // M4: the catalog's year (first published, else the edition year), when
+  // it was added, co-authors, genre families and ISBN, as in the Typesense
+  // index (lib/typesense/transform.ts), so both searches behave alike.
+  const catalogYear = originalYear ?? year;
+  if (catalogYear !== undefined) book.year = catalogYear;
+  const added = Date.parse(raw._createdAt ?? '');
+  if (Number.isFinite(added)) book.addedAt = Math.floor(added / 1000);
+  const edited = Date.parse(raw._updatedAt ?? '');
+  if (Number.isFinite(edited)) book.editedAt = Math.floor(edited / 1000);
+  const additional = toArray(raw.additionalAuthors).map((a) => a.trim());
+  if (additional.length) book.additionalAuthors = additional;
+  const families = FAMILIES.filter((fam) => book.tags.some((t) => fam.genres.includes(t))).map((fam) => fam.name);
+  if (families.length) book.families = Array.from(new Set(families));
+  if (typeof raw.isbn === 'string' && raw.isbn.trim()) book.isbn = raw.isbn.replace(/[\s-]/g, '');
   return book;
 }
 
@@ -147,8 +170,16 @@ interface Scored {
  */
 function scoreBook(book: SearchBook, tokens: string[]): Scored | null {
   const title = fold(book.title);
-  const author = fold(book.author);
+  const author = fold([book.author, ...(book.additionalAuthors ?? [])].join(' | '));
+  const series = fold(book.series ?? '');
   const tags = fold(book.tags.join(' | '));
+  const families = fold((book.families ?? []).join(' | '));
+
+  // An ISBN matches only exactly (digits; dashes and spaces ignored).
+  const asIsbn = tokens.join('').replace(/-/g, '');
+  if (book.isbn && /^\d{9,12}[\dx]$/i.test(asIsbn)) {
+    return asIsbn.toLowerCase() === book.isbn.toLowerCase() ? { book, score: 100, matched: {} } : null;
+  }
 
   let score = 0;
   const titleHits: string[] = [];
@@ -167,8 +198,16 @@ function scoreBook(book: SearchBook, tokens: string[]): Scored | null {
       authorHits.push(token);
       hit = true;
     }
+    if (series.includes(token)) {
+      score += wordStart.test(series) ? 5 : 2;
+      hit = true;
+    }
     if (tags.includes(token)) {
       score += wordStart.test(tags) ? 3 : 1;
+      hit = true;
+    }
+    if (families.includes(token)) {
+      score += wordStart.test(families) ? 2 : 1;
       hit = true;
     }
     if (!hit) return null;
@@ -217,8 +256,8 @@ function passesSeries(book: SearchBook, f: Filters): boolean {
 
 function passesBands(book: SearchBook, f: Filters): boolean {
   if (f.bands.length === 0) return true;
-  if (book.publishingYear === undefined) return false;
-  const band = bandForYear(book.publishingYear);
+  if (book.year === undefined) return false;
+  const band = bandForYear(book.year);
   return band !== undefined && f.bands.includes(band.id);
 }
 
@@ -235,20 +274,18 @@ function facetValues(books: SearchBook[], field: FacetField): FacetCount[] {
   switch (field) {
     case 'tags':
       return countValues(books.flatMap((b) => b.tags));
-    case 'author':
-      return countValues(books.map((b) => b.author).filter(Boolean));
-    case 'publishingYear':
-      return countValues(
-        books.filter((b) => b.publishingYear !== undefined).map((b) => String(b.publishingYear))
-      );
+    case 'series':
+      return countValues(books.map((b) => b.series).filter((s): s is string => Boolean(s)));
+    case 'year':
+      return countValues(books.filter((b) => b.year !== undefined).map((b) => String(b.year)));
   }
 }
 
 function bandsPresent(books: SearchBook[]): string[] {
   const present = new Set<string>();
   for (const b of books) {
-    if (b.publishingYear === undefined) continue;
-    const band = bandForYear(b.publishingYear);
+    if (b.year === undefined) continue;
+    const band = bandForYear(b.year);
     if (band) present.add(band.id);
   }
   return YEAR_BANDS.filter((b) => present.has(b.id)).map((b) => b.id);
@@ -277,11 +314,14 @@ function sortResults(results: Scored[], sortId: string, hasQuery: boolean): void
     case 'rating':
       results.sort(byNumber((b) => b.rating, -1));
       return;
+    case 'added':
+      results.sort(byNumber((b) => b.addedAt, -1));
+      return;
     case 'newest':
-      results.sort(byNumber((b) => b.publishingYear, -1));
+      results.sort(byNumber((b) => b.year, -1));
       return;
     case 'oldest':
-      results.sort(byNumber((b) => b.publishingYear, 1));
+      results.sort(byNumber((b) => b.year, 1));
       return;
     default:
       results.sort(hasQuery ? (a, b) => b.score - a.score || byTitle(a, b) : byTitle);

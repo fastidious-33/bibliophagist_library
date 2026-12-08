@@ -1,58 +1,72 @@
-import {
-  typesenseClient,
-  isTypesenseConfigured,
-  BOOKS_COLLECTION_NAME,
-  type TypesenseBookDoc,
-} from './client';
+import { typesenseSearchClient, isTypesenseConfigured, BOOKS_COLLECTION_NAME } from './client';
+import type { IndexedBook } from './transform';
 import { YEAR_BANDS, BAND_BY_ID, bandForYear, type YearBand } from '@/lib/search/catalog-facets';
 import {
   PAGE_SIZE,
   FACET_FIELDS,
-  EMPTY_RESPONSE,
   type BookHit,
   type BooksSearchResponse,
   type FacetCount,
+  type SearchBook,
 } from '@/lib/search/types';
 
-// Not in use until Typesense is deployed (roadmap M4) — lib/search/index.ts
-// picks this backend only when TYPESENSE_HOST and TYPESENSE_API_KEY are set.
+/**
+ * Catalog search on Typesense (M4 T2), through the `books` alias with the
+ * search-only key. lib/search/index.ts falls back to the Sanity search when
+ * this is slow, fails, or the index is empty (mid-rebuild after a restart).
+ *
+ * The text is searched in this order of weight: title > author (with
+ * co-authors) > series > genres (tags) > genre families. Tags are matched
+ * as whole words, so "fiction" no longer finds Non-Fiction ("Non-Fiction"
+ * is indexed as one word). An ISBN matches exactly: no typos, no prefixes.
+ */
 
-const QUERY_BY = 'title,author,tags';
+const QUERY_BY = 'title,author,additionalAuthors,series,tags,families,isbn';
+const QUERY_BY_WEIGHTS = '10,7,7,5,3,2,10';
+/** Typos allowed per field: none in ISBNs. */
+const NUM_TYPOS = '2,2,2,2,1,1,0';
+/** Prefix matching per field ("harr" finds Harry): not in ISBNs. */
+const PREFIX = 'true,true,true,true,true,true,false';
 
-// The year facet is per-distinct-year, and a catalog spanning 1656–2025 can
-// easily exceed 50 distinct years — truncation would silently drop sparse
-// older years, making a year band look empty in the catalog's filter when
-// it isn't.
+// The year facet is per distinct year; a catalog spanning 1656–2025 can
+// easily exceed 50 years, and truncating would drop sparse older years.
 const MAX_FACET_VALUES = 250;
 
-/** Multi-select facet fields. publishingYear is handled via bands instead. */
-const SELECTABLE_FIELDS = ['tags'] as const;
+/** Multi-select filters. Years are filtered through bands instead. */
+const SELECTABLE_FIELDS = ['tags', 'series'] as const;
 type SelectableField = (typeof SELECTABLE_FIELDS)[number];
 
+/** Sorts. "Best match" with no search text lists A–Z (see below). Missing years and ratings go last. */
 const SORT_BY: Record<string, string | undefined> = {
-  relevance: undefined, // Typesense's own ranking
-  rating: 'rating:desc',
-  newest: 'publishingYear:desc',
-  oldest: 'publishingYear:asc',
+  relevance: undefined,
+  added: 'addedAt:desc',
+  rating: 'rating(missing_values: last):desc',
+  newest: 'year(missing_values: last):desc,titleSort:asc',
+  oldest: 'year(missing_values: last):asc,titleSort:asc',
 };
 
-/** A single band as a Typesense filter clause. */
-function bandClause(band: YearBand): string {
-  if (band.min === undefined && band.max !== undefined) return `publishingYear:<=${band.max}`;
-  if (band.max === undefined && band.min !== undefined) return `publishingYear:>=${band.min}`;
-  return `publishingYear:[${band.min}..${band.max}]`;
+/** The index is empty (rebuilding after a restart): the Sanity search should answer. */
+export class TypesenseIndexEmpty extends Error {
+  constructor() {
+    super('The Typesense index is empty.');
+    this.name = 'TypesenseIndexEmpty';
+  }
 }
 
-/** One field's clause, or undefined when nothing is selected for it. */
+function bandClause(band: YearBand): string {
+  if (band.min === undefined && band.max !== undefined) return `year:<=${band.max}`;
+  if (band.max === undefined && band.min !== undefined) return `year:>=${band.min}`;
+  return `year:[${band.min}..${band.max}]`;
+}
+
 function fieldClause(searchParams: URLSearchParams, field: SelectableField): string | undefined {
-  const values = searchParams.getAll(field);
+  const values = searchParams.getAll(field).filter((v) => v.trim() !== '');
   if (values.length === 0) return undefined;
   // Backticks so values containing spaces or commas stay one token each.
   const escaped = values.map((v) => `\`${v.replace(/`/g, '')}\``);
   return `${field}:=[${escaped.join(',')}]`;
 }
 
-/** The selected year bands as one OR'd clause. */
 function bandsClause(searchParams: URLSearchParams): string | undefined {
   const ids = searchParams.getAll('band').filter((id) => BAND_BY_ID.has(id));
   if (ids.length === 0) return undefined;
@@ -60,10 +74,7 @@ function bandsClause(searchParams: URLSearchParams): string | undefined {
   return parts.length === 1 ? parts[0] : `(${parts.join(' || ')})`;
 }
 
-/**
- * Every active clause, keyed by which filter produced it — so a facet query
- * can rebuild the filter string with one key left out.
- */
+/** Every active clause, keyed by its filter, so a facet query can leave one out. */
 function collectClauses(searchParams: URLSearchParams): Map<string, string> {
   const clauses = new Map<string, string>();
   for (const field of SELECTABLE_FIELDS) {
@@ -83,13 +94,12 @@ function joinExcept(clauses: Map<string, string>, exclude?: string): string {
 }
 
 function facetValues(result: unknown, field: string): FacetCount[] {
-  const counts = (result as { facet_counts?: { field_name: string; counts?: FacetCount[] }[] })
-    ?.facet_counts;
+  const counts = (result as { facet_counts?: { field_name: string; counts?: FacetCount[] }[] })?.facet_counts;
   const match = (counts || []).find((f) => f.field_name === field);
   return (match?.counts || []).map((c) => ({ value: c.value, count: c.count }));
 }
 
-/** Roll per-year facet counts up into the band ids that actually have books. */
+/** Per-year facet counts rolled up into the band ids that have books. */
 function bandsFromYearFacets(years: FacetCount[]): string[] {
   const present = new Set<string>();
   for (const f of years) {
@@ -98,34 +108,54 @@ function bandsFromYearFacets(years: FacetCount[]): string[] {
     const band = bandForYear(year);
     if (band) present.add(band.id);
   }
-  // Preserve the canonical band order rather than insertion order.
   return YEAR_BANDS.filter((b) => present.has(b.id)).map((b) => b.id);
 }
 
+/** An index document as the catalog's book (the extra index-only fields dropped). */
+function toSearchBook(doc: IndexedBook): SearchBook {
+  const book: SearchBook = {
+    id: doc.id,
+    title: doc.title,
+    author: doc.author,
+    tags: doc.tags ?? [],
+    slug: doc.slug,
+    coverUrl: doc.coverUrl ?? '',
+  };
+  if (doc.bookId) book.bookId = doc.bookId;
+  if (doc.series) book.series = doc.series;
+  if (doc.publishingYear !== undefined) book.publishingYear = doc.publishingYear;
+  if (doc.originalYear !== undefined) book.originalYear = doc.originalYear;
+  if (doc.year !== undefined) book.year = doc.year;
+  if (doc.rating !== undefined) book.rating = doc.rating;
+  if (doc.pages !== undefined) book.pages = doc.pages;
+  if (doc.addedAt !== undefined) book.addedAt = doc.addedAt;
+  return book;
+}
+
 /**
- * Issues one multi_search containing the results query plus one extra
- * facet-only query per *actively filtered* field. Those extras are what
- * make the filter options disjunctive; fields with nothing selected read
- * their options straight off the main query, which is already filtered by
- * everything else and therefore already correct.
+ * One multi_search: the results query, plus one facet-only query per
+ * actively filtered field (each with its own clause left out), so the
+ * filter options stay disjunctive: picking Fiction never hides Non-Fiction.
+ * Throws TypesenseIndexEmpty when the index holds no books at all.
  */
-export async function searchBooksWithTypesense(
-  searchParams: URLSearchParams
-): Promise<BooksSearchResponse> {
+export async function searchBooksWithTypesense(searchParams: URLSearchParams): Promise<BooksSearchResponse> {
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
+  if (!isTypesenseConfigured || !typesenseSearchClient) throw new Error('Typesense is not configured.');
 
-  if (!isTypesenseConfigured || !typesenseClient) {
-    return EMPTY_RESPONSE(page);
-  }
-
-  const q = searchParams.get('q')?.trim() || '*';
+  const text = searchParams.get('q')?.trim() || '';
+  const q = text || '*';
   const clauses = collectClauses(searchParams);
-  const sortBy = SORT_BY[searchParams.get('sort') || 'relevance'];
+  const sortId = searchParams.get('sort') || 'relevance';
+  // "Best match" with no search text has nothing to rank by: A–Z, as the Sanity search does.
+  const sortBy = SORT_BY[sortId] ?? (text ? undefined : 'titleSort:asc');
 
   const base = {
     collection: BOOKS_COLLECTION_NAME,
     q,
     query_by: QUERY_BY,
+    query_by_weights: QUERY_BY_WEIGHTS,
+    num_typos: NUM_TYPOS,
+    prefix: PREFIX,
     max_facet_values: MAX_FACET_VALUES,
   };
 
@@ -136,60 +166,59 @@ export async function searchBooksWithTypesense(
       facet_by: FACET_FIELDS.join(','),
       page,
       per_page: PAGE_SIZE,
+      highlight_fields: 'title,author',
       ...(mainFilter ? { filter_by: mainFilter } : {}),
       ...(sortBy ? { sort_by: sortBy } : {}),
     },
   ];
-
-  // One extra query per active filter, with that filter's own clause
-  // removed. per_page: 0 — we only want the facet counts back.
   const extras = Array.from(clauses.keys());
   for (const key of extras) {
     const filter = joinExcept(clauses, key);
     searches.push({
       ...base,
-      facet_by: key === 'band' ? 'publishingYear' : key,
+      facet_by: key === 'band' ? 'year' : key,
       page: 1,
       per_page: 0,
       ...(filter ? { filter_by: filter } : {}),
     });
   }
 
-  const response = await typesenseClient.multiSearch.perform({ searches });
+  const response = await typesenseSearchClient.multiSearch.perform({ searches });
   const results = (response.results || []) as unknown[];
   const main = results[0] as {
-    hits?: { document: TypesenseBookDoc; highlight?: Record<string, { matched_tokens?: string[] }> }[];
+    hits?: { document: IndexedBook; highlight?: Record<string, { matched_tokens?: string[] }> }[];
     found?: number;
+    out_of?: number;
+    error?: string;
   };
+  if (main?.error) throw new Error(`Typesense search failed: ${main.error}`);
+  // `out_of` is how many books the index holds: none means it's mid-rebuild.
+  if (!main || main.out_of === 0) throw new TypesenseIndexEmpty();
 
   const books: BookHit[] = (main.hits || []).map((hit) => {
+    const book = toSearchBook(hit.document);
     const highlight = hit.highlight || {};
     const matched: BookHit['matched'] = {};
     if (highlight.title?.matched_tokens?.length) matched.title = highlight.title.matched_tokens;
     if (highlight.author?.matched_tokens?.length) matched.author = highlight.author.matched_tokens;
-    return Object.keys(matched).length > 0 ? { ...hit.document, matched } : { ...hit.document };
+    return Object.keys(matched).length > 0 ? { ...book, matched } : book;
   });
 
   const found = main.found || 0;
   const totalPages = Math.max(1, Math.ceil(found / PAGE_SIZE));
 
-  // Default each field's options to the main query's facets, then override
-  // with the disjunctive result for any field that had its own filter.
+  // Each field's options from the main query, overridden by the
+  // disjunctive result for any field that has its own filter.
   const options = {
     tags: facetValues(main, 'tags').map((f) => f.value),
-    // Not indexed in Typesense yet (backlog, M4): no series filter here.
-    series: [] as string[],
-    bands: bandsFromYearFacets(facetValues(main, 'publishingYear')),
+    series: facetValues(main, 'series').map((f) => f.value),
+    bands: bandsFromYearFacets(facetValues(main, 'year')),
   };
-
   extras.forEach((key, i) => {
     const result = results[i + 1];
     if (!result) return;
-    if (key === 'band') {
-      options.bands = bandsFromYearFacets(facetValues(result, 'publishingYear'));
-    } else {
-      options[key as SelectableField] = facetValues(result, key).map((f) => f.value);
-    }
+    if (key === 'band') options.bands = bandsFromYearFacets(facetValues(result, 'year'));
+    else options[key as SelectableField] = facetValues(result, key).map((f) => f.value);
   });
 
   return { books, found, page, totalPages, options };

@@ -1,7 +1,11 @@
 import Typesense from 'typesense';
-import { booksSchema, BOOKS_COLLECTION_NAME } from './schema.mjs';
+import { booksSchema, BOOKS_ALIAS, BOOKS_COLLECTION_PREFIX } from './schema.mjs';
 import { fetchAllBooksFromSanity, bookToTypesenseDoc } from './transform.mjs';
 
+/**
+ * The sync (M4 T1). Writes always use the ADMIN key (TYPESENSE_API_KEY);
+ * the site's searches use a separate search-only key (T2).
+ */
 function getTypesenseClient() {
   const { TYPESENSE_HOST, TYPESENSE_PORT, TYPESENSE_PROTOCOL, TYPESENSE_API_KEY } = process.env;
   if (!TYPESENSE_HOST || !TYPESENSE_API_KEY) {
@@ -16,32 +20,40 @@ function getTypesenseClient() {
       },
     ],
     apiKey: TYPESENSE_API_KEY,
-    connectionTimeoutSeconds: 10,
+    connectionTimeoutSeconds: 30,
   });
 }
 
-async function ensureCollectionExists(client) {
+const notFound = (err) => err?.httpStatus === 404;
+
+/** The collection the `books` alias points at now, or null. */
+async function currentTarget(client) {
   try {
-    await client.collections(BOOKS_COLLECTION_NAME).retrieve();
+    const alias = await client.aliases(BOOKS_ALIAS).retrieve();
+    return alias.collection_name ?? null;
   } catch (err) {
-    // Typesense throws on a 404 lookup — that's the "doesn't exist yet" case.
-    if (err?.httpStatus !== 404) throw err;
-    console.log(`Collection "${BOOKS_COLLECTION_NAME}" doesn't exist yet — creating it...`);
-    await client.collections().create(booksSchema);
+    if (notFound(err)) return null;
+    throw err;
   }
 }
 
 /**
- * Full sync: fetch every book from Sanity, transform, and upsert into
- * Typesense. Safe to re-run any number of times (upsert, not create) —
- * this is the disaster-recovery / boot-time rebuild path.
+ * Full sync: fetch every book from Sanity, build a FRESH collection
+ * (`books_<timestamp>`), fill it, then point the `books` alias at it in one
+ * step and drop the old collection(s). So:
+ *   - deleted books disappear (the old collection is thrown away);
+ *   - schema changes apply (the new collection uses today's schema);
+ *   - nobody searches a half-built index (the alias only moves when done).
+ * Used by the container on every boot and by `npm run sync:typesense`.
+ *
+ * Safety: if Sanity returns no books, or nothing imports, the alias is left
+ * where it was and the new collection is dropped, so a Sanity blip can
+ * never empty the live index.
  */
 export async function runFullSync() {
   const projectId = process.env.SANITY_PROJECT_ID || process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
   const dataset = process.env.SANITY_DATASET || process.env.NEXT_PUBLIC_SANITY_DATASET || 'production';
-
   const client = getTypesenseClient();
-  await ensureCollectionExists(client);
 
   console.log(`Fetching books from Sanity (project ${projectId}, dataset ${dataset})...`);
   const books = await fetchAllBooksFromSanity({ projectId, dataset });
@@ -51,40 +63,72 @@ export async function runFullSync() {
   const skipped = [];
   for (const book of books) {
     const doc = bookToTypesenseDoc(book);
-    if (doc) {
-      docs.push(doc);
-    } else {
-      skipped.push(book._id);
+    if (doc) docs.push(doc);
+    else skipped.push(book._id);
+  }
+  if (docs.length === 0) {
+    throw new Error('No books to index (Sanity returned none with a slug). Leaving the live index as it is.');
+  }
+
+  const fresh = `${BOOKS_COLLECTION_PREFIX}${Date.now()}`;
+  console.log(`Creating collection "${fresh}"...`);
+  await client.collections().create(booksSchema(fresh));
+
+  let results;
+  try {
+    results = await client.collections(fresh).documents().import(docs, { action: 'create' });
+  } catch (err) {
+    // The client throws when some documents fail; it still carries the results.
+    results = err?.importResults;
+    if (!results) {
+      await client.collections(fresh).delete().catch(() => undefined);
+      throw err;
+    }
+  }
+  const failures = results.filter((r) => r.success === false);
+  const synced = results.length - failures.length;
+  if (failures.length > 0) {
+    console.error(`${failures.length} document(s) failed to import:`);
+    failures.slice(0, 20).forEach((f, i) => console.error(`  [${i}] ${JSON.stringify(f)}`));
+  }
+  if (synced === 0) {
+    await client.collections(fresh).delete().catch(() => undefined);
+    throw new Error('Nothing imported. Leaving the live index as it is.');
+  }
+
+  // Before the first alias: a real collection literally named `books`
+  // (from before M4) would block the name, so it goes first.
+  const previous = await currentTarget(client);
+  if (!previous) {
+    try {
+      await client.collections(BOOKS_ALIAS).retrieve();
+      console.log(`Removing the old collection named "${BOOKS_ALIAS}" so the alias can take its name...`);
+      await client.collections(BOOKS_ALIAS).delete();
+    } catch (err) {
+      if (!notFound(err)) throw err;
     }
   }
 
-  if (docs.length === 0) {
-    console.log('Nothing to sync (0 valid documents).');
-    return { synced: 0, failed: 0, skipped: skipped.length };
+  // The switch: one step, so searches go from the old index to the new.
+  await client.aliases().upsert(BOOKS_ALIAS, { collection_name: fresh });
+  console.log(`Alias "${BOOKS_ALIAS}" now points at "${fresh}" (was ${previous ? `"${previous}"` : 'nothing'}).`);
+
+  // Drop every other books_ collection: the one just replaced, and any left
+  // over from a rebuild that stopped halfway.
+  const all = await client.collections().retrieve();
+  const old = all.map((c) => c.name).filter((name) => name.startsWith(BOOKS_COLLECTION_PREFIX) && name !== fresh);
+  for (const name of old) {
+    await client.collections(name).delete().catch((err) => console.error(`Couldn't drop "${name}":`, err?.message));
   }
+  if (old.length) console.log(`Dropped ${old.length} old collection(s): ${old.join(', ')}.`);
 
-  const results = await client
-    .collections(BOOKS_COLLECTION_NAME)
-    .documents()
-    .import(docs, { action: 'upsert' });
-
-  const failures = results.filter((r) => r.success === false);
-  const successCount = results.length - failures.length;
-
-  console.log(`Sync summary: ${successCount} synced, ${failures.length} failed, ${skipped.length} skipped (no slug).`);
-  if (failures.length > 0) {
-    console.error('Failed documents:');
-    failures.forEach((f, i) => console.error(`  [${i}] ${JSON.stringify(f)}`));
-  }
-
-  return { synced: successCount, failed: failures.length, skipped: skipped.length };
+  console.log(`Sync summary: ${synced} indexed, ${failures.length} failed, ${skipped.length} skipped (no slug).`);
+  return { synced, failed: failures.length, skipped: skipped.length };
 }
 
 /**
- * Upsert a single book — used by the Sanity webhook route for real-time
- * updates. Assumes the collection already exists (created by the initial
- * full sync); does NOT check/create it on every webhook call, to keep
- * webhook latency low.
+ * Upsert a single book through the alias (the manual counterpart of the
+ * webhook, which does the same with lib/typesense/transform.ts).
  */
 export async function upsertOneBook(book) {
   const client = getTypesenseClient();
@@ -93,17 +137,16 @@ export async function upsertOneBook(book) {
     console.warn(`Skipping book ${book._id}: no slug.`);
     return { skipped: true };
   }
-  await client.collections(BOOKS_COLLECTION_NAME).documents().upsert(doc);
+  await client.collections(BOOKS_ALIAS).documents().upsert(doc);
   return { skipped: false };
 }
 
-/** Delete a single book from the index — used by the webhook on doc deletion. */
+/** Delete a single book from the index, through the alias. */
 export async function deleteOneBook(id) {
   const client = getTypesenseClient();
   try {
-    await client.collections(BOOKS_COLLECTION_NAME).documents(id).delete();
+    await client.collections(BOOKS_ALIAS).documents(id).delete();
   } catch (err) {
-    // Already gone / never indexed — not an error worth failing the webhook over.
-    if (err?.httpStatus !== 404) throw err;
+    if (!notFound(err)) throw err;
   }
 }

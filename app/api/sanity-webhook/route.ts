@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { isValidSignature, SIGNATURE_HEADER_NAME } from '@sanity/webhook';
 import { sanityClient, isSanityConfigured } from '@/lib/sanity/client';
-import { typesenseClient, isTypesenseConfigured, BOOKS_COLLECTION_NAME } from '@/lib/typesense/client';
-import { bookToTypesenseDoc } from '@/lib/typesense/transform';
+import { typesenseAdminClient, isTypesenseAdminConfigured, BOOKS_COLLECTION_NAME } from '@/lib/typesense/client';
+import { BOOK_INDEX_FIELDS, bookToTypesenseDoc } from '@/lib/typesense/transform';
 import { BOOKS_TAG } from '@/lib/search';
 import { CONTENT_TAG } from '@/lib/sanity/content';
 import { PLACES_TAG } from '@/lib/places';
@@ -31,19 +31,9 @@ const PLACE_TYPES = ['region'];
 
 const WEBHOOK_SECRET = process.env.SANITY_WEBHOOK_SECRET;
 
-// Same projection as scripts/typesense/transform.mjs's SANITY_QUERY — keep
-// these in sync if the book schema changes.
-const BOOK_BY_ID_QUERY = `*[_id == $id][0]{
-  _id,
-  bookId,
-  title,
-  author,
-  tags,
-  rating,
-  publishingDate,
-  "slug": slug.current,
-  coverUrl
-}`;
+// The index's own field list (lib/typesense/transform.ts), so this can't
+// drift from the transform or from the container's full rebuild.
+const BOOK_BY_ID_QUERY = `*[_id == $id][0]{${BOOK_INDEX_FIELDS}}`;
 
 export async function POST(request: NextRequest) {
   if (!WEBHOOK_SECRET) {
@@ -86,7 +76,7 @@ export async function POST(request: NextRequest) {
 
   revalidateTag(BOOKS_TAG, { expire: 0 });
 
-  if (!isTypesenseConfigured || !typesenseClient) {
+  if (!isTypesenseAdminConfigured || !typesenseAdminClient) {
     return NextResponse.json({ revalidated: true, typesense: 'not configured', id: _id });
   }
   if (!isSanityConfigured || !sanityClient) {
@@ -100,7 +90,7 @@ export async function POST(request: NextRequest) {
     const freshBook = await sanityClient.fetch(BOOK_BY_ID_QUERY, { id: _id });
 
     if (!freshBook) {
-      await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
+      await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
         // Already absent from the index — not an error worth failing over.
         if (err?.httpStatus !== 404) throw err;
       });
@@ -111,7 +101,7 @@ export async function POST(request: NextRequest) {
     if (!doc) {
       return NextResponse.json({ revalidated: true, skipped: true, reason: 'no slug', id: _id });
     }
-    await typesenseClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(doc);
+    await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(doc);
     return NextResponse.json({ revalidated: true, upserted: true, id: _id });
   } catch (err) {
     console.error('Sanity webhook -> Typesense sync failed:', err);
