@@ -4,8 +4,8 @@ import Typesense from 'typesense';
  * Typesense clients (M4 T2), server-only. Neither key is ever NEXT_PUBLIC_.
  *
  * - The SEARCH client uses the search-only key (TYPESENSE_SEARCH_KEY), which
- *   can only search the books alias (the container recreates it on every
- *   boot). It gives up after about 1.5 seconds, with no retries, so a slow
+ *   can only search the books alias (the container sets it up on every
+ *   start). It gives up after about 1.5 seconds, with no retries, so a slow
  *   or sleeping Typesense falls back to the Sanity search quickly
  *   (lib/search/index.ts).
  * - The ADMIN client uses the admin key (TYPESENSE_API_KEY), only for

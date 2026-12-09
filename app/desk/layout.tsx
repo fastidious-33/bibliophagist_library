@@ -12,8 +12,9 @@ import SignupsSwitch from './SignupsSwitch';
 /**
  * The desk's frame (PLAN.md "Account and desk rework", B3): Inbox · Out now
  * · Waitlist · Members · Lend, a search box (members and books), the
- * "Sign-ups open / closed" switch (Q1), and Sign out, around every desk
- * page. A sidebar on a laptop; tabs along the top on a phone. Anyone but
+ * "Sign-ups open / closed" switch (Q1), and My account and Sign out, around
+ * every desk page. A sidebar on a laptop; tabs along the top on a phone,
+ * with My account and Sign out at the bottom of the page. Anyone but
  * the librarian gets "not found" (each page checks again, and every action
  * does too).
  */
@@ -36,21 +37,30 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
         <DeskNav />
         <div className="desk-side-foot">
           <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} />
-          <div className="desk-side-account">
-            <span className="desk-side-who">{me.email}</span>
-            {/* K5: two matching buttons side by side. */}
-            <div className="desk-side-buttons">
-              {hasAccount && (
-                <Link href="/account" className="btn btn-secondary">
-                  My account
-                </Link>
-              )}
-              <SignOutButton />
-            </div>
-          </div>
+          <DeskAccount email={me.email} hasAccount={hasAccount} className="desk-side-account" />
         </div>
       </aside>
       <div className="desk-main">{children}</div>
+      {/* Phones: the same block at the bottom of the page instead (CSS shows
+          one or the other), so Sign out isn't the first thing under the tabs. */}
+      <DeskAccount email={me.email} hasAccount={hasAccount} className="desk-account-end" />
+    </div>
+  );
+}
+
+/** Who's signed in, then "My account" and Sign out: two matching buttons side by side (K5). */
+function DeskAccount({ email, hasAccount, className }: { email: string; hasAccount: boolean; className: string }) {
+  return (
+    <div className={className}>
+      <span className="desk-side-who">{email}</span>
+      <div className="desk-side-buttons">
+        {hasAccount && (
+          <Link href="/account" className="btn btn-secondary">
+            My account
+          </Link>
+        )}
+        <SignOutButton />
+      </div>
     </div>
   );
 }

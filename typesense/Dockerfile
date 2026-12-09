@@ -1,21 +1,22 @@
-# Bibliophagist Library Typesense image — self-hosted search index, no persistent disk.
+# Bibliophagist Library Typesense image — self-hosted search index, rebuilt from Sanity.
 #
-# Why this exists: The free hosting tier (Northflank) has no persistent volume here,
-# so a plain `typesense/typesense` container loses its whole index on every
-# spin-down/restart. Instead of paying for a disk, we treat Sanity as the
-# real source of truth and rebuild the index from scratch every time this
-# container boots (see docker-entrypoint.sh). That means every cold start
-# is a little slower (has to re-fetch + re-index all books first), but
-# nothing is ever actually lost — Sanity always has the real data.
+# Runs on Northflank's free Sandbox, as a second service in the TSBC
+# project. Sanity is the real source of truth; this index is a copy the
+# container can always rebuild (see docker-entrypoint.sh):
+#   - with no disk (as now), every start begins empty and rebuilds from
+#     Sanity, so a restart is a little slower but nothing is ever lost;
+#   - with a disk mounted at /data, the index survives restarts and the
+#     full rebuild runs about once a day, in the background.
 #
 # Build context for this Dockerfile should be the REPO ROOT (not this
 # folder), since it needs scripts/typesense/ from the main app. On Northflank:
 #   - Build context: / (repo root)
-#   - Dockerfile Path: typesense/Dockerfile
+#   - Dockerfile location: /typesense/Dockerfile
 
 # Typesense 30.2, the newest stable release (checked 2026-12-07; 31 was
-# still release candidates). The index is rebuilt on every boot, so moving
-# versions has no data to migrate.
+# still release candidates). The index can always be rebuilt from
+# Sanity, so moving versions has no data to migrate (with a disk, clear it
+# if the new version can't read it).
 FROM typesense/typesense:30.2
 
 # The base image is Ubuntu with just the typesense-server binary at
@@ -43,8 +44,8 @@ RUN echo '{"type":"module"}' > ./lib/package.json
 COPY typesense/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
-# Ephemeral — NOT a mounted volume. Wiped on every restart, which is the
-# whole point: the entrypoint script rebuilds it from Sanity every boot.
+# Where the index lives: temporary, unless a disk is mounted here. Either
+# way the entrypoint rebuilds it from Sanity when it's missing or a day old.
 ENV TYPESENSE_DATA_DIR=/data
 ENV TYPESENSE_INTERNAL_PORT=8108
 

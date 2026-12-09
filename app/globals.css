@@ -5957,11 +5957,18 @@ mark {
   border-top: 1px solid rgba(var(--charcoal-rgb), var(--rule));
 }
 
-.desk-side-account {
+.desk-side-account,
+.desk-account-end {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.6rem;
+}
+
+/* The phones' copy, at the bottom of the page: hidden on a laptop, where
+   the sidebar's foot has it. */
+.desk-account-end {
+  display: none;
 }
 
 /* "My account" and Sign out (Map keepers K5): two matching buttons side
@@ -6201,8 +6208,17 @@ mark {
   }
 
   .desk-side-title,
-  .desk-side-who {
+  .desk-side-account {
     display: none;
+  }
+
+  /* My account and Sign out at the bottom of the page, under a hairline,
+     with who's signed in above them. */
+  .desk-account-end {
+    display: flex;
+    margin-top: 2.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(var(--charcoal-rgb), var(--rule));
   }
 
   .desk-side-search {
@@ -6231,7 +6247,8 @@ mark {
     background: none;
   }
 
-  /* Phones: the switch and Sign out side by side, no hairline (the tabs
+  /* Phones: just the switch here (My account and Sign out are at the
+     bottom of the page), no hairline (the tabs
      already end the row above). */
   .desk-side-foot {
     flex-direction: row;
@@ -7799,6 +7816,20 @@ mark {
 .book-detail-body {
   flex: 1 1 320px;
   min-width: 0;
+}
+
+/* The book page's way out (Back to the catalog · Pull a random book): in
+   line with the text column, not centred under the whole page, once the
+   cover sits beside the text (the 260px cover plus the 2.5rem gap). On
+   phones, where they stack, it stays centred like every other page. */
+@media (min-width: 720px) {
+  .back-row--book {
+    padding-left: calc(260px + 2.5rem);
+  }
+
+  .back-row--book .btn-row--center {
+    justify-content: flex-start;
+  }
 }
 
 .book-detail-stamps {

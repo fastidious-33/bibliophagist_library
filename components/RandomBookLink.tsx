@@ -1,13 +1,14 @@
-import Link from 'next/link';
-
 /**
  * "Pull a random book", with the pulled-book mark. One component so the
  * wording and icon stay identical everywhere it appears.
  *
- * prefetch={false}: /catalog/random picks a book on every request, so
- * prefetching it as the link scrolls into view would spend a Sanity query
- * on a book nobody asked for.
+ * A plain <a>, not next/link: /catalog/random answers with a different book
+ * each time, but the Next router remembers where a link led, so a second
+ * pull from the book it landed on went nowhere until a refresh. A plain
+ * link asks the server every time (a full page load), and isn't
+ * prefetched either.
  */
+/* eslint-disable @next/next/no-html-link-for-pages -- the plain <a> is the fix described above. */
 export default function RandomBookLink({
   className = 'read-link',
   iconOnly = false,
@@ -37,29 +38,28 @@ export default function RandomBookLink({
       .join(' ');
     if (mirror) {
       return (
-        <Link href="/catalog/random" prefetch={false} className={classes} aria-hidden="true" tabIndex={-1}>
+        <a href="/catalog/random" className={classes} aria-hidden="true" tabIndex={-1}>
           <PulledBookIcon />
-        </Link>
+        </a>
       );
     }
     return (
-      <Link
+      <a
         href="/catalog/random"
-        prefetch={false}
         className={classes}
         aria-label="Pull a random book"
         title="Pull a random book"
       >
         <PulledBookIcon />
-      </Link>
+      </a>
     );
   }
 
   return (
-    <Link href="/catalog/random" prefetch={false} className={`random-book-link ${className}`}>
+    <a href="/catalog/random" className={`random-book-link ${className}`}>
       <PulledBookIcon />
       Pull a random book
-    </Link>
+    </a>
   );
 }
 

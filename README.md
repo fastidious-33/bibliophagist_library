@@ -21,7 +21,7 @@ Chart.js · Vercel · Neon · Typesense on Northflank
 | --- | --- | --- |
 | **Next.js app** | The website itself | Vercel |
 | **Sanity** | Source of truth for books. The Studio (editing UI) is its own repo, `library_dataset/`, next to this one | Sanity's cloud (free tier) |
-| **Typesense** | Search index for the catalog (production only); a copy it can always rebuild from Sanity | Northflank (its own free account) |
+| **Typesense** | Search index for the catalog (production only); a copy it can always rebuild from Sanity | Northflank (a second service in the TSBC account's free project) |
 
 ### Search: Typesense, with Sanity as the fallback
 
@@ -51,10 +51,13 @@ the same cached list, refreshed when you publish (the webhook) or daily.
 
 There are **three** sync paths, deliberately:
 
-1. **Boot-time full rebuild** (`typesense/docker-entrypoint.sh`). The
-   container has **no persistent disk**. On every boot it recreates the
-   search-only key (from `TYPESENSE_SEARCH_KEY`), then rebuilds the index
-   from Sanity. Meanwhile the site falls back to the Sanity search.
+1. **Start-up full rebuild** (`typesense/docker-entrypoint.sh`). On every
+   start it sets up the search-only key (from `TYPESENSE_SEARCH_KEY`, via
+   `scripts/typesense/ensure-search-key.mjs`). The service has **no disk**
+   for now, so every start finds no index and rebuilds it from Sanity;
+   meanwhile the site falls back to the Sanity search. If a disk is ever
+   mounted at `/data`, the index survives restarts and the rebuild runs
+   about once a day, in the background.
 2. **Webhook, one book at a time** (`app/api/sanity-webhook/route.ts`).
    On publish or delete it refreshes the `books` cache tag and, with the
    admin key, upserts or deletes that one book through the `books` alias.
@@ -202,7 +205,7 @@ Two separate sets, because two separate services need them.
 | Variable | Purpose |
 | --- | --- |
 | `TYPESENSE_API_KEY` | Same value as above — this is what creates it |
-| `TYPESENSE_SEARCH_KEY` | Same value as above; recreated with this value on every boot |
+| `TYPESENSE_SEARCH_KEY` | Same value as above; set up with this value on every start |
 | `SANITY_PROJECT_ID` | Falls back to `NEXT_PUBLIC_SANITY_PROJECT_ID` if unset |
 | `SANITY_DATASET` | Defaults to `production` |
 
@@ -228,23 +231,32 @@ npm run dev       # local Studio at http://localhost:3333
 npx sanity deploy # publishes to https://bibliophagist-library.sanity.studio
 ```
 
-Books can also be bulk-imported as ndjson with
-`npx sanity dataset import <file>.ndjson --dataset production` (ids `B001`,
-`B002`, …, with `bookId` — the call number on cards — set to the same value).
-The ndjson comes from the import script kept outside this repo; its guide
-(how to load more books) is `bibliophagist_library/tools/README.md`.
+Books are added one at a time in Studio, or in bulk from a Goodreads
+export: see [Adding books](#adding-books) below.
 
 The `production` dataset must be **public**: the Typesense sync reads it via
 the GROQ HTTP API without a token.
 
 ### 2. Typesense on Northflank
 
-Its **own Northflank account**, separate from TSBC's. One service built
-from `typesense/Dockerfile` (Typesense 30.2, Node 24) with the **repo root**
-as build context (the image needs `scripts/typesense/`,
-`lib/genres/families.ts` and `lib/search/catalog-facets.ts`). Set the four
-container env vars above, expose port `8108` with a public HTTPS endpoint;
-that hostname becomes `TYPESENSE_HOST`. No disk.
+A second service, `library-typesense`, in the **TSBC account's project**
+(the free Sandbox allows one project and two services, so this is the last
+free slot). A combined service built from `typesense/Dockerfile`
+(Typesense 30.2, Node 24):
+
+- **Build:** Dockerfile from the repository, location
+  `/typesense/Dockerfile`, build context `/` (the image needs
+  `scripts/typesense/`, `lib/genres/families.ts` and
+  `lib/search/catalog-facets.ts`). Northflank's GitHub app needs access to
+  this repo, or pushes don't rebuild it.
+- **Resources:** 512 MB of memory recommended (Typesense plus the start-up
+  rebuild), 1 instance.
+- **Port:** `8108`, **HTTP**, **Public**. Its `….code.run` hostname becomes
+  `TYPESENSE_HOST`.
+- **Runtime variables:** the four container variables above. Not secret
+  files, and no project-wide secret group, so TSBC's keys never mix in.
+- **No disk.** Typesense on Railway's free plan was considered and archived:
+  `bibliophagist_library/prototypes/typesense-on-railway/README.md`.
 
 ### 3. Next.js on Vercel
 
@@ -264,6 +276,66 @@ In [manage.sanity.io](https://manage.sanity.io) → API → Webhooks:
 
 Without the matching secret every call is rejected with a 401, and new or
 edited books, rooms and regions only show up on the daily refresh.
+
+---
+
+## Adding books
+
+Every book has a call number (`B001`, `B002`, …): it's both the document
+`_id` and `bookId`, the number on cards.
+
+### One or a few: in Studio
+
+In the Studio (`https://bibliophagist-library.sanity.studio`), **Books → +**:
+
+- **Book ID:** the next call number (sort Books by Book ID; add one);
+- **Title** (required), **Author**, **Series**, **Pages**, the years;
+- **Tags:** the existing spellings exactly (`Literary Fiction`, `Sci-Fi`…);
+  a new spelling becomes a new genre;
+- **Cover URL**, **Description**, **Notes** (the librarian's slip);
+- **Slug:** Generate (required).
+
+**Publish.** The webhook adds it to the site and to Typesense within
+seconds.
+
+### In bulk: from a Goodreads export
+
+The importer, `bibliophagist_library/tools/import_books.py`, is kept
+outside this repo. Its full guide, with what to check at each step, is
+`bibliophagist_library/tools/README.md` ("Loading more books"). In short,
+in the **Anaconda Prompt**, from the `bibliophagist_library` folder:
+
+1. **Export:** goodreads.com → My Books → Import and export → **Export
+   Library**. Save the CSV in `data/` with the date, e.g.
+   `data/goodreads-2027-01-15.csv`. Export the whole library: books already
+   in Sanity are skipped (matched by ISBN, or by title and author).
+2. **Trial run** (no covers, nothing written to Sanity):
+   `python tools/import_books.py --input data/goodreads-2027-01-15.csv --no-covers`.
+   It reads Sanity's book list, lists what it skips, and numbers the new
+   books from one past the highest call number.
+3. **Real run** (finds covers on Open Library; a few minutes):
+   `python tools/import_books.py --input data/goodreads-2027-01-15.csv`.
+   Read `data/goodreads-2027-01-15-import-log.csv`: books without a cover,
+   low-confidence cover matches, tidied titles, and books skipped as
+   already in the library.
+4. **Import** (from `library_dataset/`):
+   `npx sanity dataset import ../data/goodreads-2027-01-15-enriched.ndjson --dataset production`.
+   Never add `--replace`: it overwrites books edited in Studio.
+5. **Check search:** open `/api/health`. If the number under `"typesense"`
+   is lower than `"books"`, restart `library-typesense` on Northflank: it
+   rebuilds the index from Sanity as it starts.
+6. **In Studio:** add tags, any missing covers, and extra copies.
+
+What comes in from Goodreads: title, author, additional authors, ISBN,
+publisher, binding, pages, both years, and My Review (as the librarian's
+note). Goodreads' Book Id becomes the book's **link** to its Goodreads page
+("Find this book →"), never its call number. Not imported: My Rating, the
+shelves, dates, and genres, so every new book needs its tags added in
+Studio. Series markers in titles ("(Mistborn, #3)") move into the Series
+field; format junk ("[Paperback] …") is cut off.
+
+New genre tags show as **Other** on the Story's wheel until they're added
+to a family in `lib/genres/families.ts`.
 
 ---
 

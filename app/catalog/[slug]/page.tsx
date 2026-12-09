@@ -165,7 +165,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
         </div>
       </div>
 
-      <div className="back-row">
+      <div className="back-row back-row--book">
         <div className="btn-row btn-row--center">
           <Link href="/catalog" className="btn btn-secondary">
             &larr; Back to the catalog
