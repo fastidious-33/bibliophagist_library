@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Painting from '@/components/Painting';
 import { getAuth, isAuthConfigured } from '@/lib/auth/server';
-import { signupsOpen } from '@/lib/settings';
+import { signupsStatus } from '@/lib/settings';
 import { JOIN_FORM_URL } from '@/lib/site';
 import FinishSignIn from './FinishSignIn';
 import SignInForm from './SignInForm';
@@ -46,8 +46,9 @@ export default async function SignInPage({
   // arrives here with this one-time code: finish it in the browser.
   const finishing = Boolean(params.neon_auth_session_verifier);
   // "New here?": the Join form while sign-ups are open, the invite line
-  // while they're closed (the desk's switch).
-  const join = { open: Boolean(JOIN_FORM_URL) && (await signupsOpen()), url: JOIN_FORM_URL };
+  // while they're closed (the desk's switch), or try again tomorrow once
+  // the day's sign-ups are full.
+  const join = { status: JOIN_FORM_URL ? await signupsStatus() : ('closed' as const), url: JOIN_FORM_URL };
 
   return (
     <section className="section section--flush signin-room">

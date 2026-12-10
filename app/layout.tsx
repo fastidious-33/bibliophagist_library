@@ -143,6 +143,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {/* The fine print, under a hairline. */}
             <p className="footer-fine">
               <Link href="/privacy">Privacy</Link>
+              <span className="footer-fine-sep" aria-hidden="true">
+                &middot;
+              </span>
+              <Link href="/sources">Sources</Link>
             </p>
           </footer>
         </div>

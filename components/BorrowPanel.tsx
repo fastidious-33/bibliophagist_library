@@ -54,22 +54,26 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
 
   if (!hint) {
     return (
+      // One thought per line: who can borrow, members, newcomers.
       <p className="borrow-why">
-        Members can request this book. <Link href="/signin">Sign in</Link>
+        Members can request this book.
+        <br />
+        Already a member? <Link href="/signin">Sign in</Link>.
         <JoinOrInvite
           whenOpen={
             <>
-              {' '}
-              or{' '}
+              <br />
+              New here?{' '}
               <a href={JOIN_FORM_URL} target="_blank" rel="noopener noreferrer">
-                join the library
+                Join the library
               </a>
               .
             </>
           }
           whenClosed={
             <>
-              . New here? <InviteText />
+              <br />
+              New here? <InviteText />
             </>
           }
         />

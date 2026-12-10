@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
+import type { SignupsStatus } from '@/lib/settings';
 import type { SignInDestination } from './page';
 import SignInForm from './SignInForm';
 
@@ -20,7 +21,7 @@ export default function FinishSignIn({
   join,
 }: {
   next: SignInDestination;
-  join: { open: boolean; url: string } | null;
+  join: { status: SignupsStatus; url: string } | null;
 }) {
   const router = useRouter();
   const { data, isPending } = authClient.useSession();

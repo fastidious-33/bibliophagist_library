@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { InviteText } from '@/components/JoinOrInvite';
 import { authClient } from '@/lib/auth/client';
-import { listenForSignIn } from '@/lib/auth/signin-signal';
+import { answerTakingOver, listenForSignIn } from '@/lib/auth/signin-signal';
+import type { SignupsStatus } from '@/lib/settings';
 import type { SignInDestination } from './page';
 
 type State =
@@ -78,7 +79,12 @@ function WaitForSignIn({ next }: { next: SignInDestination }) {
       if (document.visibilityState === 'visible') void check();
     };
     const timer = window.setInterval(whenVisible, POLL_MS);
-    const stopListening = listenForSignIn(() => void check());
+    // Heard a sign-in: say this tab is taking over (so the link's tab can
+    // offer to close), then move on.
+    const stopListening = listenForSignIn(() => {
+      if (!done) answerTakingOver();
+      void check();
+    });
     document.addEventListener('visibilitychange', whenVisible);
     window.addEventListener('focus', whenVisible);
 
@@ -100,7 +106,8 @@ function WaitForSignIn({ next }: { next: SignInDestination }) {
  * a path proxy.ts runs on: that's where the return trip becomes the login
  * cookie. The address is absolute because the link is opened from Neon
  * Auth's own site. `join` is the "New here?" line: the Join form link while
- * sign-ups are open, how to ask for an invite while they're closed, or
+ * sign-ups are open, how to ask for an invite while they're closed (or to
+ * try again tomorrow once the day is full), or
  * nothing (null, the librarian's sign-in).
  */
 export default function SignInForm({
@@ -108,7 +115,7 @@ export default function SignInForm({
   join,
 }: {
   next: SignInDestination;
-  join: { open: boolean; url: string } | null;
+  join: { status: SignupsStatus; url: string } | null;
 }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -122,7 +129,9 @@ export default function SignInForm({
     setState({ kind: 'busy' });
     try {
       const result = await withinTimeout(
-        authClient.signIn.magicLink({ email: address, callbackURL: returnTo() }),
+        // ?via=email: the link opens in a new tab, which offers to close
+        // itself once this one takes over (app/account/EmailLinkTab.tsx).
+        authClient.signIn.magicLink({ email: address, callbackURL: `${returnTo()}?via=email` }),
       );
       if (result === 'timeout') {
         setState({ kind: 'error', message: UNREACHABLE });
@@ -209,7 +218,7 @@ export default function SignInForm({
       {join && (
         <p className="member-hint">
           New here?{' '}
-          {join.open ? (
+          {join.status === 'open' ? (
             <>
               <a href={join.url} target="_blank" rel="noopener noreferrer">
                 Join the library
@@ -217,7 +226,7 @@ export default function SignInForm({
               first.
             </>
           ) : (
-            <InviteText />
+            <InviteText full={join.status === 'full'} />
           )}
         </p>
       )}

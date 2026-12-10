@@ -554,13 +554,19 @@ mark {
   text-underline-offset: 3px;
 }
 
-/* Privacy: the fine print, under a hairline across the footer. */
+/* Privacy and Sources: the fine print, under a hairline across the footer. */
 .footer-fine {
   margin: 1.75rem 0 0;
   padding-top: 0.9rem;
   border-top: 1px solid rgba(var(--charcoal-rgb), var(--rule));
   font-size: var(--step--1);
   text-align: center;
+}
+
+/* Privacy · Sources */
+.footer-fine-sep {
+  margin: 0 0.55rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 /* ---------- Home: the quotes clock ---------- */
@@ -4960,22 +4966,44 @@ mark {
   color: var(--stamp);
 }
 
-/* ---------- Privacy (/privacy) ----------
+/* ---------- Privacy (/privacy) and Sources (/sources) ----------
    Plain reading: short sections, each a heading and a few lines. */
-.privacy {
+.privacy,
+.sources {
   max-width: 62ch;
 }
 
-.privacy .subhead {
+.privacy .subhead,
+.sources .subhead {
   margin-top: 2rem;
 }
 
-.privacy ul {
+.privacy ul,
+.sources ul {
   padding-left: 1.2rem;
 }
 
-.privacy li + li {
+.privacy li + li,
+.sources li + li {
   margin-top: 0.45rem;
+}
+
+/* Sources: the paintings, one small heading per collection. */
+.sources-group {
+  margin-top: 1.2rem;
+}
+
+.sources-group h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sources-terms {
+  font-weight: 400;
+  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 .privacy-updated {

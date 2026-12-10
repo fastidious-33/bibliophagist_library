@@ -106,7 +106,9 @@ export default function BorrowPage() {
                 <strong>
                   <Link href="/signin">Sign in</Link>
                 </strong>{' '}
-                with the email you joined with. Your account shows where things stand.
+                with the email you joined with. Your account shows where things stand. Lost access
+                to that email? Message me; once I&rsquo;ve checked it&rsquo;s you, I&rsquo;ll move your
+                account to your new email. Nothing is lost.
               </p>
             </li>
             <li className="join-step">

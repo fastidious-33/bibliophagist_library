@@ -5,7 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import ClothPlate from '@/components/ClothPlate';
 import { InviteText } from '@/components/JoinOrInvite';
-import { signupsOpen } from '@/lib/settings';
+import { signupsStatus, type SignupsStatus } from '@/lib/settings';
 import Painting from '@/components/Painting';
 import SignOutButton from '@/components/SignOutButton';
 import {
@@ -31,6 +31,7 @@ import { getAllBooks } from '@/lib/search/sanity';
 import { joinFormUrl } from '@/lib/site';
 import { MAX_WAITLISTS, type WaitlistPlace } from '@/lib/waitlist';
 import AccountTabs from './AccountTabs';
+import EmailLinkTab from './EmailLinkTab';
 import AskMoreTime from './AskMoreTime';
 import CancelRequest from './CancelRequest';
 import CopyText from './CopyText';
@@ -98,7 +99,8 @@ export default async function AccountPage({
     return (
       <section className="section section--flush account-page">
         <div className="account">
-          <NotJoined email={login.email} open={await signupsOpen()} />
+          <EmailLinkTab />
+          <NotJoined email={login.email} status={await signupsStatus()} />
         </div>
       </section>
     );
@@ -171,6 +173,7 @@ export default async function AccountPage({
   return (
     <section className="section section--flush account-page">
       <AccountCard>
+        <EmailLinkTab />
         <HeaderCard member={member} isLibrarian={isLibrarian} />
         <WhatsNext member={member} records={records} />
         {tab ? (
@@ -220,10 +223,10 @@ function BookName({ id, title, catalog }: { id: string; title: string; catalog: 
 /**
  * Signed in, but not a member. While sign-ups are open (the desk's switch),
  * the Join form, with their email filled in; while they're closed, how to
- * ask for an invite.
+ * ask for an invite; once the day is full, to try again tomorrow.
  */
-function NotJoined({ email, open }: { email: string; open: boolean }) {
-  const joinUrl = open ? joinFormUrl(email) : '';
+function NotJoined({ email, status }: { email: string; status: SignupsStatus }) {
+  const joinUrl = status === 'open' ? joinFormUrl(email) : '';
   return (
     <div className="account-card stamp-card">
       <span className="stamp-label">Signed in as {email}</span>
@@ -234,7 +237,7 @@ function NotJoined({ email, open }: { email: string; open: boolean }) {
       </p>
       {!joinUrl && (
         <p className="member-copy">
-          <InviteText />
+          <InviteText full={status === 'full'} />
         </p>
       )}
       <div className="account-card-foot">
