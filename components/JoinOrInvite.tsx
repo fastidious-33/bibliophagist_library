@@ -45,7 +45,8 @@ export default function JoinOrInvite({
 let pending: Promise<boolean> | null = null;
 
 function askSignupsOpen(): Promise<boolean> {
-  pending ??= fetch('/api/signups', { cache: 'no-store' })
+  // The browser's default cache mode, so Vercel's CDN copy (a minute) can answer.
+  pending ??= fetch('/api/signups')
     .then((response) => (response.ok ? response.json() : { open: false }))
     .then((body: { open?: unknown }) => body.open === true)
     .catch(() => false);

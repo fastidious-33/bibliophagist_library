@@ -107,7 +107,8 @@ function toEditable(row: Row): EditablePlace {
     lastChecked: s(row.last_checked),
     recentlyChecked: isRecentlyChecked(s(row.last_checked), todayInIndia()),
     updatedAt: s(row.updated_at),
-    updatedBy: s(row.updated_by),
+    // Not updated_by: this goes to keepers' browsers, and it's someone's
+    // email. Who changed what stays in the map log at the desk.
   };
 }
 

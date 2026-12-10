@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import DeskForm from '@/app/desk/DeskForm';
 import { deletePlaceAction } from '@/app/map/edit-actions';
 import PlaceEditor from '@/components/PlaceEditor';
@@ -27,6 +27,13 @@ export default function MapEditRow({
   canDelete: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  // Closed from inside the editor: the editor (and its Close button) goes,
+  // so put the keyboard back on this row's Edit instead of the page top.
+  const closeEditor = () => {
+    setEditing(false);
+    editButton.current?.focus();
+  };
   const kind = PLACE_KINDS.find((k) => k.value === place.kind)?.label ?? place.kind;
   const where = place.online ? 'Online' : [place.area, regionName ?? `${place.region} (gone)`].filter(Boolean).join(', ');
 
@@ -45,10 +52,12 @@ export default function MapEditRow({
         {place.recentlyChecked && <span className="map-edit-checked">Checked recently</span>}
         <span className="map-edit-actions">
           <button
+            ref={editButton}
             type="button"
             className="text-button"
             onClick={() => setEditing((e) => !e)}
             aria-expanded={editing}
+            aria-label={`${editing ? 'Close' : 'Edit'} ${place.name}`}
           >
             {editing ? 'Close' : 'Edit'}
           </button>
@@ -57,6 +66,7 @@ export default function MapEditRow({
               action={deletePlaceAction}
               submit="Delete"
               busy="Deleting…"
+              submitLabel={`Delete ${place.name}`}
               variant="text"
               className="map-edit-delete"
               confirm={`Delete “${place.name}” from the map? You can undo it from the map log.`}
@@ -68,7 +78,7 @@ export default function MapEditRow({
         </span>
       </div>
       {editing && (
-        <PlaceEditor place={place} regions={regions} canCurate={canCurate} onCancel={() => setEditing(false)} />
+        <PlaceEditor place={place} regions={regions} canCurate={canCurate} onCancel={closeEditor} />
       )}
     </li>
   );

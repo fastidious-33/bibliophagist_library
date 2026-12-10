@@ -191,9 +191,16 @@ function iso(value: unknown): string {
  * Everything waiting, after the same upkeep as the desk always ran (pauses
  * brought up to date, declined people past their 30 days deleted). The
  * reads are one read-only transaction: one round trip.
+ *
+ * `dailyUpkeepDone`: the caller has just run syncPauses and purgeDeclined
+ * itself (the morning run does, in takeReminders), so they're skipped here.
  */
-export async function getInbox(): Promise<InboxItem[]> {
-  await Promise.all([syncPauses(), purgeDeclined(), syncLibrarianRecords(librarianEmails()), syncKeepers()]);
+export async function getInbox({ dailyUpkeepDone = false } = {}): Promise<InboxItem[]> {
+  await Promise.all([
+    ...(dailyUpkeepDone ? [] : [syncPauses(), purgeDeclined()]),
+    syncLibrarianRecords(librarianEmails()),
+    syncKeepers(),
+  ]);
   const sql = db();
   const [signUps, approved, requests, setAsides, overdue, changes, asks, waiting] = await sql.transaction(
     [

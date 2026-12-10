@@ -204,32 +204,72 @@ export async function bookHolds(bookIds: string[]): Promise<Map<string, BookHold
   return holds;
 }
 
+/** A loan that's out: its stored dates, and the same as India dates (YYYY-MM-DD). */
+interface LoanDates {
+  lent_at: string;
+  due_at: string;
+  lent_on: string;
+  due_on: string;
+}
+
+async function loanDates(loanId: string): Promise<LoanDates | undefined> {
+  const rows = await db()`
+    select lent_at, due_at,
+           (lent_at at time zone 'Asia/Kolkata')::date::text as lent_on,
+           (due_at at time zone 'Asia/Kolkata')::date::text as due_on
+    from loans where id = ${loanId} and returned_at is null`;
+  return rows[0] as LoanDates | undefined;
+}
+
 /**
- * A new due date. `too_long` if it's more than MAX_LOAN_MONTHS after the
- * lend date and the librarian didn't allow it; `gone` if the loan isn't out.
+ * What extending answers: `extended` with the borrower (for the email);
+ * `too_long` if it's more than MAX_LOAN_MONTHS after the lend date and the
+ * librarian didn't allow it; `gone` if the loan isn't out; `changed` if it
+ * was returned or its due date moved after the checks (another tab, or a
+ * "more time" ask approved meanwhile), so nothing was saved.
+ */
+// One member per outcome, so each `if (result === …) return` narrows it.
+export type ExtendResult =
+  | { result: 'extended'; contact: LoanContact }
+  | { result: 'too_long' }
+  | { result: 'not_later' }
+  | { result: 'gone' }
+  | { result: 'changed' };
+
+/**
+ * A new due date. The checks use one read of the loan; the save, the
+ * pause sync and the borrower's details for the email are one more trip,
+ * and the save only goes through if the due date is still the one checked.
  */
 export async function extendLoan(
   loanId: string,
   dueOn: string,
   allowLonger: boolean,
-): Promise<'extended' | 'too_long' | 'not_later' | 'gone'> {
-  const sql = db();
-  const rows = await sql`
-    select (lent_at at time zone 'Asia/Kolkata')::date::text as lent_on,
-           (due_at at time zone 'Asia/Kolkata')::date::text as due_on
-    from loans where id = ${loanId} and returned_at is null`;
-  const loan = rows[0] as { lent_on: string; due_on: string } | undefined;
-  if (!loan) return 'gone';
-  if (dueOn <= loan.due_on) return 'not_later';
-  if (!allowLonger && dueOn > addMonths(loan.lent_on, MAX_LOAN_MONTHS)) return 'too_long';
+  known?: LoanDates,
+): Promise<ExtendResult> {
+  const loan = known ?? (await loanDates(loanId));
+  if (!loan) return { result: 'gone' };
+  if (dueOn <= loan.due_on) return { result: 'not_later' };
+  if (!allowLonger && dueOn > addMonths(loan.lent_on, MAX_LOAN_MONTHS)) return { result: 'too_long' };
 
-  await sql`
-    update loans
-    set due_at = ((${dueOn}::date + time '23:59:59') at time zone 'Asia/Kolkata'),
-        extended_count = extended_count + 1
-    where id = ${loanId} and returned_at is null`;
-  await syncPauses();
-  return 'extended';
+  const sql = db();
+  const [updated] = await sql.transaction([
+    sql`
+      with l as (
+        update loans
+        set due_at = ((${dueOn}::date + time '23:59:59') at time zone 'Asia/Kolkata'),
+            extended_count = extended_count + 1
+        where id = ${loanId} and returned_at is null
+          and (due_at at time zone 'Asia/Kolkata')::date = ${loan.due_on}::date
+        returning member_id, member_name, book_id, book_title, due_at
+      )
+      select l.member_id, coalesce(m.name, l.member_name, 'Someone') as name, m.email, m.status,
+             l.book_id, l.book_title, l.due_at
+      from l left join members m on m.id = l.member_id`,
+    ...pauseStatements(sql),
+  ]);
+  const contact = (updated as LoanContact[])[0];
+  return contact ? { result: 'extended', contact } : { result: 'changed' };
 }
 
 /**
@@ -288,13 +328,11 @@ export async function extendLoanBy(
   loanId: string,
   preset: ExtendPreset,
   allowLonger: boolean,
-): Promise<'extended' | 'too_long' | 'not_later' | 'gone'> {
-  const rows = await db()`
-    select lent_at, due_at from loans where id = ${loanId} and returned_at is null`;
-  const loan = rows[0] as { lent_at: string; due_at: string } | undefined;
-  if (!loan) return 'gone';
+): Promise<ExtendResult> {
+  const loan = await loanDates(loanId);
+  if (!loan) return { result: 'gone' };
   const choice = extendChoices(loan).find((c) => c.preset === preset)!;
-  return extendLoan(loanId, choice.dueOn, allowLonger);
+  return extendLoan(loanId, choice.dueOn, allowLonger, loan);
 }
 
 /** A loan with its borrower, for an email about it. */
@@ -318,28 +356,44 @@ export async function loanContact(loanId: string): Promise<LoanContact | null> {
   return (rows[0] as LoanContact | undefined) ?? null;
 }
 
-/** Mark a loan returned: the courier address goes (§10), and a paused member may be active again. */
-export async function returnLoan(loanId: string): Promise<void> {
-  const sql = db();
-  await sql.transaction([
-    sql`
-      update requests set courier_address = null
-      where id = (select request_id from loans where id = ${loanId})`,
-    sql`
-      update loans set returned_at = now(), courier_address = null
-      where id = ${loanId} and returned_at is null`,
-  ]);
-  await syncPauses();
+/** A returned loan's borrower (status as it was before), and whether returning it ended their pause. */
+export interface ReturnedLoan extends LoanContact {
+  activeAgain: boolean;
 }
 
 /**
- * Paused while a book is overdue, active again once nothing is (§4): never
- * set by hand. Runs whenever the desk loads or a loan changes; A4's daily
- * run will call it too.
+ * Mark a loan returned: the courier address goes (§10), and a paused
+ * member may be active again. One trip, with the borrower's details for
+ * the email. Null if it was already returned (nothing changes, no email).
  */
-export async function syncPauses(): Promise<void> {
+export async function returnLoan(loanId: string): Promise<ReturnedLoan | null> {
   const sql = db();
-  await sql.transaction([
+  const results = await sql.transaction([
+    sql`
+      update requests set courier_address = null
+      where id = (select request_id from loans where id = ${loanId})`,
+    // members.status here is from before the pause sync below runs.
+    sql`
+      with l as (
+        update loans set returned_at = now(), courier_address = null
+        where id = ${loanId} and returned_at is null
+        returning member_id, member_name, book_id, book_title, due_at
+      )
+      select l.member_id, coalesce(m.name, l.member_name, 'Someone') as name, m.email, m.status,
+             l.book_id, l.book_title, l.due_at
+      from l left join members m on m.id = l.member_id`,
+    ...pauseStatements(sql),
+    sql`select status from members where id = (select member_id from loans where id = ${loanId})`,
+  ]);
+  const loan = (results[1] as LoanContact[])[0];
+  if (!loan) return null;
+  const after = (results[results.length - 1] as { status: MemberStatus }[])[0]?.status;
+  return { ...loan, activeAgain: loan.status === 'paused' && after === 'active' };
+}
+
+/** syncPauses' two statements, to run inside another transaction. */
+function pauseStatements(sql: ReturnType<typeof db>) {
+  return [
     sql`
       update members m set status = 'paused'
       where m.status = 'active'
@@ -350,7 +404,17 @@ export async function syncPauses(): Promise<void> {
       where m.status = 'paused'
         and not exists (select 1 from loans l
                         where l.member_id = m.id and l.returned_at is null and l.due_at < now())`,
-  ]);
+  ];
+}
+
+/**
+ * Paused while a book is overdue, active again once nothing is (§4): never
+ * set by hand. Runs whenever the desk loads or a loan changes; A4's daily
+ * run will call it too.
+ */
+export async function syncPauses(): Promise<void> {
+  const sql = db();
+  await sql.transaction(pauseStatements(sql));
 }
 
 // ---------- The Out now / Overdue queues ----------

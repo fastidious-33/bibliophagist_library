@@ -17,6 +17,7 @@ import {
 } from '@/lib/desk-loans';
 import { getOpenRequest } from '@/lib/desk-requests';
 import { STATUS_COPY } from '@/lib/members';
+import { isUuid } from '@/lib/validate';
 import { lend } from '../actions';
 import DeskForm from '../DeskForm';
 import { day } from '../inbox/format';
@@ -51,7 +52,7 @@ export default async function LendPage({
   const params = await searchParams;
   const query = first(params.q).slice(0, 100);
   const requestParam = first(params.request);
-  const request = /^[0-9a-f-]{36}$/i.test(requestParam) ? await getOpenRequest(requestParam) : null;
+  const request = isUuid(requestParam) ? await getOpenRequest(requestParam) : null;
   const memberId = request?.member_id ?? first(params.member);
   const bookIds = [
     ...new Set(

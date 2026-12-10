@@ -13,7 +13,9 @@ import { PickRibbon } from '@/components/BookCard';
 import { LIBRARIANS_PICK_TAG, WING_LABEL, bookStamps, genreSlug, isGenreTag } from '@/lib/genres/shared';
 import { cleanSeries } from '@/lib/search/catalog-facets';
 
-export const revalidate = 60;
+// Publishing refreshes this page at once (the `books` tag); the day is only
+// a backstop. A Sanity error throws, so a failed rebuild keeps the last good page.
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
   const books = await getBooks();

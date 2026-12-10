@@ -30,6 +30,7 @@ import { isSanityConfigured } from '@/lib/sanity/client';
 import { getAllBooks } from '@/lib/search/sanity';
 import { joinFormUrl } from '@/lib/site';
 import { MAX_WAITLISTS, type WaitlistPlace } from '@/lib/waitlist';
+import AccountTabs from './AccountTabs';
 import AskMoreTime from './AskMoreTime';
 import CancelRequest from './CancelRequest';
 import CopyText from './CopyText';
@@ -52,7 +53,8 @@ export const dynamic = 'force-dynamic';
  * Your account (M3, reworked in PLAN.md "Account and desk rework", B2):
  * the borrower's card (name, stage, card number, Sign out), one "What's
  * next" line, then tabs: Books · Waitlist · Payments · Details. The tab is
- * in the address (?tab=payments) so emails can link to one.
+ * in the address (?tab=payments) so emails can link to one. All tabs but
+ * Map come with the page, so switching between them is instant.
  *
  * Pending, declined and closed accounts get no tabs, just their details.
  * Approved members open on Payments; active and paused ones on Books;
@@ -103,17 +105,22 @@ export default async function AccountPage({
   }
 
   const params = await searchParams;
+  // Members with tabs get the Books tab, which needs covers and book-page
+  // links from the catalog's cached list; read it alongside the records.
+  const hasTabs = tabsFor(member.status, false).length > 0;
   // The librarian's own record (Map keepers K2): a link to the desk, and
   // no "Delete my account" (it's protected).
-  const [records, isLibrarian] = await Promise.all([getAccountRecords(member.id), librarian().then(Boolean)]);
+  const [records, isLibrarian, catalog] = await Promise.all([
+    getAccountRecords(member.id),
+    librarian().then(Boolean),
+    hasTabs ? catalogLookup() : new Map<string, CatalogEntry>(),
+  ]);
   // Keepers in good standing (approved, active, paused all have tabs) and
   // the librarian get the Map tab; lib/access.ts checks every save anyway.
   const tabs = tabsFor(member.status, member.keeper || isLibrarian);
+  const home: Tab = member.status === 'approved' ? 'payments' : 'books';
   const asked = first(params.tab) as Tab;
-  const tab: Tab | null =
-    tabs.length === 0 ? null : tabs.includes(asked) ? asked : member.status === 'approved' ? 'payments' : 'books';
-  // Covers and book-page links, from the catalog's cached list.
-  const catalog = tab === 'books' || tab === 'waitlist' ? await catalogLookup() : new Map<string, CatalogEntry>();
+  const tab: Tab | null = tabs.length === 0 ? null : tabs.includes(asked) ? asked : home;
 
   const details = (
     <DetailsTab
@@ -124,61 +131,50 @@ export default async function AccountPage({
     />
   );
 
+  // Every tab's content, from the records already loaded, so switching tabs
+  // happens in the browser (AccountTabs). The Map tab loads its own data,
+  // so it's made only when it's the one asked for.
+  const panels: Partial<Record<Tab, ReactNode>> = {};
+  for (const t of tabs) {
+    if (t === 'books') {
+      panels.books = (
+        <BooksTab member={member} records={records} catalog={catalog} allHistory={first(params.history) === 'all'} />
+      );
+    } else if (t === 'waitlist') {
+      panels.waitlist = <WaitlistTab places={records.waitlist} limit={member.borrow_limit} catalog={catalog} />;
+    } else if (t === 'payments') {
+      panels.payments = <Payments payments={records.payments} awaitingPayment={member.status === 'approved'} />;
+    } else if (t === 'details') {
+      panels.details = details;
+    } else if (tab === 'map') {
+      panels.map = (
+        <MapTab
+          email={login.email}
+          isLibrarian={isLibrarian}
+          q={first(params.q).slice(0, 80)}
+          region={first(params.region).slice(0, 40)}
+        />
+      );
+    }
+  }
+  const tabRows = tabs.map((t) => ({
+    key: t,
+    label: TAB_LABEL[t],
+    count:
+      t === 'books'
+        ? records.loansOut.length + records.requests.length
+        : t === 'waitlist'
+          ? records.waitlist.length
+          : 0,
+  }));
+
   return (
     <section className="section section--flush account-page">
       <AccountCard>
         <HeaderCard member={member} isLibrarian={isLibrarian} />
         <WhatsNext member={member} records={records} />
         {tab ? (
-          <div className="account-drawer">
-            <nav className="account-tabs" aria-label="Your account">
-              {tabs.map((t) => {
-                const count =
-                  t === 'books'
-                    ? records.loansOut.length + records.requests.length
-                    : t === 'waitlist'
-                      ? records.waitlist.length
-                      : 0;
-                return (
-                  <Link
-                    key={t}
-                    href={`/account?tab=${t}`}
-                    className="account-tab"
-                    aria-current={t === tab ? 'page' : undefined}
-                    scroll={false}
-                  >
-                    {TAB_LABEL[t]}
-                    {count > 0 && <span className="account-tab-count">{count}</span>}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="account-panel">
-              {tab === 'books' && (
-                <BooksTab
-                  member={member}
-                  records={records}
-                  catalog={catalog}
-                  allHistory={first(params.history) === 'all'}
-                />
-              )}
-              {tab === 'waitlist' && (
-                <WaitlistTab places={records.waitlist} limit={member.borrow_limit} catalog={catalog} />
-              )}
-              {tab === 'payments' && (
-                <Payments payments={records.payments} awaitingPayment={member.status === 'approved'} />
-              )}
-              {tab === 'details' && details}
-              {tab === 'map' && (
-                <MapTab
-                  email={login.email}
-                  isLibrarian={isLibrarian}
-                  q={first(params.q).slice(0, 80)}
-                  region={first(params.region).slice(0, 40)}
-                />
-              )}
-            </div>
-          </div>
+          <AccountTabs tabs={tabRows} fallback={home} panels={panels} />
         ) : (
           <div className="account-panel">{details}</div>
         )}

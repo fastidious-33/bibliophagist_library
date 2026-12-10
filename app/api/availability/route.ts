@@ -57,9 +57,13 @@ export async function GET(request: Request) {
   ].slice(0, MAX_IDS);
   if (ids.length === 0) return Response.json({ books: {} }, { headers: NO_STORE });
 
-  const [isLibrarian, member, availability] = await Promise.all([
+  // A member's books are looked up as soon as their record is found, not
+  // after the other two (unused for the librarian; small).
+  const memberLookup = findMemberForLogin(login);
+  const [isLibrarian, member, holdingsOrNull, availability] = await Promise.all([
     librarian().then(Boolean),
-    findMemberForLogin(login),
+    memberLookup,
+    memberLookup.then((found) => (found ? getHoldings(found.id) : null)),
     getAvailability(ids),
   ]);
   const seesDates = isLibrarian || member?.status === 'active' || member?.status === 'paused';
@@ -67,10 +71,10 @@ export async function GET(request: Request) {
   let viewer: Viewer;
   if (isLibrarian) {
     viewer = { kind: 'librarian' };
-  } else if (!member) {
+  } else if (!member || !holdingsOrNull) {
     viewer = { kind: 'not_joined' };
   } else {
-    const holdings = await getHoldings(member.id);
+    const holdings = holdingsOrNull;
     viewer = {
       kind: 'member',
       status: member.status,

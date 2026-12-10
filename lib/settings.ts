@@ -1,5 +1,6 @@
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { db, isDatabaseConfigured } from '@/lib/db';
+import { SIGNUP_DAILY_LIMIT, signupsToday } from '@/lib/members';
 
 /**
  * Settings the librarian changes at the desk (table `settings`,
@@ -30,6 +31,24 @@ export async function signupsOpen(): Promise<boolean> {
   } catch (error) {
     console.error('Settings: could not read signups_open', error);
     return false;
+  }
+}
+
+/**
+ * Sign-ups as visitors meet them: open; closed (by invite); or open but
+ * full for today (lib/members.ts SIGNUP_DAILY_LIMIT), when the Join links
+ * say to try again tomorrow. Not cached: the count changes all day.
+ */
+export type SignupsStatus = 'open' | 'closed' | 'full';
+
+export async function signupsStatus(): Promise<SignupsStatus> {
+  if (!(await signupsOpen())) return 'closed';
+  try {
+    return (await signupsToday()) >= SIGNUP_DAILY_LIMIT ? 'full' : 'open';
+  } catch (error) {
+    // Can't count: say open; the join route still refuses past the limit.
+    console.error('Settings: could not count today’s sign-ups', error);
+    return 'open';
   }
 }
 

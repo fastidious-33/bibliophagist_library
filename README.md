@@ -116,13 +116,29 @@ librarian's digest. `/api/health` reports it too.
 
 - `/catalog` is **dynamic** — it reads `searchParams`, so it renders on every
   request. Its first paint is server-rendered from the search, then
-  `CatalogBrowser` takes over client-side.
-- Most other pages use ISR with `export const revalidate = 60`. Content edits
-  appear within a minute or so without a redeploy. Note this is a floor, not a
-  ceiling: the refresh happens on the *next* visit after 60s, so on a quiet day
-  your own edits may take longer than a minute to show up.
+  `CatalogBrowser` takes over client-side. Plain views (no typed text) keep
+  their first search for 12 hours under the `books` tag, and the search API
+  lets Vercel's cache reuse plain-view answers for 10 minutes (a publish
+  can't clear that one; it just expires).
+- Pages that read books are tagged `books` (check `x-next-cache-tags` in a
+  built page's `.meta` file), so the publish webhook refreshes them at once.
+  Book pages, genre pages and the genre list use `revalidate = 86400` only as
+  a backstop; their data throws on a Sanity error, so a failed rebuild keeps
+  the last good page (and a build fails rather than publish a wrong one). Other pages use ISR with `export const revalidate = 60`: the
+  refresh happens on the *next* visit after 60s, so on a quiet day an edit
+  that no tag covers may take longer than a minute to show up.
 - Book detail pages are prerendered at build time via
   `generateStaticParams`, and new ones render on demand.
+- Who's signed in is worked out in the browser, so every public page stays
+  cached for everyone. The login cookie can't be read by pages, so a second
+  cookie, `library-signed-in` (a random value, `lib/auth/hint.ts`), says
+  "signed in on this browser". Without it, the header and book pages show
+  "Sign in" at once and load no sign-in code; with it, the header asks
+  `/api/me` (name, librarian or not) and book pages ask `/api/availability`.
+  It's never trusted: every page and action checks the real login. `proxy.ts`
+  sets it on `/account` and `/desk`, `/api/me` renews or clears it, and
+  signing out clears it. The sign-in code itself loads only on `/signin`,
+  `/account` and `/desk`.
 - The Librarian rooms (Writings, Featured, Saved, Music) cache their Sanity
   content under the `content` tag for an hour. Publishing a heading,
   subheading or entry refreshes them through the webhook. If Sanity can't be
@@ -410,13 +426,20 @@ Things that look wrong but are deliberate:
 
 Honest list, so future-you doesn't rediscover these from scratch.
 
-- **Pages can lag a minute after a publish.** The webhook refreshes the
-  cached book list (and each book's details) at once, but pages are ISR
-  (`revalidate = 60`), so a page shows the change on its next regeneration.
+- **Catalog filter clicks can lag 10 minutes after a publish.** The webhook
+  refreshes the book list, book and genre pages and the catalog's first
+  search at once, but plain-view answers from `/api/books/search` sit in
+  Vercel's cache for up to 10 minutes.
+- **The home page falls back to placeholder books on a Sanity error.** The
+  shared list (`sharedList` in `lib/sanity/queries.ts`) still falls back
+  instead of throwing, for the home shelves, the count, the sitemap and the
+  random book. The home page refreshes every minute, so it heals quickly.
 - **Family edits need a full resync for Typesense.** Editing
   `lib/genres/families.ts` changes the Sanity search at once, but the
   Typesense index only picks it up on the next restart or
-  `npm run sync:typesense`.
+  `npm run sync:typesense`. A resync doesn't clear the catalog's saved
+  plain-view searches either: they update on the next publish or within
+  12 hours.
 - **Substring search in the fallback.** The Sanity search matches substrings,
   so there "fiction" also finds books tagged "Non-Fiction". Typesense matches
   genres as whole words; the fallback only answers when Typesense can't.

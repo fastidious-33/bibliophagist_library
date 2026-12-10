@@ -88,7 +88,9 @@ export async function getBooks(): Promise<Book[]> {
 
 const loadBookBySlug = unstable_cache(
   async (slug: string): Promise<Book | null> => {
-    const book = await sanityClient!.fetch<Book | null>(BOOK_BY_SLUG_QUERY, { slug });
+    // Main store, not the CDN copy: a book page rebuilt right after a
+    // publish could otherwise get the old version.
+    const book = await sanityClient!.withConfig({ useCdn: false }).fetch<Book | null>(BOOK_BY_SLUG_QUERY, { slug });
     return book ? normalizeBook(book) : null;
   },
   ['book-by-slug'],
@@ -105,12 +107,10 @@ export const getBookBySlug = cache(async (slug: string): Promise<Book | undefine
   if (!isSanityConfigured || !sanityClient) {
     return PLACEHOLDER_BOOKS.find((book) => book.slug === slug);
   }
-  try {
-    return (await loadBookBySlug(slug)) ?? undefined;
-  } catch (err) {
-    console.error('Sanity fetch failed for getBookBySlug, falling back to placeholder data:', err);
-    return PLACEHOLDER_BOOKS.find((book) => book.slug === slug);
-  }
+  // A Sanity failure throws (no placeholder fallback): a failed rebuild then
+  // keeps the last good page and tries again, instead of saving a "Not
+  // found" page for a book that exists. undefined means it really isn't there.
+  return (await loadBookBySlug(slug)) ?? undefined;
 });
 
 /** The home page's newest additions: the latest `count` books added. */

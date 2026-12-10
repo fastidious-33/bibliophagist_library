@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useLater } from '@/hooks/useLater';
 
 /**
  * A button that copies some text (the UPI ID) and says so. The text itself
@@ -8,13 +9,14 @@ import { useState } from 'react';
  */
 export default function CopyText({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
+  const later = useLater();
 
   function copy() {
     navigator.clipboard
       ?.writeText(text)
       .then(() => {
         setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        later(() => setCopied(false), 2000);
       })
       .catch(() => undefined);
   }

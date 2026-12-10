@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { hasMemberRecord } from '@/lib/desk-members';
+import { SIGNUP_DAILY_LIMIT, signupsToday } from '@/lib/members';
 import SignOutButton from '@/components/SignOutButton';
 import { librarian } from '@/lib/desk';
 import { signupsOpen } from '@/lib/settings';
@@ -22,7 +23,12 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
   const me = await librarian();
   if (!me) notFound();
   // "My account" shows once the librarian has a member record (Map keepers K2).
-  const [open, hasAccount] = await Promise.all([signupsOpen(), hasMemberRecord(me.email)]);
+  // Today's new sign-ups, against the daily limit (shown under the switch).
+  const [open, hasAccount, today] = await Promise.all([
+    signupsOpen(),
+    hasMemberRecord(me.email),
+    signupsToday().catch(() => null),
+  ]);
 
   return (
     <div className="desk-frame">
@@ -36,7 +42,7 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
         </form>
         <DeskNav />
         <div className="desk-side-foot">
-          <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} />
+          <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} today={today} limit={SIGNUP_DAILY_LIMIT} />
           <DeskAccount email={me.email} hasAccount={hasAccount} className="desk-side-account" />
         </div>
       </aside>

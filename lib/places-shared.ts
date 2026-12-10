@@ -103,7 +103,7 @@ export interface EditablePlace {
   recentlyChecked: boolean;
   /** Postgres's own text for updated_at: compared exactly on save. */
   updatedAt: string;
-  updatedBy: string;
+  // No updated_by (an editor's email): this goes to keepers' browsers.
 }
 
 /** Club styles, in the editor's order (the map shows these; "other" shows nothing). */

@@ -53,6 +53,7 @@ import { getHoldings } from '@/lib/requests';
 import { setSignupsOpen } from '@/lib/settings';
 import { requireAccess } from '@/lib/access';
 import { declineKeeperOffer, makeKeeper, removeKeeper } from '@/lib/keepers';
+import { isIsoDate, isUuid } from '@/lib/validate';
 import { lineBookOf, moveInLine, removeFromLine, setAsideFromLine } from '@/lib/waitlist';
 import { deleteMember, formatCardNo, type LifeStage, type MemberStatus } from '@/lib/members';
 import type { DeskResult } from './DeskForm';
@@ -70,7 +71,7 @@ async function requireLibrarian(): Promise<void> {
 /** A uuid from a hidden field, so nothing else ever reaches a query. */
 function idField(form: FormData, name: string): string {
   const id = String(form.get(name) ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error(`Missing ${name}.`);
+  if (!isUuid(id)) throw new Error(`Missing ${name}.`);
   return id;
 }
 
@@ -79,7 +80,7 @@ function idsField(form: FormData, name: string): string[] {
   const ids = form
     .getAll(name)
     .map(String)
-    .filter((id) => /^[0-9a-f-]{36}$/i.test(id))
+    .filter(isUuid)
     .slice(0, 50);
   if (ids.length === 0) throw new Error(`Missing ${name}.`);
   return ids;
@@ -93,7 +94,7 @@ function text(form: FormData, name: string, max = 200): string | null {
 
 function dateField(form: FormData, name: string): string | null {
   const value = String(form.get(name) ?? '');
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  return isIsoDate(value) ? value : null;
 }
 
 function amountField(form: FormData, name: string): number | null {
@@ -371,7 +372,7 @@ function refreshLoans(): void {
 export async function lend(_previous: DeskResult, form: FormData): Promise<DeskResult> {
   await requireLibrarian();
   const memberId = String(form.get('memberId') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(memberId)) return { error: 'Choose who’s borrowing.' };
+  if (!isUuid(memberId)) return { error: 'Choose who’s borrowing.' };
 
   // Books are looked up again rather than trusting the form's titles.
   const bookIds = [...new Set(form.getAll('bookId').map((id) => String(id).slice(0, 100)))].slice(0, MAX_LEND_BOOKS);
@@ -443,32 +444,35 @@ export async function lend(_previous: DeskResult, form: FormData): Promise<DeskR
   redirect('/desk/out');
 }
 
+/** Returned or re-dated after the page loaded (another tab, or a "more time" ask approved). */
+const LOAN_CHANGED = 'That loan just changed. Reload the desk.';
+
 export async function extend(_previous: DeskResult, form: FormData): Promise<DeskResult> {
   await requireLibrarian();
   const loanId = idField(form, 'loanId');
   const dueOn = dateField(form, 'dueOn');
   if (!dueOn) return { error: 'Choose the new due date.' };
-  const result = await extendLoan(loanId, dueOn, form.get('allowLonger') === 'on');
-  if (result === 'gone') return { error: 'That loan isn’t out any more.' };
-  if (result === 'not_later') return { error: 'Choose a date after the current due date.' };
-  if (result === 'too_long') {
+  const extended = await extendLoan(loanId, dueOn, form.get('allowLonger') === 'on');
+  if (extended.result === 'gone') return { error: 'That loan isn’t out any more.' };
+  if (extended.result === 'changed') return { error: LOAN_CHANGED };
+  if (extended.result === 'not_later') return { error: 'Choose a date after the current due date.' };
+  if (extended.result === 'too_long') {
     return { error: `That’s more than ${MAX_LOAN_MONTHS} months after it was lent. Tick “Allow longer” to go ahead.` };
   }
-  await tellLoan('loan.extended', await loanContact(loanId));
+  await tellLoan('loan.extended', extended.contact);
   refreshLoans();
   return { message: 'Extended.' };
 }
 
-/** Mark a loan returned; the email says "you can borrow again" if that ended a pause. */
+/**
+ * Mark a loan returned; the email says "you can borrow again" if that ended
+ * a pause. Already returned (another tab, the other page): no email.
+ */
 export async function markReturned(_previous: DeskResult, form: FormData): Promise<DeskResult> {
   await requireLibrarian();
-  const loanId = idField(form, 'loanId');
-  const before = await loanContact(loanId);
-  await returnLoan(loanId);
-  const now = before?.member_id ? await memberContact(before.member_id) : null;
-  await tellLoan('loan.returned', before, {
-    active_again: before?.status === 'paused' && now?.status === 'active',
-  });
+  const returned = await returnLoan(idField(form, 'loanId'));
+  if (!returned) return { error: 'Already marked returned. Reload the desk.' };
+  await tellLoan('loan.returned', returned, { active_again: returned.activeAgain });
   refreshLoans();
   return {};
 }
@@ -588,13 +592,14 @@ export async function extendByAction(_previous: DeskResult, form: FormData): Pro
   const loanId = idField(form, 'loanId');
   const preset = String(form.get('preset') ?? '') as ExtendPreset;
   if (!EXTEND_PRESETS.includes(preset)) return { error: 'Choose how long to extend it.' };
-  const result = await extendLoanBy(loanId, preset, form.get('allowLonger') === 'on');
-  if (result === 'gone') return { error: 'That loan isn’t out any more.' };
-  if (result === 'too_long') {
+  const extended = await extendLoanBy(loanId, preset, form.get('allowLonger') === 'on');
+  if (extended.result === 'gone') return { error: 'That loan isn’t out any more.' };
+  if (extended.result === 'changed') return { error: LOAN_CHANGED };
+  if (extended.result === 'too_long') {
     return { error: `That’s more than ${MAX_LOAN_MONTHS} months after it was lent. Reload the desk and try again.` };
   }
-  if (result === 'not_later') return { error: 'That wouldn’t move the due date. Reload the desk.' };
-  await tellLoan('loan.extended', await loanContact(loanId));
+  if (extended.result === 'not_later') return { error: 'That wouldn’t move the due date. Reload the desk.' };
+  await tellLoan('loan.extended', extended.contact);
   refreshLoans();
   return { message: 'Extended' };
 }

@@ -87,13 +87,19 @@ export async function POST(request: NextRequest) {
     // Always re-fetch fresh from Sanity rather than trusting the webhook
     // payload's own shape — this also doubles as our delete-detection: if
     // the doc is gone, it was deleted (or never existed).
-    const freshBook = await sanityClient.fetch(BOOK_BY_ID_QUERY, { id: _id });
+    // Read from Sanity's main store, not its CDN copy: the webhook can
+    // arrive before the CDN has the just-published version.
+    const freshBook = await sanityClient.withConfig({ useCdn: false }).fetch(BOOK_BY_ID_QUERY, { id: _id });
 
     if (!freshBook) {
       await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
         // Already absent from the index — not an error worth failing over.
         if (err?.httpStatus !== 404) throw err;
       });
+      // Clear again now that Typesense has the change: a catalog search
+      // cached between the first clear and this update would hold the old
+      // results (app/catalog/page.tsx keeps them for 12 hours).
+      revalidateTag(BOOKS_TAG, { expire: 0 });
       return NextResponse.json({ revalidated: true, deleted: true, id: _id });
     }
 
@@ -102,6 +108,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ revalidated: true, skipped: true, reason: 'no slug', id: _id });
     }
     await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(doc);
+    // Same second clear as above, after the upsert.
+    revalidateTag(BOOKS_TAG, { expire: 0 });
     return NextResponse.json({ revalidated: true, upserted: true, id: _id });
   } catch (err) {
     console.error('Sanity webhook -> Typesense sync failed:', err);

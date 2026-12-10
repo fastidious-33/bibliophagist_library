@@ -1,17 +1,24 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import CatalogBrowser from './CatalogBrowser';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
 import RandomBookLink from '@/components/RandomBookLink';
-import { searchBooks, FILTER_KEYS } from '@/lib/search';
+import { searchBooks, BOOKS_TAG, FILTER_KEYS } from '@/lib/search';
 
 export const metadata: Metadata = {
   title: 'Catalog',
 };
 
-export const revalidate = 60;
+// Plain views (no typed search) are kept for 12 hours, keyed by their query
+// string. A publish clears them through the same `books` tag as the list.
+const cachedSearch = unstable_cache(
+  (query: string) => searchBooks(new URLSearchParams(query)),
+  ['catalog-first-search'],
+  { tags: [BOOKS_TAG], revalidate: 43200 },
+);
 
 function toArray(value: string | string[] | undefined): string[] {
   if (Array.isArray(value)) return value;
@@ -45,7 +52,8 @@ export default async function CatalogPage({
 
   // No genre shelf here (removed 2026-11-30): genres are a Tags filter in
   // the search slip, and have their own pages (/catalog/genres).
-  const initialData = await searchBooks(usp);
+  // Typed searches are endless, so they skip the cache.
+  const initialData = q.trim() ? await searchBooks(usp) : await cachedSearch(usp.toString());
 
   return (
     <section className="section section--flush">

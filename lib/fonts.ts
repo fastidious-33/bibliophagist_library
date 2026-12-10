@@ -28,10 +28,14 @@ export const gambetta = localFont({
 });
 
 // Accent — the librarian's marginalia only (the slip's heading and
-// signature on a book page).
+// signature on a book page, and a map pick). Not preloaded: every page
+// would otherwise fetch it (~27 KB); the pages that use it load it when
+// the text appears, so it may show in the fallback for a moment (swap).
+// To undo, delete `preload: false`.
 export const pinyon = Pinyon_Script({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-pinyon',
   display: 'swap',
+  preload: false,
 });

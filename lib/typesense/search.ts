@@ -32,6 +32,14 @@ const PREFIX = 'true,true,true,true,true,true,false';
 // easily exceed 50 years, and truncating would drop sparse older years.
 const MAX_FACET_VALUES = 250;
 
+/**
+ * The fields toSearchBook (below) reads from each hit. Hits return only these,
+ * not the whole document; searching still uses QUERY_BY. If the catalog card
+ * starts showing another field, add it here too.
+ */
+const INCLUDE_FIELDS =
+  'id,title,author,tags,slug,coverUrl,bookId,series,publishingYear,originalYear,year,rating,pages,addedAt';
+
 /** Multi-select filters. Years are filtered through bands instead. */
 const SELECTABLE_FIELDS = ['tags', 'series'] as const;
 type SelectableField = (typeof SELECTABLE_FIELDS)[number];
@@ -160,12 +168,16 @@ export async function searchBooksWithTypesense(searchParams: URLSearchParams): P
   };
 
   const mainFilter = joinExcept(clauses);
+  // A field with its own filter gets its options from its own facet query
+  // below, so the main query skips it (its result would only be replaced).
+  const mainFacets = FACET_FIELDS.filter((field) => !clauses.has(field === 'year' ? 'band' : field));
   const searches: Record<string, unknown>[] = [
     {
       ...base,
-      facet_by: FACET_FIELDS.join(','),
+      ...(mainFacets.length ? { facet_by: mainFacets.join(',') } : {}),
       page,
       per_page: PAGE_SIZE,
+      include_fields: INCLUDE_FIELDS,
       highlight_fields: 'title,author',
       ...(mainFilter ? { filter_by: mainFilter } : {}),
       ...(sortBy ? { sort_by: sortBy } : {}),

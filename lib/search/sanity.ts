@@ -121,7 +121,9 @@ function toSearchBook(raw: RawBook): SearchBook | null {
  */
 const loadIndex = unstable_cache(
   async (): Promise<SearchBook[]> => {
-    const raw = await sanityClient!.fetch<RawBook[]>(INDEX_QUERY);
+    // Main store, not the CDN copy: this rebuild runs right after a publish
+    // clears the tag, and the CDN can still hold the old version then.
+    const raw = await sanityClient!.withConfig({ useCdn: false }).fetch<RawBook[]>(INDEX_QUERY);
     return (raw || []).map(toSearchBook).filter((b): b is SearchBook => b !== null);
   },
   ['books-search-index'],
@@ -168,7 +170,28 @@ interface Scored {
  * tokens, like Typesense's default. Matches at the start of a word score
  * higher than ones inside it, and title beats author beats tags.
  */
-function scoreBook(book: SearchBook, tokens: string[]): Scored | null {
+/** A typed word and its "starts a word" pattern, built once per search, not once per book. */
+interface Token {
+  text: string;
+  wordStart: RegExp;
+  /** Genres only: a hyphen joins words, so "fiction" doesn't start a word
+   *  in "Non-Fiction" (backlog #16), while "non" and "sci-fi" still match. */
+  genreStart: RegExp;
+}
+
+function toTokens(words: string[]): Token[] {
+  return words.map((text) => {
+    const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return {
+      text,
+      wordStart: new RegExp(`(^|[^a-z0-9])${escaped}`),
+      genreStart: new RegExp(`(^|[^a-z0-9-])${escaped}`),
+    };
+  });
+}
+
+function scoreBook(book: SearchBook, words: Token[]): Scored | null {
+  const tokens = words.map((w) => w.text);
   const title = fold(book.title);
   const author = fold([book.author, ...(book.additionalAuthors ?? [])].join(' | '));
   const series = fold(book.series ?? '');
@@ -185,8 +208,7 @@ function scoreBook(book: SearchBook, tokens: string[]): Scored | null {
   const titleHits: string[] = [];
   const authorHits: string[] = [];
 
-  for (const token of tokens) {
-    const wordStart = new RegExp(`(^|[^a-z0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  for (const { text: token, wordStart, genreStart } of words) {
     let hit = false;
     if (title.includes(token)) {
       score += wordStart.test(title) ? 10 : 4;
@@ -202,12 +224,14 @@ function scoreBook(book: SearchBook, tokens: string[]): Scored | null {
       score += wordStart.test(series) ? 5 : 2;
       hit = true;
     }
-    if (tags.includes(token)) {
-      score += wordStart.test(tags) ? 3 : 1;
+    // Genres and families match only at the start of one of their words
+    // (a hyphenated genre is one word), as Typesense does.
+    if (genreStart.test(tags)) {
+      score += 3;
       hit = true;
     }
-    if (families.includes(token)) {
-      score += wordStart.test(families) ? 2 : 1;
+    if (genreStart.test(families)) {
+      score += 2;
       hit = true;
     }
     if (!hit) return null;
@@ -336,7 +360,7 @@ export async function searchBooksInSanity(
   searchParams: URLSearchParams
 ): Promise<BooksSearchResponse> {
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
-  const tokens = tokenize(searchParams.get('q')?.trim() || '');
+  const tokens = toTokens(tokenize(searchParams.get('q')?.trim() || ''));
   const filters = readFilters(searchParams);
 
   const index = await getIndex();

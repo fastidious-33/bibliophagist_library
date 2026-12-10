@@ -17,6 +17,7 @@ import { askMoreTime as storeMoreTimeAsk, isMoreTime, MAX_MORE_TIME_ASKS } from 
 import { cancelOwnRequest, createRequest, getHoldings } from '@/lib/requests';
 import { allowed, currentActor } from '@/lib/access';
 import { offerToKeep } from '@/lib/keepers';
+import { isUuid } from '@/lib/validate';
 import { joinWaitlist as addToWaitlist, leaveWaitlist as removeFromWaitlist, MAX_WAITLISTS } from '@/lib/waitlist';
 
 /**
@@ -43,9 +44,6 @@ function field(form: FormData, name: string, max = 200): string | null {
   const value = String(form.get(name) ?? '').trim().slice(0, max);
   return value || null;
 }
-
-/** A row id from a form or a button (requests, loans). */
-const UUID = /^[0-9a-f-]{36}$/i;
 
 /**
  * "Request a change": stores what they want as a pending request for the
@@ -126,14 +124,14 @@ export async function requestBook(_previous: RequestState, form: FormData): Prom
   const book = bookId ? await getBook(bookId) : null;
   if (!book) return { status: 'error', message: 'That book isn’t in the catalog.' };
 
-  const holdings = await getHoldings(member.id);
+  // Both read at once; checked in the order above.
+  const [holdings, availability] = await Promise.all([getHoldings(member.id), getAvailability([book._id])]);
   if (holdings.books.some((held) => held.book_id === book._id)) {
     return { status: 'error', message: 'You’ve already asked for this one.' };
   }
   if (holdings.open >= holdings.limit) {
     return { status: 'error', message: atLimit(holdings.limit) };
   }
-  const availability = await getAvailability([book._id]);
   if (!availability[book._id]?.available) {
     return { status: 'error', message: 'It’s on loan right now. Try again once it’s back.' };
   }
@@ -158,7 +156,7 @@ export async function requestBook(_previous: RequestState, form: FormData): Prom
 /** Cancel one of your own requests, while it's still waiting. */
 export async function cancelRequest(requestId: string): Promise<void> {
   const member = await signedInMember();
-  if (!member || !UUID.test(requestId)) return;
+  if (!member || !isUuid(requestId)) return;
   await cancelOwnRequest(member.id, requestId);
   revalidatePath('/account');
   revalidatePath('/desk');
@@ -180,7 +178,7 @@ export async function askMoreTime(_previous: MoreTimeState, form: FormData): Pro
 
   const loanId = String(form.get('loanId') ?? '');
   const extra = form.get('extra');
-  if (!UUID.test(loanId)) return { status: 'error', message: 'That book isn’t out with you.' };
+  if (!isUuid(loanId)) return { status: 'error', message: 'That book isn’t out with you.' };
   if (!isMoreTime(extra)) return { status: 'error', message: 'Pick how much more time you need.' };
 
   const note = field(form, 'note', 500);
@@ -227,11 +225,11 @@ export async function joinWaitlist(bookId: string): Promise<WaitlistState> {
   const book = bookId ? await getBook(bookId.slice(0, 100)) : null;
   if (!book) return { status: 'error', message: 'That book isn’t in the catalog.' };
 
-  const holdings = await getHoldings(member.id);
+  // Both read at once; checked in this order.
+  const [holdings, availability] = await Promise.all([getHoldings(member.id), getAvailability([book._id])]);
   if (holdings.books.some((held) => held.book_id === book._id)) {
     return { status: 'error', message: 'You’ve already got this one, or asked for it.' };
   }
-  const availability = await getAvailability([book._id]);
   if (availability[book._id]?.available) {
     return { status: 'error', message: 'It’s on the shelf: request it instead.' };
   }

@@ -64,19 +64,23 @@ export async function runDaily(): Promise<DailyRun> {
     sendEvent('reminder', { to, name: theirs[0].name, ...email, books: theirs.map((r) => r.book) });
   }
 
-  // The digest: the desk's own inbox, counted (it also runs the upkeep).
-  const inbox = await getInbox();
+  // The digest: the desk's own inbox, counted (takeReminders above already
+  // ran the pauses and the declined clean-up, so the inbox skips those).
+  // Visitors' Book Map suggestions aren't in the inbox (they're handled on
+  // the Map tab, Map keepers K5), but the digest still counts them.
+  // M4 T3: is search (Typesense) answering, with every book? A problem is
+  // one line in the digest; the catalog meanwhile uses the Sanity search.
+  // The three don't depend on each other, so they're asked at once.
+  const [inbox, suggestions, search] = await Promise.all([
+    getInbox({ dailyUpkeepDone: true }),
+    waitingSuggestions(),
+    checkTypesense().catch(() => null),
+  ]);
   const counts = DIGEST_LABELS.map(([kind, label]) => ({
     label,
     count: inbox.filter((item) => item.kind === kind).length,
   }));
-  // Visitors' Book Map suggestions aren't in the inbox (they're handled on
-  // the Map tab, Map keepers K5), but the digest still counts them.
-  const suggestions = await waitingSuggestions();
   counts.push({ label: 'Book Map suggestions waiting (on your Map tab)', count: suggestions.length });
-  // M4 T3: is search (Typesense) answering, with every book? A problem is
-  // one line in the digest; the catalog meanwhile uses the Sanity search.
-  const search = await checkTypesense().catch(() => null);
   const notes = search && !search.ok ? [search.problem] : [];
   const digest = (inbox.length > 0 || suggestions.length > 0 || notes.length > 0) && Boolean(librarianEmail());
   if (digest) {

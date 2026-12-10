@@ -14,6 +14,8 @@ interface Props {
   /** The button's label, and while it runs. */
   submit: string;
   busy?: string;
+  /** What screen readers announce for the button when `submit` alone is vague ("Delete Café X"). */
+  submitLabel?: string;
   /** Asked first ("Remove Asha?"); cancelling sends nothing. */
   confirm?: string;
   variant?: 'primary' | 'secondary' | 'text';
@@ -33,6 +35,7 @@ export default function DeskForm({
   children,
   submit,
   busy,
+  submitLabel,
   confirm,
   variant = 'primary',
   className,
@@ -58,7 +61,12 @@ export default function DeskForm({
     <form onSubmit={onSubmit} className={className}>
       {children}
       <div className="desk-form-foot">
-        <button type="submit" className={buttonClass} disabled={pending}>
+        <button
+          type="submit"
+          className={buttonClass}
+          disabled={pending}
+          aria-label={submitLabel && !pending ? submitLabel : undefined}
+        >
           {pending ? (busy ?? 'Saving…') : submit}
         </button>
         {state.message && !pending && (

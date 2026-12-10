@@ -5,7 +5,9 @@ import Breadcrumbs, { BROWSE, CATALOG } from '@/components/Breadcrumbs';
 import PageIndex from '@/components/PageIndex';
 import { getGenres, WING_LABEL, type Genre } from '@/lib/genres';
 
-export const revalidate = 60;
+// Publishing refreshes this page at once (the `books` tag); the day is only
+// a backstop. A Sanity error throws, so a failed rebuild keeps the last good page.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: 'Genres',

@@ -116,11 +116,12 @@ export default function PrivacyPage() {
 
         <h2 className="subhead">Cookies</h2>
         <p>
-          Only the one that keeps you signed in. Your light or dark reading lamp is remembered in your own browser,
-          not by me.
+          The one that keeps you signed in, and a small one that only notes you&rsquo;ve signed in on this
+          browser, so pages know to check. Neither tracks you. Your light or dark reading lamp is remembered in
+          your own browser, not by me.
         </p>
 
-        <p className="privacy-updated">Last updated 25 November 2026.</p>
+        <p className="privacy-updated">Last updated 10 December 2026.</p>
       </div>
     </section>
   );

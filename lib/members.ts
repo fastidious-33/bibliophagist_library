@@ -97,8 +97,28 @@ export interface SignUp {
  *   and Flow 3 tells the librarian instead;
  * - `duplicate`: this exact submission was already stored (Activepieces
  *   retried); nothing changed, and Flow 3 stops without sending emails again.
+ * - `full`: today's SIGNUP_DAILY_LIMIT new sign-ups are already in; nothing
+ *   saved (the join route answers 429, so Flow 3 tells the librarian it
+ *   "didn't save", and the copy stays in Tally).
  */
-export type SignUpResult = 'created' | 'updated' | 'already_member' | 'duplicate';
+export type SignUpResult = 'created' | 'updated' | 'already_member' | 'duplicate' | 'full';
+
+/**
+ * At most this many NEW sign-ups from the Join form a day (India's day,
+ * from midnight), so a flood can't bury the desk, the email or Activepieces.
+ * Refreshing a pending sign-up doesn't count; members added at the desk
+ * neither count nor are limited.
+ */
+export const SIGNUP_DAILY_LIMIT = 20;
+
+/** New sign-ups from the Join form so far today (India time), whatever has happened to them since. */
+export async function signupsToday(): Promise<number> {
+  const rows = await db()`
+    select count(*)::int as n from members
+    where source = 'tally'
+      and (joined_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date`;
+  return (rows[0] as { n: number }).n;
+}
 
 /** A sign-up from the Tally Join form, via Activepieces Flow 3 (M3-BORROWING.md §14). */
 export async function saveSignUp(s: SignUp): Promise<SignUpResult> {
@@ -110,6 +130,11 @@ export async function saveSignUp(s: SignUp): Promise<SignUpResult> {
   const existing = await sql`
     select id, status from members where lower(email) = lower(${s.email}) limit 1`;
   const member = existing[0] as { id: string; status: MemberStatus } | undefined;
+
+  // A new sign-up (or someone who'd left, starting over) counts towards
+  // today's limit; refreshing a pending one doesn't.
+  const isNew = !member || member.status === 'left';
+  if (isNew && (await signupsToday()) >= SIGNUP_DAILY_LIMIT) return 'full';
 
   if (!member) {
     try {

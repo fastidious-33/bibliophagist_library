@@ -4120,7 +4120,8 @@ mark {
 .map-edit-actions {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.9rem;
+  /* Room for both word-buttons' tap zones (.text-button::after). */
+  gap: 1.2rem;
   margin-left: auto;
 }
 
@@ -5165,6 +5166,7 @@ mark {
 
 /* A button that reads as a link ("send another"). */
 .text-button {
+  position: relative;
   background: none;
   border: 0;
   padding: 0;
@@ -5172,6 +5174,17 @@ mark {
   color: var(--stamp);
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* A finger-sized tap zone (about 40–44 px tall) around the word, invisible:
+   nothing moves and the focus outline stays on the word. Where word-buttons
+   sit near other buttons, the spacing there leaves room for it (8 px above
+   and below, 6 px each side): .map-edit-actions, .desk-table-actions,
+   .inbox-card-actions .inbox-more, .inbox-bulk. */
+.text-button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
 }
 
 /* /account's records inside each tab: payments, requests, history,
@@ -6528,7 +6541,8 @@ mark {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.6rem;
+  /* Rows a little apart, for "Clear"'s tap zone when it wraps. */
+  gap: 0.75rem 0.6rem;
   margin-bottom: 0.7rem;
   padding: 0.6rem 0.75rem;
   background: var(--kraft);
@@ -6684,6 +6698,11 @@ mark {
 
 .inbox-more {
   flex-basis: 100%;
+}
+
+/* "Another date…" under a card's buttons: room for its tap zone. */
+.inbox-card-actions .inbox-more {
+  margin-top: 0.25rem;
 }
 
 .inbox-more summary {
@@ -7129,7 +7148,8 @@ mark {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.35rem;
+  /* Room for "Date…"'s tap zone beside and under the buttons. */
+  gap: 0.75rem;
 }
 
 .desk-table .btn {

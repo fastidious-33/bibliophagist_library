@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Painting from '@/components/Painting';
@@ -33,6 +34,13 @@ const CHIPS: { kind: InboxKind; label: string }[] = [
 ];
 
 const KINDS = CHIPS.map((chip) => chip.kind) as string[];
+
+/**
+ * How many items' cards come with the page. Enough for a sitting's work,
+ * few enough that a big backlog (a launch day of sign-ups) doesn't make
+ * the inbox heavy to open.
+ */
+const PREPARED = 40;
 
 function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
@@ -136,6 +144,14 @@ export default async function InboxPage({
   const itemParam = first(params.item);
   const selected = all.find((item) => item.key === itemParam) ?? items[0] ?? null;
 
+  // The cards for the first PREPARED items (and the one in the address), so
+  // picking between them happens in the browser with no trip back here.
+  // Picking one further down loads the page for it, as before.
+  const prepared = items.slice(0, PREPARED);
+  if (selected && !prepared.includes(selected)) prepared.push(selected);
+  const cards: Record<string, ReactNode> = {};
+  for (const item of prepared) cards[item.key] = <InboxCard key={item.key} item={item} />;
+
   const chipHref = (kind: InboxKind | '') => (kind ? `/desk?type=${kind}` : '/desk');
 
   return (
@@ -165,9 +181,8 @@ export default async function InboxPage({
               Nothing of this kind is waiting. <Link href="/desk">Show everything</Link>.
             </p>
           ) : (
-            <InboxShell rows={items.map(toRow)} selected={selected?.key ?? null} type={type} open={Boolean(itemParam)}>
-              {selected && <InboxCard key={selected.key} item={selected} />}
-            </InboxShell>
+            <InboxShell rows={items.map(toRow)} type={type} cards={cards} />
+
           )}
         </>
       )}

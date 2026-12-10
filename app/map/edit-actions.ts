@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { NotAllowed, requireAccess, type Action, type Actor } from '@/lib/access';
+import { allowed, currentActor, NotAllowed, requireAccess, type Action, type Actor } from '@/lib/access';
 import { memberContact } from '@/lib/desk-members';
 import {
   addPlace,
@@ -15,6 +15,7 @@ import {
 } from '@/lib/place-edits';
 import { closeSuggestion, suggestionKind } from '@/lib/place-suggestions';
 import { getRegions, PLACES_TAG } from '@/lib/places';
+import { isIsoDate, isUuid } from '@/lib/validate';
 
 /**
  * Editing The Book Map (Map keepers K3): the desk's Map page and the
@@ -49,7 +50,7 @@ function refresh(): void {
 
 function idOf(form: FormData, name: string): string {
   const id = String(form.get(name) ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error(`Missing ${name}.`);
+  if (!isUuid(id)) throw new Error(`Missing ${name}.`);
   return id;
 }
 
@@ -138,7 +139,7 @@ export async function undoAllSinceAction(_previous: EditState, form: FormData): 
   const member = await memberContact(idOf(form, 'memberId'));
   if (!member) return { error: 'No such member.' };
   const since = String(form.get('since') ?? '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return { error: 'Pick a date.' };
+  if (!isIsoDate(since)) return { error: 'Pick a date.' };
 
   const { undone, refused } = await undoAllSince(actor, member.email, since);
   if (undone === 0 && refused === 0) return { message: 'Nothing to undo since then.' };
@@ -155,7 +156,7 @@ export async function undoAllSinceAction(_previous: EditState, form: FormData): 
 export async function reviewChangesAction(_previous: EditState, form: FormData): Promise<EditState> {
   const actor = await guard('map.log');
   if (!isActor(actor)) return actor;
-  const ids = form.getAll('changeId').map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
+  const ids = form.getAll('changeId').map(String).filter(isUuid).slice(0, 200);
   await reviewChanges(ids);
   revalidatePath('/desk');
   return { message: 'Looked at' };
@@ -183,10 +184,13 @@ export async function deleteAddedPlaceAction(_previous: EditState, form: FormDat
  */
 export async function closeForKeeperAction(_previous: EditState, form: FormData): Promise<EditState> {
   const id = idOf(form, 'suggestionId');
+  // Who's asking first, so a stranger never gets as far as a database read;
+  // then, once the kind is known, the rule for that kind.
+  const actor = await currentActor();
+  if (!allowed(actor.role, 'map.reports') && !allowed(actor.role, 'map.suggestions')) return { error: 'Not allowed.' };
   const kind = await suggestionKind(id);
   if (!kind) return { error: 'Already handled.' };
-  const actor = await guard(kind === 'fix' ? 'map.reports' : 'map.suggestions');
-  if (!isActor(actor)) return actor;
+  if (!allowed(actor.role, kind === 'fix' ? 'map.reports' : 'map.suggestions')) return { error: 'Not allowed.' };
   const outcome = kind === 'fix' && form.get('outcome') === 'done' ? 'done' : 'dismissed';
   if (!(await closeSuggestion(id, outcome, actor.email ?? 'unknown'))) return { error: 'Already handled.' };
   refresh();

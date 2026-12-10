@@ -13,6 +13,7 @@ import {
   type DeskPayment,
 } from '@/lib/desk-members';
 import { formatCardNo, LIFE_STAGE_LABEL, STATUS_COPY } from '@/lib/members';
+import { isUuid } from '@/lib/validate';
 import { ordinal } from '@/app/account/format';
 import {
   addPayment,
@@ -118,7 +119,7 @@ export default async function MemberPage({
 
   const { id } = await params;
   const allHistory = (await searchParams).history === 'all';
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!isUuid(id)) notFound();
   const file = await getMemberFile(id);
   if (!file) notFound();
 

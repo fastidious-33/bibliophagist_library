@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
   useCallback,
@@ -10,8 +10,10 @@ import {
   useRef,
   useState,
   useTransition,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
+import { useLater } from '@/hooks/useLater';
 import type { InboxKind } from '@/lib/desk-inbox';
 import {
   acceptRequestsAction,
@@ -47,14 +49,14 @@ export const InboxContext = createContext<{ done: (stamp: string, advance: boole
 
 interface Props {
   rows: InboxRow[];
-  /** The item shown in the detail pane. */
-  selected: string | null;
   /** The filter chip in use ('' for All). */
   type: string;
-  /** An item is open in the address: on a phone, the detail takes the screen. */
-  open: boolean;
-  /** The selected item's index card (server-rendered). */
-  children: ReactNode;
+  /**
+   * Server-rendered index cards by item key: the first items in the list
+   * and the one in the address. Picking one of these is instant; picking
+   * any other row loads the page for it.
+   */
+  cards: Record<string, ReactNode>;
 }
 
 /**
@@ -66,13 +68,22 @@ interface Props {
  * slides in. An action that fails leaves the item where it is, with its
  * error.
  */
-export default function InboxShell({ rows, selected, type, open, children }: Props) {
+export default function InboxShell({ rows, type, cards }: Props) {
   const router = useRouter();
+  // The open item lives in the address (?item=), so Back and reloads work.
+  // Changing it with history.pushState/replaceState updates this without
+  // asking the server for the page again.
+  const itemParam = useSearchParams().get('item');
+  const open = Boolean(itemParam);
+  const selected = itemParam && itemParam in cards ? itemParam : (rows[0]?.key ?? null);
   const detailRef = useRef<HTMLDivElement>(null);
   const [stamp, setStamp] = useState<string | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
   const [bulkPending, startBulk] = useTransition();
   const [bulkError, setBulkError] = useState<string | null>(null);
+  // Stamps and "move on" wait a moment; leaving the desk cancels them, so
+  // they can't change the address of the page you went to.
+  const later = useLater();
 
   const href = useCallback(
     (key: string | null) => {
@@ -85,7 +96,34 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
     [type],
   );
 
-  const go = useCallback((key: string | null) => router.replace(href(key), { scroll: false }), [router, href]);
+  /**
+   * Show another item. Its card came with the page (or it's the list
+   * itself, key null): just change the address. Otherwise ask the server
+   * for the page with that item, as before.
+   */
+  const show = useCallback(
+    (key: string | null, mode: 'push' | 'replace') => {
+      const url = href(key);
+      if (key === null || key in cards) {
+        if (mode === 'push') window.history.pushState(null, '', url);
+        else window.history.replaceState(null, '', url);
+      } else if (mode === 'push') {
+        router.push(url, { scroll: false });
+      } else {
+        router.replace(url, { scroll: false });
+      }
+    },
+    [cards, href, router],
+  );
+
+  const go = useCallback((key: string | null) => show(key, 'replace'), [show]);
+
+  /** A plain click on a row or Back link: no reload. Ctrl/Cmd-click etc. still open a new tab. */
+  function onLinkClick(event: ReactMouseEvent<HTMLAnchorElement>, key: string | null) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(key, 'push');
+  }
 
   const done = useCallback(
     (label: string, advance: boolean) => {
@@ -93,7 +131,7 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
       const next = rows[index + 1]?.key ?? rows[index - 1]?.key ?? null;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       setStamp(label);
-      window.setTimeout(
+      later(
         () => {
           setStamp(null);
           if (advance) go(next);
@@ -101,7 +139,7 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
         reduced ? 400 : 750,
       );
     },
-    [rows, selected, go],
+    [rows, selected, go, later],
   );
 
   // Keys, on a laptop: never while typing, or with Ctrl/Cmd/Alt held.
@@ -167,7 +205,7 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
         }
         setTicked(new Set());
         setStamp(label);
-        window.setTimeout(() => setStamp(null), 750);
+        later(() => setStamp(null), 750);
       } catch {
         setBulkError('That didn’t work. Reload the desk and try again.');
       }
@@ -266,6 +304,7 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
                 <Link
                   href={href(row.key)}
                   scroll={false}
+                  onClick={(event) => onLinkClick(event, row.key)}
                   className="inbox-row-link"
                   aria-current={row.key === selected ? 'true' : undefined}
                 >
@@ -283,10 +322,10 @@ export default function InboxShell({ rows, selected, type, open, children }: Pro
         </div>
 
         <div className="inbox-detail-pane" ref={detailRef}>
-          <Link href={href(null)} scroll={false} className="inbox-back">
+          <Link href={href(null)} scroll={false} onClick={(event) => onLinkClick(event, null)} className="inbox-back">
             ← Inbox
           </Link>
-          {children}
+          {selected ? cards[selected] : null}
           {stamp && (
             <div className="inbox-stamp-cover" role="status">
               <span className="inbox-stamp">{stamp}</span>

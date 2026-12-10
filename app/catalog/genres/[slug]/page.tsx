@@ -19,7 +19,9 @@ import GenreBooksList from './GenreBooksList';
 
 // Built like TSBC's theme pages (app/initiatives/[slug]/[instance] there):
 // ISR, one static page per genre, paging in the browser.
-export const revalidate = 60;
+// Publishing refreshes this page at once (the `books` tag); the day is only
+// a backstop. A Sanity error throws, so a failed rebuild keeps the last good page.
+export const revalidate = 86400;
 
 const PICKS_LIMIT = 6;
 

@@ -12,6 +12,7 @@ import { saveSignUp, type LifeStage } from '@/lib/members';
  *
  *   401  wrong or missing secret        nothing stored
  *   400  a required answer is missing   nothing stored; `missing` names which
+ *   429  today's sign-ups are full      nothing stored (SIGNUP_DAILY_LIMIT)
  *   503  the site isn't set up yet      nothing stored
  */
 export async function POST(request: Request) {
@@ -56,6 +57,12 @@ export async function POST(request: Request) {
     linkedin: answer(body.linkedin) || null,
   });
 
+  // Today's limit reached (lib/members.ts SIGNUP_DAILY_LIMIT): nothing saved.
+  // A failed answer, so Flow 3 emails the librarian "didn't save" and the
+  // submission stays in Tally.
+  if (status === 'full') {
+    return Response.json({ ok: false, error: 'full_today', status }, { status: 429 });
+  }
   return Response.json({ ok: true, status });
 }
 

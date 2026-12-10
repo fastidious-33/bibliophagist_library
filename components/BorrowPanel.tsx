@@ -1,52 +1,58 @@
 'use client';
 
-import { useActionState, useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useActionState, useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Viewer } from '@/app/api/availability/route';
 import { joinWaitlist, leaveWaitlist, requestBook, type RequestState } from '@/app/account/actions';
 import { ordinal } from '@/app/account/format';
-import { authClient } from '@/lib/auth/client';
+import { clearSignInHint, readSignInHint, subscribeNever } from '@/lib/auth/hint';
 import JoinOrInvite, { InviteText } from '@/components/JoinOrInvite';
 import { JOIN_FORM_URL } from '@/lib/site';
 import Availability, { type BookAnswer } from './Availability';
 
 /**
  * "Borrow it" on a book page (M3 A3, §5, §7). The page is cached for
- * everyone, so this asks /api/availability from the browser once someone
- * is signed in, then shows the availability badge and what they can do:
- * the request form for an active member with room and the book on the
- * shelf, or why not. Signed-out visitors are invited to sign in; the
- * librarian sees only the badge (lending happens at the desk).
+ * everyone, so this asks /api/availability from the browser when the
+ * "signed in here" hint is set (lib/auth/hint.ts), then shows the
+ * availability badge and what they can do: the request form for an active
+ * member with room and the book on the shelf, or why not. Without the hint
+ * (or if that answer says they're signed out), visitors are invited to
+ * sign in, with no request and no sign-in code loaded; the librarian sees
+ * only the badge (lending happens at the desk).
  *
  * The server checks everything again when a request is sent.
  */
 export default function BorrowPanel({ bookId }: { bookId: string }) {
-  const { data, isPending } = authClient.useSession();
-  const userId = data?.user?.id;
-  const [state, setState] = useState<{ userId: string; book: BookAnswer | null; viewer: Viewer | null } | null>(
+  // '' = no hint; null while the page hydrates (the server can't see it).
+  const hint = useSyncExternalStore(subscribeNever, readSignInHint, () => null);
+  const [state, setState] = useState<{ hint: string; book: BookAnswer | null; viewer: Viewer | null } | null>(
     null,
   );
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!hint) return;
     let cancelled = false;
     fetch(`/api/availability?ids=${encodeURIComponent(bookId)}`, { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
+      .then((response) => {
+        // The login has gone: drop the hint, so this shows "Sign in".
+        if (response.status === 401) clearSignInHint();
+        return response.ok ? response.json() : null;
+      })
       .then((body: { books?: Record<string, BookAnswer>; viewer?: Viewer } | null) => {
-        if (!cancelled) setState({ userId, book: body?.books?.[bookId] ?? null, viewer: body?.viewer ?? null });
+        if (!cancelled) setState({ hint, book: body?.books?.[bookId] ?? null, viewer: body?.viewer ?? null });
       })
       .catch(() => {
-        if (!cancelled) setState({ userId, book: null, viewer: null });
+        if (!cancelled) setState({ hint, book: null, viewer: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [userId, bookId, refresh]);
+  }, [hint, bookId, refresh]);
 
-  if (isPending) return null;
+  if (hint === null) return null;
 
-  if (!userId) {
+  if (!hint) {
     return (
       <p className="borrow-why">
         Members can request this book. <Link href="/signin">Sign in</Link>
@@ -71,7 +77,7 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
     );
   }
 
-  const answer = state?.userId === userId ? state : null;
+  const answer = state?.hint === hint ? state : null;
   if (!answer) return null;
   const { book, viewer } = answer;
   const reload = () => setRefresh((n) => n + 1);

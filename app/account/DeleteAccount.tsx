@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { createContext, useActionState, useContext, useState, type ReactNode } from 'react';
 import { authClient } from '@/lib/auth/client';
+import { clearSignInHint } from '@/lib/auth/hint';
 import { deleteAccount, type DeleteState } from './actions';
 
 /**
@@ -46,8 +47,10 @@ export default function DeleteAccount({ booksOut }: { booksOut: number }) {
     const result = await deleteAccount();
     if (result.status === 'deleted') {
       // The server already signed them out; this also clears the browser's
-      // copy of the session, so the header's name goes too.
+      // copy of the session and the "signed in here" hint, so the header's
+      // name goes too.
       await authClient.signOut().catch(() => undefined);
+      clearSignInHint();
       markDeleted();
     }
     return result;
