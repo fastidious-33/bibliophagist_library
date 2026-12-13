@@ -8763,6 +8763,23 @@ a.book-theme-tag:hover {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
+/* /story while a picked view is slow to arrive (or didn't): the chapters
+   still showing the last selection fade; the wheel, which already shows
+   the new pick, stays sharp. */
+.story-chapters .story-block {
+  transition: opacity 0.2s ease;
+}
+
+.story-chapters[data-waiting] .story-block:not([aria-labelledby='story-made-of']) {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-chapters .story-block {
+    transition: none;
+  }
+}
+
 /* The filter bar: sits after the wheel, then sticks to the top of the
    window for the rest of the story. */
 .story-bar {

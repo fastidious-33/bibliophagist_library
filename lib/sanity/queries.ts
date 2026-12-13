@@ -86,6 +86,20 @@ export async function getBooks(): Promise<Book[]> {
   return list.map(toBook).sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/**
+ * The slugs of the most recently added books, newest first: the book pages
+ * built ahead at deploy time (app/catalog/[slug]). The rest are built on
+ * their first visit.
+ */
+export async function getRecentBookSlugs(limit: number): Promise<string[]> {
+  const list = await sharedList();
+  if (!list) return PLACEHOLDER_BOOKS.slice(0, limit).map((book) => book.slug);
+  return [...list]
+    .sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0))
+    .slice(0, limit)
+    .map((book) => book.slug);
+}
+
 const loadBookBySlug = unstable_cache(
   async (slug: string): Promise<Book | null> => {
     // Main store, not the CDN copy: a book page rebuilt right after a

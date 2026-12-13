@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getBooks, getBookBySlug } from '@/lib/sanity';
+import { getBookBySlug } from '@/lib/sanity';
+import { getRecentBookSlugs } from '@/lib/sanity/queries';
 import Image from 'next/image';
 import RandomBookLink from '@/components/RandomBookLink';
 import BorrowPanel from '@/components/BorrowPanel';
@@ -17,13 +18,18 @@ import { cleanSeries } from '@/lib/search/catalog-facets';
 // a backstop. A Sanity error throws, so a failed rebuild keeps the last good page.
 export const revalidate = 86400;
 
+/**
+ * Book pages built ahead at deploy time: the most recently added, up to this
+ * many (today that's every book). The rest are built on their first visit and
+ * cached from then on, so deploys stay quick however big the library grows.
+ */
+const BUILD_AHEAD = 1000;
+
 export async function generateStaticParams() {
-  const books = await getBooks();
+  const slugs = await getRecentBookSlugs(BUILD_AHEAD);
   // Books without a slug (e.g. not yet backfilled) have no valid URL —
   // skip them rather than passing a null/object value to the router.
-  return books
-    .filter((book) => typeof book.slug === 'string' && book.slug.length > 0)
-    .map((book) => ({ slug: book.slug }));
+  return slugs.filter((slug) => typeof slug === 'string' && slug.length > 0).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {

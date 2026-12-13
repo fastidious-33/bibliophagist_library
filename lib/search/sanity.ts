@@ -16,10 +16,10 @@ import {
  * Catalog search served straight from Sanity, for while Typesense isn't
  * running (see lib/search/index.ts for the switch).
  *
- * At a few hundred to a couple of thousand books, the whole catalog's search
- * fields fit comfortably in one cached projection. So this loads every book
- * once, keeps it in Next's Data Cache under the `books` tag, and does the
- * text match, filters, facet counts, sorting and paging in memory. The
+ * The whole catalog's search fields are small (about 400 characters a
+ * book), so this loads every book, keeps the list in Next's Data Cache under
+ * the `books` tag (in chunks; see loadIndex), and does the text match,
+ * filters, facet counts, sorting and paging in memory. The
  * Sanity webhook (app/api/sanity-webhook) revalidates the tag on every
  * publish or delete; the daily revalidate is only a safety net.
  *
@@ -28,7 +28,16 @@ import {
 
 export const BOOKS_TAG = 'books';
 
-const INDEX_QUERY = `*[_type == "book" && defined(slug.current)]{
+/**
+ * Books per cached chunk. Next won't cache an entry over 2 MB (it skips it
+ * in production and throws in dev), and the whole list would pass that at
+ * about 5,000 books; 2,000 books is about 800 KB, with room to spare.
+ */
+const CHUNK_SIZE = 2000;
+
+// One chunk: the next CHUNK_SIZE books after the id $after, in id order
+// (Sanity's recommended way to page through a large set).
+const INDEX_QUERY = `*[_type == "book" && defined(slug.current) && _id > $after] | order(_id asc) [0...${CHUNK_SIZE}]{
   _id,
   _createdAt,
   _updatedAt,
@@ -115,20 +124,51 @@ function toSearchBook(raw: RawBook): SearchBook | null {
   return book;
 }
 
+interface Chunk {
+  books: SearchBook[];
+  /** The last id in this chunk, where the next one starts. */
+  lastId: string;
+  /** A full chunk: there may be more books after it. */
+  full: boolean;
+}
+
 /**
- * Throws on a Sanity failure rather than returning [] — a thrown call isn't
- * stored, so a blip can never be cached as an empty catalog.
+ * One chunk of the list, cached on its own (keyed by `after`) under the
+ * `books` tag. Throws on a Sanity failure rather than returning [] — a
+ * thrown call isn't stored, so a blip can never be cached as an empty catalog.
  */
-const loadIndex = unstable_cache(
-  async (): Promise<SearchBook[]> => {
+const loadChunk = unstable_cache(
+  async (after: string): Promise<Chunk> => {
     // Main store, not the CDN copy: this rebuild runs right after a publish
     // clears the tag, and the CDN can still hold the old version then.
-    const raw = await sanityClient!.withConfig({ useCdn: false }).fetch<RawBook[]>(INDEX_QUERY);
-    return (raw || []).map(toSearchBook).filter((b): b is SearchBook => b !== null);
+    const raw = (await sanityClient!.withConfig({ useCdn: false }).fetch<RawBook[]>(INDEX_QUERY, { after })) || [];
+    return {
+      books: raw.map(toSearchBook).filter((b): b is SearchBook => b !== null),
+      lastId: raw.length ? raw[raw.length - 1]._id : after,
+      full: raw.length === CHUNK_SIZE,
+    };
   },
-  ['books-search-index'],
+  ['books-search-index-chunk'],
   { tags: [BOOKS_TAG], revalidate: 86400 },
 );
+
+/**
+ * Every book, chunk by chunk. Each chunk starts after the last id of the one
+ * before, so chunks cached at different moments never skip or repeat a book.
+ * Under CHUNK_SIZE books (as today) this is one chunk and one query.
+ */
+async function loadIndex(): Promise<SearchBook[]> {
+  const books: SearchBook[] = [];
+  let after = '';
+  // The cap (100 chunks, 200,000 books) only guards against a loop that never ends.
+  for (let i = 0; i < 100; i++) {
+    const chunk = await loadChunk(after);
+    books.push(...chunk.books);
+    if (!chunk.full || chunk.lastId === after) break;
+    after = chunk.lastId;
+  }
+  return books;
+}
 
 async function getIndex(): Promise<SearchBook[]> {
   if (!isSanityConfigured || !sanityClient) {

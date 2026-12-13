@@ -1,45 +1,29 @@
 'use client';
 
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import BookCard from '@/components/BookCard';
 import PageIndex from '@/components/PageIndex';
 import {
   WING_LABEL,
-  authorDrill,
-  booksInDecade,
-  booksInLength,
-  bubbles,
-  bubblesWith,
-  familyGenres,
-  commentary,
-  crowd,
-  crowdAverage,
-  decades,
-  figures,
-  genreMix,
-  longestBooks,
-  mostlyGenre,
-  seriesDrill,
-  spanLabel,
-  filterBooks,
-  lengths,
-  liveLines,
-  oldestAndNewest,
-  overlay,
   selectionLabel,
-  slimmest,
-  storyFamilies,
-  storyGenres,
-  topAuthors,
-  topSeries,
-  wheel,
+  spanLabel,
+  type AuthorDrill as AuthorDrillData,
   type BookLine,
   type Ranked,
   type Selection,
-  type StoryBook,
+  type SeriesDrill as SeriesDrillData,
   type Wing,
 } from '@/lib/story';
+import {
+  selectionKey,
+  type CardBook,
+  type DecadeDrill as DecadeDrillData,
+  type LengthDrill as LengthDrillData,
+  type StoryBase,
+  type StoryView,
+} from '@/lib/story-view';
+import { useGenrePoints, useStoryView } from './useStoryView';
 import {
   Breadcrumb,
   BubbleChart,
@@ -305,18 +289,17 @@ function crowdColumn(
 /** An author: their ledger line, then their career as a chart. */
 function AuthorDrill({
   row,
-  books,
+  d,
   baseline,
   against,
   onBack,
 }: {
   row: Ranked;
-  books: StoryBook[];
+  d: AuthorDrillData;
   baseline?: number;
   against: string;
   onBack: () => void;
 }) {
-  const d = authorDrill(books, row.label);
   return (
     <Drilled back="All authors" title={row.label} onBack={onBack} catalogHref={row.href}>
       <MiniLedger
@@ -365,18 +348,17 @@ function referenceFor(baseline: number | undefined, against: string) {
 /** A series: its ledger line, then whether it holds up, book by book. */
 function SeriesDrill({
   row,
-  books,
+  d,
   baseline,
   against,
   onBack,
 }: {
   row: Ranked;
-  books: StoryBook[];
+  d: SeriesDrillData;
   baseline?: number;
   against: string;
   onBack: () => void;
 }) {
-  const d = seriesDrill(books, row.label);
   const ratedCount = d.arc.filter((i) => i.rating !== undefined).length;
   return (
     <Drilled back="All series" title={row.label} onBack={onBack} catalogHref={row.href}>
@@ -423,43 +405,39 @@ function SeriesDrill({
  * mix would only compare co-tags, who wrote that decade's books.
  */
 function DecadeDrill({
-  decade,
-  here,
-  overall,
+  d,
   leaveOut,
   baseline,
   against,
   onBack,
 }: {
-  decade: string;
-  here: StoryBook[];
-  overall: StoryBook[];
+  d: DecadeDrillData;
   leaveOut?: string;
   baseline?: number;
   against: string;
   onBack: () => void;
 }) {
-  const typical = figures(here).medianPages;
+  const decade = d.label;
+  const typical = d.medianPages;
   const before = decade === 'Before 1900';
   const name = before ? 'Before 1900' : `The ${decade}`;
-  const mix = leaveOut ? [] : genreMix(here, overall);
-  const writers = leaveOut ? topAuthors(here, 10).rows : [];
+  const { mix, writers } = d;
   return (
     <Drilled back="All decades" title={name} onBack={onBack}>
       <MiniLedger
         columns={[
           {
             head: before ? 'Before 1900' : `From the ${decade}`,
-            value: number(here.length),
-            unit: here.length === 1 ? 'book' : 'books',
+            value: number(d.books),
+            unit: d.books === 1 ? 'book' : 'books',
           },
           {
             head: 'A typical one',
             value: typical !== undefined ? number(typical) : '–',
             unit: typical !== undefined ? 'pages' : undefined,
           },
-          crowdColumn('The crowd', crowdAverage(here), baseline, against),
-          { head: 'Mostly', value: mostlyGenre(here, leaveOut) ?? '–' },
+          crowdColumn('The crowd', d.average, baseline, against),
+          { head: 'Mostly', value: d.mostly ?? '–' },
         ]}
       />
       {leaveOut ? (
@@ -507,39 +485,36 @@ function DecadeDrill({
 
 /** A length bar zoomed in: its ledger line, then its ten longest books as bars. */
 function LengthDrill({
-  band,
-  here,
-  leaveOut,
+  d,
   baseline,
   against,
   onBack,
 }: {
-  band: string;
-  here: StoryBook[];
-  leaveOut?: string;
+  d: LengthDrillData;
   baseline?: number;
   against: string;
   onBack: () => void;
 }) {
+  const band = d.label;
   const title = band === '1000+' ? '1,000 pages and more' : `${band} pages`;
-  const top = longestBooks(here, 10);
+  const top = d.longest;
   return (
     <Drilled back="All lengths" title={title} onBack={onBack}>
       <MiniLedger
         columns={[
-          { head: 'Books', value: number(here.length) },
-          crowdColumn('The crowd', crowdAverage(here), baseline, against),
-          { head: 'Mostly', value: mostlyGenre(here, leaveOut) ?? '–' },
+          { head: 'Books', value: number(d.books) },
+          crowdColumn('The crowd', d.average, baseline, against),
+          { head: 'Mostly', value: d.mostly ?? '–' },
         ]}
       />
-      <p className="story-panel-label">{top.length === here.length ? 'Longest first' : `The ${top.length} longest`}</p>
+      <p className="story-panel-label">{top.length === d.books ? 'Longest first' : `The ${top.length} longest`}</p>
       <LongestBars books={top} band={title} />
     </Drilled>
   );
 }
 
 /** A book card under a small label ("The oldest · 1605"). */
-function LabelledCard({ label, detail, book }: { label: string; detail: string; book: StoryBook }) {
+function LabelledCard({ label, detail, book }: { label: string; detail: string; book: CardBook }) {
   return (
     <div className="story-card">
       <p className="eyebrow-label">
@@ -557,12 +532,31 @@ function LabelledCard({ label, detail, book }: { label: string; detail: string; 
   );
 }
 
+/** The wings' views, fetched when the browser is idle: the likeliest first picks. */
+const IDLE_PREFETCH = ['wing:fiction', 'wing:non-fiction'];
+
 /**
  * The chapters (PLAN.md, "The Story of the Shelves"). The server draws them
  * for the whole shelf; in the browser they follow the selection, except the
  * two selectors (the wheel and the bubbles), which highlight it instead.
+ *
+ * Everything drawn comes from `base` (the same whatever is selected) and a
+ * view (what the selection decides, lib/story-view.ts). The page brings the
+ * whole shelf's view; any other is fetched from the server under `version`
+ * (app/story/useStoryView.ts), ahead of time where the visitor's pointer or
+ * finger suggests what they'll pick.
  */
-export default function Story({ books, tallied }: { books: StoryBook[]; tallied: string }) {
+export default function Story({
+  base,
+  initialView,
+  version,
+  tallied,
+}: {
+  base: StoryBase;
+  initialView: StoryView;
+  version: string;
+  tallied: string;
+}) {
   const [selection, select] = useSelection();
   // The wing the wheel was opened into. It stays open while a genre from
   // that wing is selected, and closes with the selection.
@@ -572,13 +566,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
   // to the selection they were opened under (`key`), so a different
   // selection (a click, or the back button) starts with none open, and
   // coming back to the old one doesn't reopen them.
-  const selKey = !selection
-    ? ''
-    : selection.kind === 'genre'
-      ? `genre:${selection.genre}`
-      : selection.kind === 'family'
-        ? `family:${selection.family}`
-        : `wing:${selection.wing}`;
+  const selKey = selectionKey(selection);
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const open = picks.key === selKey ? picks : NO_PICKS;
   // Steady while the selection is, so the charts given these don't redraw.
@@ -596,20 +584,23 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
   const decadePick = open.decade;
   const bandPick = open.band;
 
-  // Everything below that depends only on the whole shelf is worked out
-  // once per book list, not on every click.
-  const { genres, families, full, genreBubbles, shelfDecades, shelfLengths, text } = useMemo(
-    () => ({
-      genres: storyGenres(books),
-      families: storyFamilies(books),
-      full: wheel(books),
-      genreBubbles: bubbles(books),
-      shelfDecades: decades(books),
-      shelfLengths: lengths(books),
-      text: commentary(books),
-    }),
-    [books],
-  );
+  // The selection's view (the last one stays on screen while it loads),
+  // and the bubbles' genre dots.
+  const { view, current, slow, failed, retry, prefetch } = useStoryView(version, selKey, initialView);
+  const dots = useGenrePoints(version);
+  const peek = useCallback((next: Selection) => prefetch(selectionKey(next)), [prefetch]);
+  // The wings are the likeliest first picks: fetch them once the page is idle.
+  useEffect(() => {
+    const go = () => IDLE_PREFETCH.forEach(prefetch);
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(go, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(go, 2000);
+    return () => window.clearTimeout(timer);
+  }, [prefetch]);
+  const { genres, families, wheels, bubbles: genreBubbles, text } = base;
+  const full = wheels.all;
   // The wing the wheel is opened into: the selected wing, or the open wing
   // while a family or genre inside it is selected.
   const inOpenWing =
@@ -618,13 +609,12 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
       (selection?.kind === 'family' &&
         full.families.some((f) => f.wing === openWing && f.family === selection.family)));
   const zoom: Wing | null = selection?.kind === 'wing' ? selection.wing : inOpenWing ? openWing : null;
+  const selectedGenre = selection?.kind === 'genre' ? selection.genre : undefined;
   // A selected genre keeps a slice of its own even when it's small enough
-  // to be folded into its family's "+N more".
-  const selectedGenreForWheel = selection?.kind === 'genre' ? selection.genre : undefined;
-  const shownWheel = useMemo(
-    () => (zoom || selectedGenreForWheel ? wheel(books, zoom, selectedGenreForWheel) : full),
-    [books, full, zoom, selectedGenreForWheel],
-  );
+  // to be folded into its family's "+N more": its view brings its own
+  // wheels (until it arrives, the shelf's wheel stands in).
+  const ownWheels = selectedGenre && current ? view.wheels : undefined;
+  const shownWheel = (zoom && ownWheels?.[zoom]) || ownWheels?.all || (zoom ? wheels[zoom] : full);
 
   // The wheel's handlers, steady between selections (see pick above).
   const choose = useCallback(
@@ -671,76 +661,36 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
   );
   const clearSelection = useCallback(() => choose(null), [choose]);
 
-  // Everything the selection decides, worked out once per selection: not
-  // again when a drill-down opens or the wheel opens a wing.
   const {
-    chosen,
     label,
-    f,
+    figures: f,
     lines,
     selectionGenres,
-    shownBubbles,
-    people,
+    bubbles: shownBubbles,
+    crowd: people,
     authors,
     series,
     baseline,
-    chosenDecades,
-    decadeRows,
+    decades: chosenDecades,
+    lengths: chosenLengths,
     oldest,
     newest,
-    chosenLengths,
-    lengthRows,
-    lead,
-    slim,
-  } = useMemo(() => {
-    const chosen = filterBooks(books, selection);
-    // 4. How the genres compare: the whole shelf's biggest genres, plus the
-    // selection's genres (one genre, or a family's) when they aren't among
-    // them, so what's selected always shows.
-    const selectionGenres =
-      selection?.kind === 'genre'
-        ? [selection.genre]
-        : selection?.kind === 'family'
-          ? Array.from(familyGenres(selection.family))
-          : [];
-    // 6. When: the selection's decades over the shelf's.
-    const chosenDecades = decades(chosen);
-    // 7. How long
-    const chosenLengths = lengths(chosen);
-    return {
-      chosen,
-      label: selection ? selectionLabel(selection) : undefined,
-      f: figures(chosen),
-      // The live lines speak for a selection; with none, the commentary covers it.
-      lines: selection ? liveLines(chosen, selection) : null,
-      selectionGenres,
-      shownBubbles: bubblesWith(books, genreBubbles, selectionGenres),
-      people: crowd(chosen),
-      // 5. Who wrote them
-      authors: topAuthors(chosen),
-      series: topSeries(chosen),
-      // What the drill-downs compare against: whatever the story shows now.
-      baseline: crowdAverage(chosen),
-      chosenDecades,
-      decadeRows: overlay(shelfDecades.rows, selection ? chosenDecades.rows : undefined),
-      ...oldestAndNewest(chosen),
-      chosenLengths,
-      lengthRows: overlay(shelfLengths.rows, selection ? chosenLengths.rows : undefined),
-      lead: longestBooks(chosen, 1)[0],
-      slim: slimmest(chosen),
-    };
-  }, [books, selection, genreBubbles, shelfDecades, shelfLengths]);
-  const selectedGenre = selection?.kind === 'genre' ? selection.genre : undefined;
+    longest: lead,
+    slimmest: slim,
+    drills,
+  } = view;
+  const decadeRows = chosenDecades.rows;
+  const lengthRows = chosenLengths.rows;
   const against = label ?? 'the shelf';
   // A drill-down stays open only while its row is still in the (filtered)
   // top 10, so a new selection quietly resets it.
   const authorRow = authors.rows.find((r) => r.label === authorPick);
+  const authorData = authorRow && drills.authors.find((d) => d.label === authorRow.label);
   const seriesRow = series.rows.find((r) => r.label === seriesPick);
+  const seriesData = seriesRow && drills.series.find((d) => d.label === seriesRow.label);
   // An open bar stays open only while it still has books in the selection.
-  const decadeBooks = decadePick ? booksInDecade(chosen, decadePick) : [];
-  const openDecade = decadeBooks.length > 0 ? decadePick : null;
-  const bandBooks = bandPick ? booksInLength(chosen, bandPick) : [];
-  const openBand = bandBooks.length > 0 ? bandPick : null;
+  const openDecade = decadePick ? drills.decades.find((d) => d.label === decadePick) : undefined;
+  const openBand = bandPick ? drills.lengths.find((d) => d.label === bandPick) : undefined;
 
   // The ruled entry, left to right.
   const entry: { head: string; value: string; unit?: string; note?: string }[] = [
@@ -756,11 +706,13 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
   ];
 
   return (
-    <div>
+    // While a picked view is slow to arrive (or didn't), the chapters still
+    // showing the last selection fade (globals.css, .story-chapters).
+    <div className="story-chapters" data-waiting={slow || failed ? '' : undefined} aria-busy={slow || undefined}>
       {/* The one announcement for a selection change (the five live lines
           below are plain text, so a change isn't read out five times). */}
       <p className="visually-hidden" role="status" aria-live="polite">
-        {selection ? `Showing ${selectionLabel(selection)}: ${plural(f.books, 'book')}.` : ''}
+        {selection && current ? `Showing ${selectionLabel(selection)}: ${plural(f.books, 'book')}.` : ''}
       </p>
 
       {/* "On this page": in the margin on wide screens, a row here on medium
@@ -821,6 +773,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           onFamily={onFamily}
           onGenre={onGenre}
           onClear={selection ? clearSelection : undefined}
+          onPeek={peek}
         />
         <p className="story-footnote">
           Inside, the two wings; then their families; outside, the genres. Picking a family or a genre follows every
@@ -834,6 +787,21 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
       </section>
 
       <FilterBar selection={selection} genres={genres} families={families} onChoose={choose} />
+      {/* Only when a view is slow to arrive or didn't: until then the last
+          one stays on screen. */}
+      {selection && failed && (
+        <p className="story-note" role="alert">
+          {selectionLabel(selection)} couldn&rsquo;t be loaded.{' '}
+          <button type="button" className="text-button" onClick={retry}>
+            Try again
+          </button>
+        </p>
+      )}
+      {selection && slow && (
+        <p className="story-note" role="status">
+          Loading {selectionLabel(selection)}&hellip;
+        </p>
+      )}
 
       {/* 4. How the genres compare */}
       <section className="story-block" aria-labelledby="story-compare">
@@ -843,7 +811,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
         <p className="prose">{text.compare}</p>
         <LiveLine text={lines?.compare} />
         {shownBubbles.rows.length > 0 && (
-          <BubbleChart rows={shownBubbles.rows} books={books} highlight={selectionGenres} />
+          <BubbleChart rows={shownBubbles.rows} points={dots.get} wantPoints={dots.want} highlight={selectionGenres} />
         )}
         <p className="story-footnote">
           The {genreBubbles.length} genres with the most books, each bubble sized by how many. Neither scale starts at
@@ -896,10 +864,10 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
             <h3 id="story-authors" className="story-subhead">
               Most-shelved authors
             </h3>
-            {authorRow ? (
+            {authorRow && authorData ? (
               <AuthorDrill
                 row={authorRow}
-                books={chosen}
+                d={authorData}
                 baseline={baseline}
                 against={against}
                 onBack={() => pick('author', null)}
@@ -932,10 +900,10 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
             <h3 id="story-series" className="story-subhead">
               Longest series
             </h3>
-            {seriesRow ? (
+            {seriesRow && seriesData ? (
               <SeriesDrill
                 row={seriesRow}
-                books={chosen}
+                d={seriesData}
                 baseline={baseline}
                 against={against}
                 onBack={() => pick('series', null)}
@@ -973,9 +941,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           <div>
             {openDecade ? (
               <DecadeDrill
-                decade={openDecade}
-                here={decadeBooks}
-                overall={chosen}
+                d={openDecade}
                 leaveOut={selectedGenre}
                 baseline={baseline}
                 against={against}
@@ -1008,7 +974,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           {oldest && (
             <div className="story-covers">
               <LabelledCard label="The oldest" detail={`first published ${oldest.year}`} book={oldest.book} />
-              {newest && newest.book !== oldest.book && (
+              {newest && (
                 <LabelledCard label="The newest" detail={`first published ${newest.year}`} book={newest.book} />
               )}
             </div>
@@ -1026,14 +992,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
         <div className="story-split">
           <div>
             {openBand ? (
-              <LengthDrill
-                band={openBand}
-                here={bandBooks}
-                leaveOut={selectedGenre}
-                baseline={baseline}
-                against={against}
-                onBack={() => pick('band', null)}
-              />
+              <LengthDrill d={openBand} baseline={baseline} against={against} onBack={() => pick('band', null)} />
             ) : (
               <>
                 <Hint>Tap or click a bar to zoom into its longest books.</Hint>
@@ -1060,10 +1019,8 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           </div>
           {lead && (
             <div className="story-covers">
-              <LabelledCard label="The longest" detail={`${number(lead.pages)} pages`} book={lead} />
-              {slim && slim !== lead && (
-                <LabelledCard label="The slimmest" detail={`${number(slim.pages)} pages`} book={slim} />
-              )}
+              <LabelledCard label="The longest" detail={`${number(lead.pages)} pages`} book={lead.book} />
+              {slim && <LabelledCard label="The slimmest" detail={`${number(slim.pages)} pages`} book={slim.book} />}
             </div>
           )}
         </div>

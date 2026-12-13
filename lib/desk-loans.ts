@@ -66,15 +66,20 @@ function toChoice(book: SearchBook): BookChoice {
   return { _id: book.id, bookId: book.bookId, title: book.title, author: book.author || undefined };
 }
 
+/** "b010", "B10" and "B0010" all become "B10", so leading zeros don't matter. */
+function callNumberKey(code: string): string {
+  return code.trim().toUpperCase().replace(/^([A-Z]+)0+(?=\d)/, '$1');
+}
+
 /**
- * Books matching a call number (exactly, any case) or every word of the
- * title (as the start of a word, any case). At most 20, by title. Empty
- * when Sanity isn't set up.
+ * Books matching a call number (any case, leading zeros optional) or every
+ * word of the title (as the start of a word, any case). At most 20, by
+ * title. Empty when Sanity isn't set up.
  */
 export async function searchBooks(query: string): Promise<BookChoice[]> {
   const term = query.trim().slice(0, 100);
   if (!term) return [];
-  const code = term.toUpperCase();
+  const code = callNumberKey(term);
   const words = term
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s'-]/gu, ' ')
@@ -85,7 +90,7 @@ export async function searchBooks(query: string): Promise<BookChoice[]> {
 
   return (await catalogBooks())
     .filter((book) => {
-      if (book.id.toUpperCase() === code || book.bookId?.toUpperCase() === code) return true;
+      if (callNumberKey(book.id) === code || (book.bookId && callNumberKey(book.bookId) === code)) return true;
       const title = book.title.toLowerCase();
       return words.length > 0 && words.every((word) => startsAWord(title, word));
     })

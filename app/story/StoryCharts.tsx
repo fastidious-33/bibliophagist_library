@@ -29,7 +29,6 @@ import { useThemeColors, type ThemeColors } from '@/hooks/useThemeColors';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import {
   WING_LABEL,
-  genreBookPoints,
   oneIn,
   type Bubble,
   type CareerPoint,
@@ -37,12 +36,13 @@ import {
   type MixRow,
   type OverlayRow,
   type Ranked,
+  type Selection,
   type Wheel,
   type WheelFamily,
   type WheelSlice,
-  type StoryBook,
   type Wing,
 } from '@/lib/story';
+import type { GenrePoints } from '@/lib/story-view';
 
 ChartJS.register(
   ArcElement,
@@ -561,19 +561,65 @@ const bubbleLabels: Plugin<'bubble'> = {
  */
 function BubbleChart({
   rows,
-  books,
+  points,
+  wantPoints,
   highlight = [],
 }: {
   rows: Bubble[];
-  books: StoryBook[];
+  /** A genre's books as dots, once fetched (app/story/useStoryView.ts). */
+  points: (genre: string) => { data?: GenrePoints; failed: boolean };
+  /** Fetch a genre's dots: on pointing at its bubble, so they're usually here by the click. */
+  wantPoints: (genre: string) => void;
   /** The selection's genres (one genre, or a family's): bold, the rest fade. */
   highlight?: string[];
 }) {
   const [drilled, setDrilled] = useState<string | null>(null);
-  return drilled ? (
-    <GenreBooks genre={drilled} books={books} onBack={() => setDrilled(null)} />
+  const open = (genre: string) => {
+    wantPoints(genre);
+    setDrilled(genre);
+  };
+  if (!drilled) return <GenreBubbles rows={rows} highlight={highlight} onOpen={open} onPeek={wantPoints} />;
+  const got = points(drilled);
+  return got.data ? (
+    <GenreBooks genre={drilled} genrePoints={got.data} onBack={() => setDrilled(null)} />
   ) : (
-    <GenreBubbles rows={rows} highlight={highlight} onOpen={setDrilled} />
+    <GenrePending
+      genre={drilled}
+      failed={got.failed}
+      onRetry={() => wantPoints(drilled)}
+      onBack={() => setDrilled(null)}
+    />
+  );
+}
+
+/** An opened bubble whose books are still on their way (or didn't come). */
+function GenrePending({
+  genre,
+  failed,
+  onRetry,
+  onBack,
+}: {
+  genre: string;
+  failed: boolean;
+  onRetry: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="story-panel" role="region" aria-label={genre} aria-busy={!failed}>
+      <Breadcrumb back="All genres" title={genre} onBack={onBack} />
+      {failed ? (
+        <p className="story-note" role="alert">
+          Its books couldn&rsquo;t be loaded.{' '}
+          <button type="button" className="text-button" onClick={onRetry}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        <p className="story-note" role="status">
+          Loading its books&hellip;
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -581,10 +627,13 @@ function GenreBubbles({
   rows,
   highlight,
   onOpen,
+  onPeek,
 }: {
   rows: Bubble[];
   highlight: string[];
   onOpen: (genre: string) => void;
+  /** Pointed at (or touched): the bubble is likely to be opened next. */
+  onPeek: (genre: string) => void;
 }) {
   // Any of the selection's genres on the chart: those stay bold, the rest fade.
   const selected = highlight.some((g) => rows.some((r) => r.genre === g));
@@ -650,6 +699,8 @@ function GenreBubbles({
     onHover: (e, elements) => {
       const target = e.native?.target as HTMLElement | undefined;
       if (target) target.style.cursor = elements.length ? 'pointer' : 'default';
+      const row = byPoint[elements[0]?.index ?? -1];
+      if (row) onPeek(row.genre);
     },
     plugins: {
       legend: { display: false },
@@ -714,9 +765,9 @@ function GenreBubbles({
 }
 
 /** One genre's books as dots: pages across, Goodreads average up. */
-function GenreBooks({ genre, books, onBack }: { genre: string; books: StoryBook[]; onBack: () => void }) {
+function GenreBooks({ genre, genrePoints, onBack }: { genre: string; genrePoints: GenrePoints; onBack: () => void }) {
   const { c, animation, grid, font, tooltip } = useChartStyle();
-  const { points, left } = genreBookPoints(books, genre);
+  const { points, left } = genrePoints;
   const xs = points.map((p) => p.pages);
   const ys = points.map((p) => p.rating);
   const xMin = Math.max(0, Math.floor((Math.min(...xs) - 30) / 50) * 50);
@@ -1617,6 +1668,7 @@ function WheelChart({
   onFamily,
   onGenre,
   onClear,
+  onPeek,
 }: {
   wheel: Wheel;
   zoom: Wing | null;
@@ -1629,6 +1681,8 @@ function WheelChart({
   onGenre: (genre: string) => void;
   /** Given while something is selected: a tap in the empty centre clears it. */
   onClear?: () => void;
+  /** A slice pointed at (or touched): what's likely to be picked next, to fetch ahead. */
+  onPeek?: (selection: Selection) => void;
 }) {
   const { c, animation, tooltip } = useChartStyle();
   // Phones only: the full key folds behind "All genres", with a one-line
@@ -1783,6 +1837,17 @@ function WheelChart({
       const el = elements[0];
       const pointer = el ? clickable(el.datasetIndex, el.index) : Boolean(onClear) && inHole(e, chart);
       target.style.cursor = pointer ? 'pointer' : 'default';
+      if (!el || !onPeek || !pointer) return;
+      if (el.datasetIndex === RING.wings) {
+        const w = wheel.wings[el.index];
+        if (w) onPeek({ kind: 'wing', wing: w.wing });
+      } else if (el.datasetIndex === RING.families) {
+        const f = wheel.families[el.index];
+        if (f) onPeek({ kind: 'family', family: f.family });
+      } else {
+        const genre = wheel.slices[el.index]?.genre;
+        if (genre) onPeek({ kind: 'genre', genre });
+      }
     },
     plugins: {
       legend: { display: false },

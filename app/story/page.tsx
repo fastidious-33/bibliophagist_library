@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getAllBooks } from '@/lib/search';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
-import { glance, toStoryBook } from '@/lib/story';
+import { glance } from '@/lib/story';
+import { getStoryData } from '@/lib/story-server';
+import { storyView } from '@/lib/story-view';
 import Story from './Story';
 
 export const metadata: Metadata = {
@@ -25,15 +26,16 @@ const number = (n: number) => n.toLocaleString('en-GB');
 const plural = (n: number, word: string, many = `${word}s`) => `${number(n)} ${n === 1 ? word : many}`;
 
 /**
- * The server draws the whole, unfiltered story; Story (a client component)
- * gets the book list and does any filtering in the browser, so this page
- * stays cached whatever selection a visitor makes.
+ * The server draws the whole, unfiltered story and sends Story (a client
+ * component) only what it draws from: the shelf-wide base, the whole
+ * shelf's view and the book list's version, never the list itself. Any
+ * other selection's view is fetched from /api/story/view under that
+ * version, so this page stays cached whatever a visitor picks.
  */
 export default async function StoryPage() {
   // Not caught on purpose: a failed load throws to app/story/error.tsx, so a
   // Sanity blip is never cached as an "empty" story for the revalidate window.
-  // Only the fields the story reads go to the browser (lib/story.ts StoryBook).
-  const books = (await getAllBooks()).map(toStoryBook);
+  const { version, books, base } = await getStoryData();
 
   const g = glance(books);
   // Dated on the server, when the page was built, so the browser doesn't
@@ -68,7 +70,7 @@ export default async function StoryPage() {
       {g.books === 0 ? (
         <p className="room-empty">No books are on the shelves yet.</p>
       ) : (
-        <Story books={books} tallied={tallied} />
+        <Story base={base} initialView={storyView(books, null, base)} version={version} tallied={tallied} />
       )}
 
       <div className="back-row">

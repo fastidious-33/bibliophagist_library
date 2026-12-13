@@ -128,7 +128,14 @@ librarian's digest. `/api/health` reports it too.
   refresh happens on the *next* visit after 60s, so on a quiet day an edit
   that no tag covers may take longer than a minute to show up.
 - Book detail pages are prerendered at build time via
-  `generateStaticParams`, and new ones render on demand.
+  `generateStaticParams`: the 1,000 most recently added (today, every book),
+  so deploys stay quick however big the library grows. The rest render on
+  their first visit and are cached from then on.
+- The shared list of every book (`getAllBooks`, `lib/search/sanity.ts`) is
+  cached in chunks of 2,000 books, each starting after the last id of the one
+  before. Next won't cache an entry over 2 MB (it skips it in production and
+  throws in dev), and one list would pass that at about 5,000 books. Under
+  2,000 books it's one chunk and one query.
 - Who's signed in is worked out in the browser, so every public page stays
   cached for everyone. The login cookie can't be read by pages, so a second
   cookie, `library-signed-in` (a random value, `lib/auth/hint.ts`), says
@@ -145,6 +152,61 @@ librarian's digest. `/api/health` reports it too.
   reached, a room shows an honest "… to come." line; there is no hardcoded
   fallback.
 
+### The Story of the Shelves: counted on the server
+
+`/story` retells the whole library for any wing, family or genre: figures,
+written lines, a wheel, bubbles, histograms, and about 40 drill-downs per
+selection (an author's career, a series' arc, a decade's genre mix, a length
+bar's longest books). It used to send every book to the browser and count
+there. Instant, but the download grew with every book (36 KB compressed at
+667 books, heading for about 270 KB at 5,000) and phones redid all the
+counting on each visit. Now the server counts, and the page fetches one
+selection at a time, without giving up the instant feel:
+
+- **One function makes a view.** `storyView(books, selection, base)`
+  (`lib/story-view.ts`) returns everything the page draws for a selection,
+  drill-downs included, so opening one never waits on the network.
+  `storyBase()` holds what no selection changes. Both are built from the
+  counting functions in `lib/story.ts`. The move was checked with a script
+  that compared the old in-page numbers with `storyView()` across all 60
+  selections of the real catalog: 3,081 checks, no differences.
+- **Versioned addresses instead of cache-clearing.** The page carries a
+  fingerprint of the book list (every id and edit time, plus the deployment:
+  `storyVersion()`). Views are fetched as
+  `/api/story/view?s=genre:<name>&v=<version>`. A publish changes the
+  version, so the page asks for new addresses, and an address's answer never
+  changes. That lets Vercel's edge keep it for a year and the browser for an
+  hour, with nothing to purge. A request with an old version is answered with
+  today's numbers but not cached under the old address.
+- **Fetching ahead.** Pointing at (or touching) a wheel slice fetches its view,
+  and a bubble its dots. The wings' views load when the browser is idle.
+  Answers are kept for the visit (`app/story/useStoryView.ts`), so going
+  back is instant. A request the visitor clicked past isn't cancelled: its
+  answer is kept for if they come back.
+- **Nothing goes blank.** The current view stays on screen until the next
+  arrives. "Loading …" shows only after 150 ms, and a failed fetch offers
+  "Try again". The page arrives with the whole shelf's view, so the first
+  drill-downs need no fetch at all.
+- **Only real selections are cached.** `parseSelectionKey()` rejects
+  malformed keys (400). A genre or family that isn't on the shelves is
+  answered (no books, as a `?genre=` link to one has always shown) but never
+  cached, so made-up addresses can't fill the cache.
+- **The one list that grows,** a genre's books as dots in the bubble chart,
+  has its own route (`/api/story/genre-books`), fetched only when wanted.
+
+Measured on the 667-book export: the page's data fell from 36.2 KB to
+17.7 KB compressed, and stays about that size as the library grows (it holds
+genres, wheels and top-10s, not books). A click fetches 4.1 KB (typical) to
+14.2 KB. The trade-off: the first click on a selection after a publish or a
+deploy waits for the server, once per region (about 0.1–0.3 s, longer if the
+function has to start up); fetching ahead and the loading line hide most of
+it. There's deliberately no standing warning for visitors: the loading line
+covers it, and a warning would make the page feel slower than it is. If those
+first clicks ever feel slow, the fix is noted in the backlog (warm the views
+after a publish). On the server, `getStoryData()` (`lib/story-server.ts`)
+works out the base once per version per instance, so a view request only
+counts its own selection.
+
 ---
 
 ## Routes
@@ -159,7 +221,7 @@ librarian's digest. `/api/health` reports it too.
 | `/catalog/genres/[slug]` | One genre: its books, picks and related genres. ISR, static params from the tags |
 | `/catalog/random` | Redirects to a random book. Always dynamic |
 | `/borrow` | How to borrow, the rules, the rights of the reader |
-| `/story` | The Story of the Shelves: what the catalog is made of, in chapters with charts. The server draws the whole shelf from the cached book list; `?genre=` / `?wing=` selections are read in the browser (`app/story/Story.tsx`). `/ledger` redirects here |
+| `/story` | The Story of the Shelves: what the catalog is made of, in chapters with charts. The server draws the whole shelf; `?genre=` / `?family=` / `?wing=` selections are read in the browser, which fetches each selection's view from `/api/story/view` (see "The Story of the Shelves: counted on the server" above). `/ledger` redirects here |
 | `/librarian` | The librarian: portrait, bio, and the rooms below |
 | `/librarian/writings`, `/featured`, `/saved`, `/music` | The rooms. Lists and intros from Sanity (Heading → Subheading → Entry, `lib/sanity/content.ts`) |
 | `/librarian/body-art` | Body art. Text and photos hardcoded in `lib/librarian.ts` |
