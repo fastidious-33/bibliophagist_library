@@ -19,7 +19,13 @@ export const metadata: Metadata = {
 function InkPhoto({ ink }: { ink: Ink }) {
   return (
     <figure className="ink-photo">
-      <Image src={ink.src} width={ink.width} height={ink.height} alt={ink.alt} sizes="(max-width: 760px) 100vw, 420px" />
+      <Image
+        src={ink.src}
+        width={ink.width}
+        height={ink.height}
+        alt={ink.alt}
+        sizes="(max-width: 760px) 100vw, 420px"
+      />
     </figure>
   );
 }

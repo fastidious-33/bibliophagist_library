@@ -79,9 +79,8 @@ export default async function MembersPage({
       )}
       {first(params.removed) === 'login-kept' && (
         <p className="desk-warning" role="status">
-          Removed, but their sign-in couldn&rsquo;t be deleted: make your own login an admin in Neon (Auth →
-          Users → ⋯ → Make admin) for next time. Signing in, they&rsquo;d only see &ldquo;Join the
-          library&rdquo;.
+          Removed, but their sign-in couldn&rsquo;t be deleted: make your own login an admin in Neon (Auth → Users → ⋯ →
+          Make admin) for next time. Signing in, they&rsquo;d only see &ldquo;Join the library&rdquo;.
         </p>
       )}
 
@@ -89,8 +88,8 @@ export default async function MembersPage({
 
       {archive && (
         <p className="desk-empty">
-          Declined sign-ups stay here for 30 days, then are deleted automatically. Change someone&rsquo;s stage
-          to take them out of the archive.
+          Declined sign-ups stay here for 30 days, then are deleted automatically. Change someone&rsquo;s stage to take
+          them out of the archive.
         </p>
       )}
 
@@ -117,8 +116,8 @@ export default async function MembersPage({
       <details className="desk-add">
         <summary className="btn btn-primary">Add a member</summary>
         <p className="desk-empty">
-          For people who&rsquo;ll never use the Join form, or who already have a book. If they sign in later
-          with the same email, this record becomes theirs.
+          For people who&rsquo;ll never use the Join form, or who already have a book. If they sign in later with the
+          same email, this record becomes theirs.
         </p>
         <DeskForm action={addMember} submit="Add member" busy="Adding…" className="desk-form">
           <MemberFields />

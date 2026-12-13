@@ -174,7 +174,8 @@ function profile(kind: 'instagram' | 'linkedin', value: string | null): ReactNod
   const text = value!.trim();
   let href: string | null = null;
   if (/^https?:\/\//i.test(text)) href = text;
-  else if (kind === 'instagram' && /^@?[\w.]{1,30}$/.test(text)) href = `https://www.instagram.com/${text.replace(/^@/, '')}/`;
+  else if (kind === 'instagram' && /^@?[\w.]{1,30}$/.test(text))
+    href = `https://www.instagram.com/${text.replace(/^@/, '')}/`;
   else if (kind === 'linkedin' && /^(www\.)?linkedin\.com\//i.test(text)) href = `https://${text}`;
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -198,7 +199,14 @@ function SignUpCard({ item }: { item: SignUpItem }) {
       contact={<Contact person={item.person} />}
       actions={
         <>
-          <InboxButton action={approveSignUpsAction} fields={fields} label="Approve" busy="Approving…" stamp="Approved" shortcut="a" />
+          <InboxButton
+            action={approveSignUpsAction}
+            fields={fields}
+            label="Approve"
+            busy="Approving…"
+            stamp="Approved"
+            shortcut="a"
+          />
           <DeclinePanel
             action={declineSignUpsAction}
             fields={fields}
@@ -294,7 +302,14 @@ function RequestsCard({ item }: { item: RequestsItem }) {
               stamp="Accepted"
               shortcut="a"
             />
-            <DeclinePanel action={declineRequestsAction} fields={allIds} label="Decline all" send="Decline all" shortcut chips={REQUEST_REASONS} />
+            <DeclinePanel
+              action={declineRequestsAction}
+              fields={allIds}
+              label="Decline all"
+              send="Decline all"
+              shortcut
+              chips={REQUEST_REASONS}
+            />
           </>
         ) : null
       }
@@ -370,12 +385,24 @@ function SetAsideCard({ item }: { item: SetAsideItem }) {
     />
   );
   const lend = (
-    <Link key="lend" href={`/desk/lend?request=${r.id}`} className={`btn ${item.stage === 'release' ? 'btn-secondary' : 'btn-primary'}`}>
+    <Link
+      key="lend"
+      href={`/desk/lend?request=${r.id}`}
+      className={`btn ${item.stage === 'release' ? 'btn-secondary' : 'btn-primary'}`}
+    >
       Lend it
     </Link>
   );
   const more = (
-    <InboxButton key="more" action={extendSetAsideAction} fields={fields} label="+7 days" busy="Extending…" stamp="Extended" variant="secondary" />
+    <InboxButton
+      key="more"
+      action={extendSetAsideAction}
+      fields={fields}
+      label="+7 days"
+      busy="Extending…"
+      stamp="Extended"
+      variant="secondary"
+    />
   );
   return (
     <Card
@@ -387,7 +414,12 @@ function SetAsideCard({ item }: { item: SetAsideItem }) {
           ? `For ${item.person.name}. The pickup window ends ${day(r.set_aside_until)}. Release it?`
           : `For ${item.person.name}, until ${day(r.set_aside_until)}. A week on and not collected: nudge them?`
       }
-      contact={<Contact person={item.person} message={MESSAGES.setAside(item.person.name, r.book_title, day(r.set_aside_until))} />}
+      contact={
+        <Contact
+          person={item.person}
+          message={MESSAGES.setAside(item.person.name, r.book_title, day(r.set_aside_until))}
+        />
+      }
       actions={item.stage === 'release' ? [release, more, lend] : [lend, more, release]}
     >
       <Facts
@@ -419,11 +451,16 @@ function OverdueCard({ item }: { item: OverdueItem }) {
       title={loan.book_title}
       sub={
         <>
-          With {item.person.name} · <span className="desk-late">{late} {late === 1 ? 'day' : 'days'} late</span>, was due{' '}
-          {day(loan.due_at)}
+          With {item.person.name} ·{' '}
+          <span className="desk-late">
+            {late} {late === 1 ? 'day' : 'days'} late
+          </span>
+          , was due {day(loan.due_at)}
         </>
       }
-      contact={<Contact person={item.person} message={MESSAGES.overdue(item.person.name, loan.book_title, day(loan.due_at))} />}
+      contact={
+        <Contact person={item.person} message={MESSAGES.overdue(item.person.name, loan.book_title, day(loan.due_at))} />
+      }
       actions={
         <>
           <InboxButton
@@ -488,7 +525,14 @@ function ChangeCard({ item }: { item: ChangeItem }) {
       contact={<Contact person={item.person} />}
       actions={
         <>
-          <InboxButton action={approveDetailsChange} fields={ids} label="Approve" busy="Approving…" stamp="Approved" shortcut="a" />
+          <InboxButton
+            action={approveDetailsChange}
+            fields={ids}
+            label="Approve"
+            busy="Approving…"
+            stamp="Approved"
+            shortcut="a"
+          />
           <DeclinePanel
             action={declineDetailsChange}
             fields={ids}
@@ -755,8 +799,8 @@ function KeeperCard({ item }: { item: KeeperItem }) {
         ]}
       />
       <p className="inbox-note">
-        Keepers can mark places checked, closed or moved, fix their facts and add places. Changes go live at once;
-        you see each one at the desk and can undo it.
+        Keepers can mark places checked, closed or moved, fix their facts and add places. Changes go live at once; you
+        see each one at the desk and can undo it.
       </p>
     </Card>
   );
@@ -797,7 +841,10 @@ function MoreTimeCard({ item }: { item: MoreTimeItem }) {
         rows={[
           ['Due now', day(item.loan.due_at)],
           ['If approved', day(item.ask.new_due_on)],
-          ['Lent', `${day(item.loan.lent_at)}${item.loan.extended_count > 0 ? ` · extended ${item.loan.extended_count}×` : ''}`],
+          [
+            'Lent',
+            `${day(item.loan.lent_at)}${item.loan.extended_count > 0 ? ` · extended ${item.loan.extended_count}×` : ''}`,
+          ],
           ['Asks', `${item.ask.asks} of ${MAX_MORE_TIME_ASKS} on this book`],
         ]}
       />

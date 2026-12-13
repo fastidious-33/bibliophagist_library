@@ -26,11 +26,14 @@ interface Props {
  */
 export default function AskMoreTime({ loanId, asks, maxAsks, lastAsk }: Props) {
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<MoreTimeState, FormData>(async (previous, form) => {
-    const result = await askMoreTime(previous, form);
-    if (result.status === 'sent') setOpen(false);
-    return result;
-  }, { status: 'idle' });
+  const [state, formAction, pending] = useActionState<MoreTimeState, FormData>(
+    async (previous, form) => {
+      const result = await askMoreTime(previous, form);
+      if (result.status === 'sent') setOpen(false);
+      return result;
+    },
+    { status: 'idle' },
+  );
 
   if (lastAsk?.status === 'pending') {
     return (
@@ -52,7 +55,9 @@ export default function AskMoreTime({ loanId, asks, maxAsks, lastAsk }: Props) {
     return (
       <>
         {declined}
-        <p className="more-time-state">You&rsquo;ve asked {maxAsks} times for this book. Message me if you need longer.</p>
+        <p className="more-time-state">
+          You&rsquo;ve asked {maxAsks} times for this book. Message me if you need longer.
+        </p>
       </>
     );
   }

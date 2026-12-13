@@ -35,13 +35,7 @@ export default function PaintedCard({
     <Link href={href} className="tab-card tab-card--painted">
       {/* Decorative here: the label names the link; the painting's own
           caption appears on the page it leads to. */}
-      <Image
-        src={painting.src}
-        alt=""
-        fill
-        sizes="(max-width: 640px) 100vw, 340px"
-        className="tab-card-painting"
-      />
+      <Image src={painting.src} alt="" fill sizes="(max-width: 640px) 100vw, 340px" className="tab-card-painting" />
       <span className="tab-card-label">
         <span className="tab-card-title">{title}</span>
         <span className="tab-card-blurb">{blurb}</span>

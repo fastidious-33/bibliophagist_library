@@ -68,8 +68,8 @@ export default async function CatalogPage({
       <div className="genre-hero">
         <Painting slot="catalog" priority sizes="(max-width: 760px) 100vw, 420px" />
         <p className="prose prose-lg">
-          Every book on the shelves, by title, author or tag. Search for something particular,
-          or pull a book at random and see where it takes you.
+          Every book on the shelves, by title, author or tag. Search for something particular, or pull a book at random
+          and see where it takes you.
         </p>
       </div>
 

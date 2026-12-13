@@ -127,7 +127,7 @@ const loadIndex = unstable_cache(
     return (raw || []).map(toSearchBook).filter((b): b is SearchBook => b !== null);
   },
   ['books-search-index'],
-  { tags: [BOOKS_TAG], revalidate: 86400 }
+  { tags: [BOOKS_TAG], revalidate: 86400 },
 );
 
 async function getIndex(): Promise<SearchBook[]> {
@@ -293,7 +293,7 @@ function readFilters(searchParams: URLSearchParams): Filters {
       searchParams
         .getAll('series')
         .map(cleanSeries)
-        .filter((s): s is string => s !== undefined)
+        .filter((s): s is string => s !== undefined),
     ),
     bands: searchParams.getAll('band').filter((id) => BAND_BY_ID.has(id)),
   };
@@ -320,7 +320,7 @@ function countValues(values: Iterable<string>): FacetCount[] {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
   return Array.from(counts, ([value, count]) => ({ value, count })).sort(
-    (a, b) => b.count - a.count || a.value.localeCompare(b.value)
+    (a, b) => b.count - a.count || a.value.localeCompare(b.value),
   );
 }
 
@@ -386,9 +386,7 @@ function sortResults(results: Scored[], sortId: string, hasQuery: boolean): void
 // Entry point
 // ---------------------------------------------------------------------------
 
-export async function searchBooksInSanity(
-  searchParams: URLSearchParams
-): Promise<BooksSearchResponse> {
+export async function searchBooksInSanity(searchParams: URLSearchParams): Promise<BooksSearchResponse> {
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const tokens = toTokens(tokenize(searchParams.get('q')?.trim() || ''));
   const filters = readFilters(searchParams);
@@ -402,7 +400,7 @@ export async function searchBooksInSanity(
       : index.map((book) => scoreBook(book, tokens, index.length)).filter((s): s is Scored => s !== null);
 
   const results = queried.filter(
-    (s) => passesTags(s.book, filters) && passesSeries(s.book, filters) && passesBands(s.book, filters)
+    (s) => passesTags(s.book, filters) && passesSeries(s.book, filters) && passesBands(s.book, filters),
   );
   sortResults(results, searchParams.get('sort') || 'relevance', tokens.length > 0);
 
@@ -410,24 +408,22 @@ export async function searchBooksInSanity(
   const totalPages = Math.max(1, Math.ceil(found / PAGE_SIZE));
   const books: BookHit[] = results
     .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-    .map(({ book, matched }) =>
-      matched && Object.keys(matched).length > 0 ? { ...book, matched } : { ...book }
-    );
+    .map(({ book, matched }) => (matched && Object.keys(matched).length > 0 ? { ...book, matched } : { ...book }));
 
   // Disjunctive options: each filter's list ignores its own selection.
   const options = {
     tags: facetValues(
       queried.filter((s) => passesSeries(s.book, filters) && passesBands(s.book, filters)).map((s) => s.book),
-      'tags'
+      'tags',
     ).map((f) => f.value),
     series: countValues(
       queried
         .filter((s) => passesTags(s.book, filters) && passesBands(s.book, filters))
         .map((s) => s.book.series)
-        .filter((s): s is string => s !== undefined)
+        .filter((s): s is string => s !== undefined),
     ).map((f) => f.value),
     bands: bandsPresent(
-      queried.filter((s) => passesTags(s.book, filters) && passesSeries(s.book, filters)).map((s) => s.book)
+      queried.filter((s) => passesTags(s.book, filters) && passesSeries(s.book, filters)).map((s) => s.book),
     ),
   };
 

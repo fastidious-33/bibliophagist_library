@@ -76,7 +76,7 @@ export default function PageIndex({ items, phoneOnly = false }: { items: PageInd
         const hit = entries.find((entry) => entry.isIntersecting);
         if (hit) setActive(hit.target.id);
       },
-      { rootMargin: '-40% 0px -55% 0px' }
+      { rootMargin: '-40% 0px -55% 0px' },
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();

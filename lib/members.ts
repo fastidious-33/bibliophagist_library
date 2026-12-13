@@ -202,9 +202,7 @@ export function recentChangeDecisions(memberId: string) {
 
 /** Closed when the last MAX_DECLINED_CHANGES decisions were all declines. */
 export function changeRequestsClosed(decisions: Record<string, unknown>[]): boolean {
-  return (
-    decisions.length >= MAX_DECLINED_CHANGES && decisions.every((d) => d.status === 'declined')
-  );
+  return decisions.length >= MAX_DECLINED_CHANGES && decisions.every((d) => d.status === 'declined');
 }
 
 /**

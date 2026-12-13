@@ -175,5 +175,5 @@ export function suggestionPrefill(
 /** An open suggestion's kind (new place or "Something wrong?"), or null if it's closed or gone. */
 export async function suggestionKind(id: string): Promise<'new' | 'fix' | null> {
   const rows = await db()`select kind from place_suggestions where id = ${id} and status = 'new'`;
-  return ((rows[0] as { kind?: 'new' | 'fix' } | undefined)?.kind) ?? null;
+  return (rows[0] as { kind?: 'new' | 'fix' } | undefined)?.kind ?? null;
 }

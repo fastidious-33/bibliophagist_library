@@ -5,7 +5,8 @@ import { PAINTINGS, type Painting } from '@/lib/paintings';
 
 export const metadata: Metadata = {
   title: 'Sources',
-  description: 'The paintings, textures, type, book data and open-source software this site borrows, and where each came from.',
+  description:
+    'The paintings, textures, type, book data and open-source software this site borrows, and where each came from.',
 };
 
 /**
@@ -27,8 +28,8 @@ export default function SourcesPage() {
 
       <div className="prose sources">
         <p className="prose-lg">
-          Everything here I didn&rsquo;t make myself: where it came from, and on what terms. Nearly all of it was
-          made free for anyone to use, and the site is better for it. Thank you.
+          Everything here I didn&rsquo;t make myself: where it came from, and on what terms. Nearly all of it was made
+          free for anyone to use, and the site is better for it. Thank you.
         </p>
 
         <h2 className="subhead">Paintings</h2>
@@ -67,8 +68,8 @@ export default function SourcesPage() {
         <h2 className="subhead">Books</h2>
         <ul>
           <li>
-            <Out href="https://openlibrary.org/">Open Library</Out>: most of the covers, and details such as the
-            year a book was first published.
+            <Out href="https://openlibrary.org/">Open Library</Out>: most of the covers, and details such as the year a
+            book was first published.
           </li>
           <li>
             <Out href="https://www.goodreads.com/">Goodreads</Out>: the catalog began as my shelves there, and each
@@ -79,16 +80,16 @@ export default function SourcesPage() {
         <h2 className="subhead">Type</h2>
         <ul>
           <li>
-            <Out href="https://velvetyne.fr/fonts/basteleur/">Basteleur</Out>, from Velvetyne (SIL Open Font
-            License): the titles.
+            <Out href="https://velvetyne.fr/fonts/basteleur/">Basteleur</Out>, from Velvetyne (SIL Open Font License):
+            the titles.
           </li>
           <li>
             <Out href="https://www.fontshare.com/fonts/gambetta">Gambetta</Out>, from the Indian Type Foundry via
             Fontshare (free font licence): the text.
           </li>
           <li>
-            <Out href="https://fonts.google.com/specimen/Pinyon+Script">Pinyon Script</Out>, from Google Fonts (SIL
-            Open Font License): the librarian&rsquo;s handwriting.
+            <Out href="https://fonts.google.com/specimen/Pinyon+Script">Pinyon Script</Out>, from Google Fonts (SIL Open
+            Font License): the librarian&rsquo;s handwriting.
           </li>
         </ul>
 
@@ -113,8 +114,8 @@ export default function SourcesPage() {
         <h2 className="subhead">Open-source software</h2>
         <ul>
           <li>
-            <Out href="https://nextjs.org/">Next.js</Out> and <Out href="https://react.dev/">React</Out> (MIT): the
-            site itself.
+            <Out href="https://nextjs.org/">Next.js</Out> and <Out href="https://react.dev/">React</Out> (MIT): the site
+            itself.
           </li>
           <li>
             <Out href="https://www.sanity.io/">Sanity Studio</Out> (MIT): where the catalog is kept.
@@ -130,8 +131,8 @@ export default function SourcesPage() {
         <h2 className="subhead">Looked at, not used yet</h2>
         <ul>
           <li>
-            <Out href="https://arkivism.com/">Arkivism</Out>: a search across millions of public-domain images, for
-            the next paintings to hang.
+            <Out href="https://arkivism.com/">Arkivism</Out>: a search across millions of public-domain images, for the
+            next paintings to hang.
           </li>
           <li>
             <Out href="https://phosphoricons.com/">Phosphor</Out> (MIT): an icon set, considered for the site and set

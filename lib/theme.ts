@@ -8,7 +8,5 @@ export const THEME_COLORS = {
 } as const;
 
 export function applyThemeColor(theme: 'light' | 'dark') {
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', THEME_COLORS[theme]);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
 }

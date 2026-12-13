@@ -137,16 +137,14 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   font-kerning: normal;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* Lamp-light: a faint warm pool at the top of the page after dark. */
 [data-theme='dark'] body {
-  background-image: radial-gradient(
-    ellipse 90% 520px at 50% 0%,
-    rgba(255, 196, 128, 0.07),
-    transparent 70%
-  );
+  background-image: radial-gradient(ellipse 90% 520px at 50% 0%, rgba(255, 196, 128, 0.07), transparent 70%);
   background-repeat: no-repeat;
 }
 
@@ -412,7 +410,9 @@ mark {
   color: var(--charcoal);
   padding: 0.3rem 0 0.2rem;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .primary-nav-link:hover {
@@ -448,7 +448,9 @@ mark {
   color: var(--charcoal);
   padding: 0.25rem 0 0.15rem;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .account-link:hover,
@@ -466,7 +468,6 @@ mark {
     top: 0.2rem;
   }
 }
-
 
 /* ---------- Footer ---------- */
 
@@ -606,7 +607,9 @@ mark {
   display: inline-block;
   border: 1.5px solid var(--ink);
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
 }
 
 .btn-primary {
@@ -679,11 +682,7 @@ mark {
 .painting-frame--empty {
   aspect-ratio: 4 / 3;
   background-color: var(--kraft);
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(var(--charcoal-rgb), 0.05) 0 1px,
-    transparent 1px 10px
-  );
+  background-image: repeating-linear-gradient(45deg, rgba(var(--charcoal-rgb), 0.05) 0 1px, transparent 1px 10px);
 }
 
 /* The small card beside a painting in a gallery: title in italic, then
@@ -890,7 +889,9 @@ mark {
 .door-inside-picture {
   object-fit: cover;
   filter: brightness(0.85) saturate(0.95);
-  transition: transform 2.4s cubic-bezier(0.2, 0.6, 0.2, 1), filter 1.8s ease;
+  transition:
+    transform 2.4s cubic-bezier(0.2, 0.6, 0.2, 1),
+    filter 1.8s ease;
 }
 
 [data-theme='dark'] .door-inside-picture {
@@ -913,7 +914,8 @@ mark {
 .door-inside-light {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 196, 120, 0.22), transparent 70%),
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(255, 196, 120, 0.22), transparent 70%),
     radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.6));
   opacity: 0.7;
   transition: opacity 1.8s ease;
@@ -946,9 +948,12 @@ mark {
   padding: 0.16rem 0.75rem 0.12rem;
   border: 0.16rem solid transparent;
   border-radius: 2px;
-  background: linear-gradient(#efe6cc, #e2d4b0) padding-box,
+  background:
+    linear-gradient(#efe6cc, #e2d4b0) padding-box,
     linear-gradient(160deg, #e6cd8a, #b8954a 45%, #7a5a22) border-box;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.5);
   color: #2b1d14;
   font-family: var(--font-label);
   font-weight: 700;
@@ -982,7 +987,8 @@ mark {
 /* Where the lever book stood: the bookcase's walnut back panel, in the
    shadow of the books either side and the shelf above (not a black hole). */
 .bookshelf-wall-gap {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.25) 35%, rgba(0, 0, 0, 0.45)),
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.25) 35%, rgba(0, 0, 0, 0.45)),
     linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 28%, transparent 72%, rgba(0, 0, 0, 0.55)),
     var(--wood-surface);
   box-shadow: inset 0 6px 8px rgba(0, 0, 0, 0.6);
@@ -990,7 +996,8 @@ mark {
 
 /* At night the walnut is already dark, so lighter shadow: still wood. */
 [data-theme='dark'] .bookshelf-wall-gap {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.08) 35%, rgba(0, 0, 0, 0.22)),
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.08) 35%, rgba(0, 0, 0, 0.22)),
     linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 28%, transparent 72%, rgba(0, 0, 0, 0.3)),
     var(--wood-surface);
   box-shadow: inset 0 5px 7px rgba(0, 0, 0, 0.45);
@@ -1000,7 +1007,10 @@ mark {
 .bookshelf-wall-lever {
   background: url('/textures/bookshelf-lever.jpg') 0 0 / 100% 100%;
   transform-origin: 50% 100%;
-  transition: transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1), box-shadow 0.4s ease, border-radius 0.4s ease;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1),
+    box-shadow 0.4s ease,
+    border-radius 0.4s ease;
 }
 
 /* The top of the book, which shows as it tips forward: hidden at rest (the
@@ -1033,7 +1043,14 @@ mark {
        the headcap, well away from the shelf. */
     linear-gradient(0deg, transparent 14%, rgba(255, 248, 228, 0.38) 22%, transparent 34%),
     /* The boards' top edges, either side. */
-    linear-gradient(90deg, #3e2d20 0 9%, rgba(0, 0, 0, 0.35) 9% 11%, transparent 11% 89%, rgba(0, 0, 0, 0.35) 89% 91%, #3e2d20 91%),
+    linear-gradient(
+        90deg,
+        #3e2d20 0 9%,
+        rgba(0, 0, 0, 0.35) 9% 11%,
+        transparent 11% 89%,
+        rgba(0, 0, 0, 0.35) 89% 91%,
+        #3e2d20 91%
+      ),
     /* Sprinkled edges: fine red-brown speckles, in three layers at uneven
        spacings so they never line up into a visible grid. */
     radial-gradient(circle, rgba(138, 52, 30, 0.45) 0 0.4px, transparent 0.8px) 0 0 / 5px 7px,
@@ -1053,7 +1070,8 @@ mark {
   inset: 0;
   border-radius: inherit;
   background:
-    linear-gradient(180deg, rgba(255, 236, 205, 0.16), rgba(255, 236, 205, 0.06) 55%, transparent) 0 0 / 100% 16% no-repeat,
+    linear-gradient(180deg, rgba(255, 236, 205, 0.16), rgba(255, 236, 205, 0.06) 55%, transparent) 0 0 / 100% 16%
+      no-repeat,
     /* A rounded spine catches the light down its middle. */
     linear-gradient(90deg, transparent 28%, rgba(255, 240, 215, 0.1) 50%, transparent 72%);
   mix-blend-mode: screen;
@@ -1082,7 +1100,9 @@ mark {
    the phone rest, more on hover, a clear wedge as it swings out on click. */
 .bookshelf-wall-lever::before {
   height: 6%;
-  transition: opacity 0.4s ease, height 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
+  transition:
+    opacity 0.4s ease,
+    height 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 
 .bookshelf-wall:focus-visible .bookshelf-wall-lever::before {
@@ -1118,13 +1138,8 @@ mark {
   position: absolute;
   left: 0;
   right: 0;
-  background: linear-gradient(
-      180deg,
-      var(--edge-light) 0 1px,
-      transparent 1px 22%,
-      rgba(0, 0, 0, 0.18) 70%,
-      rgba(0, 0, 0, 0.45)
-    ),
+  background:
+    linear-gradient(180deg, var(--edge-light) 0 1px, transparent 1px 22%, rgba(0, 0, 0, 0.18) 70%, rgba(0, 0, 0, 0.45)),
     var(--wood-surface);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
   pointer-events: none;
@@ -1191,8 +1206,7 @@ mark {
 .bookshelf-wall {
   --wood-tex: url('/textures/walnut.jpg');
   --wood-shade: rgba(30, 14, 4, 0.12);
-  --wood-surface: linear-gradient(var(--wood-shade), var(--wood-shade)),
-    var(--wood-tex) 0 0 / 260px auto;
+  --wood-surface: linear-gradient(var(--wood-shade), var(--wood-shade)), var(--wood-tex) 0 0 / 260px auto;
   --edge-light: rgba(255, 228, 185, 0.2);
   --edge-dark: rgba(0, 0, 0, 0.42);
 
@@ -1247,7 +1261,8 @@ mark {
   height: 1.05rem;
   border-radius: 2px 2px 0 0;
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
-  background: linear-gradient(
+  background:
+    linear-gradient(
       180deg,
       var(--edge-light) 0 2px,
       transparent 2px 6px,
@@ -1267,7 +1282,9 @@ mark {
   width: 100%;
   padding: 0.32rem 0.75rem 0.36rem;
   background: var(--wood-surface);
-  box-shadow: inset 0 1px 0 var(--edge-light), inset 0 -3px 0 var(--edge-dark),
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    inset 0 -3px 0 var(--edge-dark),
     0 3px 4px -2px rgba(0, 0, 0, 0.5);
 }
 
@@ -1289,7 +1306,9 @@ mark {
   z-index: 5;
   inset: 0;
   background: linear-gradient(135deg, rgba(255, 228, 185, 0.1), transparent 45%, rgba(0, 0, 0, 0.25));
-  box-shadow: inset 0 14px 14px -6px rgba(0, 0, 0, 0.62), inset 0 -6px 8px -4px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 14px 14px -6px rgba(0, 0, 0, 0.62),
+    inset 0 -6px 8px -4px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
 
@@ -1314,28 +1333,33 @@ mark {
   top: 0;
   bottom: 0;
   width: 4.5%;
-  background: linear-gradient(
-      90deg,
-      transparent 0 20%,
-      rgba(0, 0, 0, 0.3) 20% 26%,
-      var(--edge-light) 26% 32%,
-      transparent 32% 70%,
-      rgba(0, 0, 0, 0.3) 70% 76%,
-      transparent 76%
-    )
-    0 4% / 100% 92% no-repeat,
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0 20%,
+        rgba(0, 0, 0, 0.3) 20% 26%,
+        var(--edge-light) 26% 32%,
+        transparent 32% 70%,
+        rgba(0, 0, 0, 0.3) 70% 76%,
+        transparent 76%
+      )
+      0 4% / 100% 92% no-repeat,
     var(--wood-surface);
 }
 
 .bookshelf-wall-end--left {
   left: 0;
-  box-shadow: inset 1px 0 0 var(--edge-light), inset -3px 0 4px rgba(0, 0, 0, 0.45),
+  box-shadow:
+    inset 1px 0 0 var(--edge-light),
+    inset -3px 0 4px rgba(0, 0, 0, 0.45),
     3px 0 5px rgba(0, 0, 0, 0.35);
 }
 
 .bookshelf-wall-end--right {
   right: 0;
-  box-shadow: inset 1px 0 0 var(--edge-light), inset 2px 0 3px rgba(0, 0, 0, 0.3),
+  box-shadow:
+    inset 1px 0 0 var(--edge-light),
+    inset 2px 0 3px rgba(0, 0, 0, 0.3),
     -3px 0 5px rgba(0, 0, 0, 0.35);
 }
 
@@ -1409,7 +1433,9 @@ mark {
   left: 100%;
   width: 4%;
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.65)), var(--wood-surface);
-  box-shadow: inset 1px 0 0 var(--edge-light), 6px 0 10px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 1px 0 0 var(--edge-light),
+    6px 0 10px rgba(0, 0, 0, 0.5);
 }
 
 /* The fixed bays either side, above the door so it slides behind the left. */
@@ -1441,7 +1467,9 @@ mark {
   bottom: 0;
   width: 2.4%;
   background: var(--wood-surface);
-  box-shadow: inset 1px 0 0 var(--edge-light), inset -2px 0 3px rgba(0, 0, 0, 0.45),
+  box-shadow:
+    inset 1px 0 0 var(--edge-light),
+    inset -2px 0 3px rgba(0, 0, 0, 0.45),
     2px 0 4px rgba(0, 0, 0, 0.35);
 }
 
@@ -1469,7 +1497,8 @@ mark {
   display: block;
   width: 102%;
   height: 0.7rem;
-  background: linear-gradient(
+  background:
+    linear-gradient(
       180deg,
       var(--edge-light) 0 2px,
       transparent 2px 5px,
@@ -1505,7 +1534,9 @@ mark {
 .bookshelf-wall[data-rest='ajar-one'] .bookshelf-wall-lever {
   transform: rotateX(-11deg);
   border-radius: 0 0 3px 3px;
-  box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    inset -4px 0 5px -2px rgba(0, 0, 0, 0.4);
 }
 
 .bookshelf-wall[data-rest='ajar-one'] .bookshelf-wall-face::before {
@@ -1519,7 +1550,9 @@ mark {
 .bookshelf-wall[data-peek] .bookshelf-wall-lever {
   transform: rotateX(-30deg);
   border-radius: 0 0 3px 3px;
-  box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
+  box-shadow:
+    inset 4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
     0 -4px 8px rgba(0, 0, 0, 0.55);
 }
 
@@ -1539,7 +1572,9 @@ mark {
 .bookshelf-wall:focus-visible .bookshelf-wall-lever {
   transform: rotateX(-22deg);
   border-radius: 0 0 3px 3px;
-  box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
+  box-shadow:
+    inset 4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
     0 -4px 8px rgba(0, 0, 0, 0.55);
 }
 
@@ -1563,7 +1598,9 @@ mark {
   .bookshelf-wall:hover .bookshelf-wall-lever {
     transform: rotateX(-22deg);
     border-radius: 0 0 3px 3px;
-    box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    box-shadow:
+      inset 4px 0 5px -2px rgba(0, 0, 0, 0.4),
+      inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
       0 -4px 8px rgba(0, 0, 0, 0.55);
   }
 
@@ -1589,7 +1626,9 @@ mark {
 .bookshelf-wall[data-opening] .bookshelf-wall-lever {
   transform: rotateX(-45deg);
   border-radius: 0 0 3px 3px;
-  box-shadow: inset 4px 0 5px -2px rgba(0, 0, 0, 0.4), inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
+  box-shadow:
+    inset 4px 0 5px -2px rgba(0, 0, 0, 0.4),
+    inset -4px 0 5px -2px rgba(0, 0, 0, 0.4),
     0 -6px 10px rgba(0, 0, 0, 0.6);
   transition-duration: 0.35s;
 }
@@ -1689,7 +1728,8 @@ mark {
   height: 0.18rem;
   margin-left: -0.225rem;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  background: radial-gradient(ellipse 60% 70% at 40% 20%, rgba(255, 236, 190, 0.35), transparent 70%),
+  background:
+    radial-gradient(ellipse 60% 70% at 40% 20%, rgba(255, 236, 190, 0.35), transparent 70%),
     linear-gradient(180deg, #a0803e, #6e5424);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
   pointer-events: none;
@@ -1720,9 +1760,12 @@ mark {
 }
 
 [data-theme='dark'] .bookshelf-wall-puck {
-  background: radial-gradient(ellipse 45% 60% at 50% 100%, #fff1cf, #f3c47e 55%, transparent 80%),
+  background:
+    radial-gradient(ellipse 45% 60% at 50% 100%, #fff1cf, #f3c47e 55%, transparent 80%),
     linear-gradient(180deg, #7a5e2c, #4e3a18);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 2px 5px rgba(255, 190, 100, 0.45);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.4),
+    0 2px 5px rgba(255, 190, 100, 0.45);
 }
 
 /* ---------- Home: the castle door (components/CastleDoor.tsx) ----------
@@ -1749,8 +1792,7 @@ mark {
   /* A mid-tone wash pulls the busy stone toward one value: calmer, a
      touch darker. Larger tiles read as larger stones. */
   --stone-wash: rgba(118, 104, 86, 0.3);
-  --stone-surface: linear-gradient(var(--stone-wash), var(--stone-wash)),
-    var(--stone-tex) 0 0 / 360px auto;
+  --stone-surface: linear-gradient(var(--stone-wash), var(--stone-wash)), var(--stone-tex) 0 0 / 360px auto;
   /* The carved name: dark in the cut, a pale lower lip catching the light,
      and an edgeless lightening of the stone behind for legibility. */
   --name-ink: rgba(28, 22, 15, 0.84);
@@ -1769,7 +1811,12 @@ mark {
   --ivy-stem: #4a3826;
 
   /* Day: pale old glass catching the sky. */
-  --lantern-glass: linear-gradient(135deg, rgba(240, 238, 225, 0.8), rgba(180, 185, 170, 0.5) 45%, rgba(110, 110, 100, 0.6));
+  --lantern-glass: linear-gradient(
+    135deg,
+    rgba(240, 238, 225, 0.8),
+    rgba(180, 185, 170, 0.5) 45%,
+    rgba(110, 110, 100, 0.6)
+  );
 
   display: flex;
   flex-direction: column;
@@ -1788,7 +1835,6 @@ mark {
   --name-wash: rgba(255, 236, 205, 0.06);
   --oak-tint: #5a3a20;
   --edge-light: rgba(255, 236, 205, 0.12);
-
 
   /* Night: lit from within. */
   --lantern-glass: radial-gradient(circle at 50% 70%, #fff3c4, #ffd27a 40%, #e8a040);
@@ -1820,11 +1866,12 @@ mark {
   background:
     /* Shadow cast by the overhanging parapet and its corbels. */
     linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent 1rem),
-    /* Damp at the foot. */
-    linear-gradient(to top, rgba(40, 34, 22, 0.38), transparent 28%),
+    /* Damp at the foot. */ linear-gradient(to top, rgba(40, 34, 22, 0.38), transparent 28%),
     radial-gradient(ellipse 60% 35% at 50% 100%, rgba(30, 42, 20, 0.2), transparent 70%),
     var(--stone-surface);
-  box-shadow: inset 3px 0 0 var(--edge-light), inset -4px -4px 8px var(--edge-dark);
+  box-shadow:
+    inset 3px 0 0 var(--edge-light),
+    inset -4px -4px 8px var(--edge-dark);
 }
 
 /* The parapet, built of separate stones so it has depth and wear (a cut-
@@ -1846,8 +1893,7 @@ mark {
   --arch-rim-soft: rgba(255, 242, 218, 0.28);
   --arch-lantern: transparent;
   --ashlar-wash: rgba(150, 134, 110, 0.32);
-  --ashlar-surface: linear-gradient(var(--ashlar-wash), var(--ashlar-wash)),
-    var(--stone-tex) 0 0 / 520px auto;
+  --ashlar-surface: linear-gradient(var(--ashlar-wash), var(--ashlar-wash)), var(--stone-tex) 0 0 / 520px auto;
 }
 
 [data-theme='dark'] .castle {
@@ -1868,7 +1914,9 @@ mark {
 }
 
 [data-theme='dark'] .castle-merlon::before {
-  box-shadow: inset 0 1px 0 rgba(205, 215, 195, 0.38), 0 2px 2px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(205, 215, 195, 0.38),
+    0 2px 2px rgba(0, 0, 0, 0.35);
 }
 
 .castle-parapet {
@@ -1900,12 +1948,8 @@ mark {
   display: block;
   width: 10%;
   height: 100%;
-  background: linear-gradient(
-      90deg,
-      rgba(255, 240, 215, 0.14) 0 5%,
-      transparent 5% 68%,
-      rgba(0, 0, 0, 0.32) 100%
-    ),
+  background:
+    linear-gradient(90deg, rgba(255, 240, 215, 0.14) 0 5%, transparent 5% 68%, rgba(0, 0, 0, 0.32) 100%),
     linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.18)), var(--ashlar-surface);
 }
 
@@ -1919,12 +1963,8 @@ mark {
   top: -0.2rem;
   height: 0.28rem;
   border-radius: 1px;
-  background: linear-gradient(
-      180deg,
-      rgba(255, 245, 225, 0.32) 0 35%,
-      rgba(0, 0, 0, 0.12) 65%,
-      rgba(0, 0, 0, 0.38)
-    ),
+  background:
+    linear-gradient(180deg, rgba(255, 245, 225, 0.32) 0 35%, rgba(0, 0, 0, 0.12) 65%, rgba(0, 0, 0, 0.38)),
     var(--ashlar-surface);
   box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
 }
@@ -1954,27 +1994,47 @@ mark {
 
 .castle-merlon:nth-child(2) {
   height: 95%;
-  background-position: 0 0, 0 0, 0 0, -73px -20px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -73px -20px;
 }
 
 .castle-merlon:nth-child(3) {
-  background-position: 0 0, 0 0, 0 0, -151px -44px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -151px -44px;
   clip-path: polygon(0 -40%, 70% -40%, 80% 14%, 100% 26%, 100% 200%, 0 200%);
 }
 
 .castle-merlon:nth-child(4) {
   height: 91%;
   width: 9.5%;
-  background-position: 0 0, 0 0, 0 0, -229px -8px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -229px -8px;
 }
 
 .castle-merlon:nth-child(5) {
-  background-position: 0 0, 0 0, 0 0, -307px -60px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -307px -60px;
 }
 
 .castle-merlon:nth-child(6) {
   height: 86%;
-  background-position: 0 0, 0 0, 0 0, -389px -30px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -389px -30px;
 }
 
 /* Worn down: the cap is gone, the top edge rounded by weather. */
@@ -1986,21 +2046,25 @@ mark {
 
 .castle-merlon:nth-child(7) {
   height: 97%;
-  background-position: 0 0, 0 0, 0 0, -463px -16px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -463px -16px;
 }
 
 /* The solid band, its coped sill catching the light along the top. */
 .castle-parapet > .castle-parapet-band {
   bottom: 0.5rem;
   height: 0.7rem;
-  background: linear-gradient(
-      180deg,
-      rgba(255, 245, 225, 0.28) 0 2px,
-      rgba(0, 0, 0, 0.25) 2px 4px,
-      transparent 4px
-    ),
+  background:
+    linear-gradient(180deg, rgba(255, 245, 225, 0.28) 0 2px, rgba(0, 0, 0, 0.25) 2px 4px, transparent 4px),
     linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.2)), var(--ashlar-surface);
-  background-position: 0 0, 0 0, 0 0, -40px -70px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -40px -70px;
 }
 
 /* The corbels: heavy stepped stones, two courses each, deep shadow
@@ -2014,14 +2078,18 @@ mark {
   /* Behind the corbels: the wall itself, in the parapet's shadow. Opaque,
      so the page (green at night) never shows through the gaps. */
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.32)), var(--stone-surface);
-  background-position: 0 0, 0 0, -30px -12px;
+  background-position:
+    0 0,
+    0 0,
+    -30px -12px;
 }
 
 .castle-corbel {
   display: block;
   width: 6.5%;
   height: 100%;
-  background: linear-gradient(
+  background:
+    linear-gradient(
       180deg,
       rgba(255, 240, 215, 0.24) 0 1px,
       transparent 1px 44%,
@@ -2035,7 +2103,11 @@ mark {
 }
 
 .castle-corbel:nth-child(odd) {
-  background-position: 0 0, 0 0, 0 0, -120px -90px;
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    -120px -90px;
 }
 
 /* The name cut straight into the wall: no plaque. Dark inside the cut
@@ -2114,8 +2186,6 @@ mark {
   stroke-linecap: round;
 }
 
-
-
 /* Iron wall lantern to the right of the arch, hung the way real ones
    are: an iron plate bolted to the wall, an arm reaching out from it
    with a curved brace beneath, a ring at the arm's end, and from that
@@ -2146,7 +2216,8 @@ mark {
   width: 0.38rem;
   height: 1.15rem;
   border-radius: 0.08rem;
-  background: radial-gradient(circle at 50% 20%, #6b645c 0 0.06rem, transparent 0.08rem),
+  background:
+    radial-gradient(circle at 50% 20%, #6b645c 0 0.06rem, transparent 0.08rem),
     radial-gradient(circle at 50% 80%, #6b645c 0 0.06rem, transparent 0.08rem), var(--iron);
   box-shadow: 1px 1px 2px rgba(0, 0, 0, 0.55);
 }
@@ -2199,7 +2270,8 @@ mark {
   top: 1.3rem;
   width: 0.95rem;
   height: 1.45rem;
-  background: linear-gradient(
+  background:
+    linear-gradient(
       90deg,
       var(--iron-solid) 0 10%,
       transparent 10% 45%,
@@ -2232,19 +2304,16 @@ mark {
   height: 9rem;
   margin: -4.5rem 0 0 -4.5rem;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 196, 120, 0.5),
-    rgba(255, 170, 90, 0.16) 35%,
-    transparent 65%
-  );
+  background: radial-gradient(circle, rgba(255, 196, 120, 0.5), rgba(255, 170, 90, 0.16) 35%, transparent 65%);
   mix-blend-mode: screen;
   opacity: 0;
   pointer-events: none;
 }
 
 [data-theme='dark'] .castle-lantern-cage {
-  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.45), 0 0 7px rgba(255, 180, 80, 0.8);
+  box-shadow:
+    1px 2px 3px rgba(0, 0, 0, 0.45),
+    0 0 7px rgba(255, 180, 80, 0.8);
 }
 
 [data-theme='dark'] .castle-lantern::after {
@@ -2259,7 +2328,8 @@ mark {
   aspect-ratio: 1.24 / 1.9224;
   /* Dressed stone, worn: weathered toward the ground, a few chipped
      arrises along the ring. */
-  background: linear-gradient(to top, rgba(40, 34, 22, 0.32), transparent 35%),
+  background:
+    linear-gradient(to top, rgba(40, 34, 22, 0.32), transparent 35%),
     radial-gradient(circle at 4% 30%, rgba(0, 0, 0, 0.28) 0 1.6%, transparent 2.4%),
     radial-gradient(circle at 27% 6.5%, rgba(0, 0, 0, 0.24) 0 1.3%, transparent 2%),
     radial-gradient(circle at 93% 20%, rgba(0, 0, 0, 0.26) 0 1.5%, transparent 2.2%),
@@ -2300,7 +2370,8 @@ mark {
   content: '';
   position: absolute;
   inset: 0 0 61.38% 0;
-  background: conic-gradient(
+  background:
+    conic-gradient(
       from -90deg at 50% 100%,
       transparent 0 83deg,
       rgba(255, 245, 225, 0.1) 83deg 97deg,
@@ -2309,22 +2380,54 @@ mark {
     conic-gradient(
       from -90deg at 50% 100%,
       transparent 0deg,
-      transparent 9.8deg, rgba(70, 58, 44, 0.55) 10.5deg, transparent 11.2deg,
-      transparent 20.3deg, rgba(70, 58, 44, 0.55) 21deg, transparent 21.7deg,
-      transparent 32.8deg, rgba(70, 58, 44, 0.55) 33.5deg, transparent 34.2deg,
-      transparent 43.3deg, rgba(70, 58, 44, 0.55) 44deg, transparent 44.7deg,
-      transparent 55.8deg, rgba(70, 58, 44, 0.55) 56.5deg, transparent 57.2deg,
-      transparent 66.3deg, rgba(70, 58, 44, 0.55) 67deg, transparent 67.7deg,
-      transparent 75.8deg, rgba(70, 58, 44, 0.55) 76.5deg, transparent 77.2deg,
-      transparent 82.3deg, rgba(70, 58, 44, 0.55) 83deg, transparent 83.7deg,
-      transparent 96.3deg, rgba(70, 58, 44, 0.55) 97deg, transparent 97.7deg,
-      transparent 102.8deg, rgba(70, 58, 44, 0.55) 103.5deg, transparent 104.2deg,
-      transparent 112.3deg, rgba(70, 58, 44, 0.55) 113deg, transparent 113.7deg,
-      transparent 123.8deg, rgba(70, 58, 44, 0.55) 124.5deg, transparent 125.2deg,
-      transparent 134.3deg, rgba(70, 58, 44, 0.55) 135deg, transparent 135.7deg,
-      transparent 146.3deg, rgba(70, 58, 44, 0.55) 147deg, transparent 147.7deg,
-      transparent 157.8deg, rgba(70, 58, 44, 0.55) 158.5deg, transparent 159.2deg,
-      transparent 168.8deg, rgba(70, 58, 44, 0.55) 169.5deg, transparent 170.2deg,
+      transparent 9.8deg,
+      rgba(70, 58, 44, 0.55) 10.5deg,
+      transparent 11.2deg,
+      transparent 20.3deg,
+      rgba(70, 58, 44, 0.55) 21deg,
+      transparent 21.7deg,
+      transparent 32.8deg,
+      rgba(70, 58, 44, 0.55) 33.5deg,
+      transparent 34.2deg,
+      transparent 43.3deg,
+      rgba(70, 58, 44, 0.55) 44deg,
+      transparent 44.7deg,
+      transparent 55.8deg,
+      rgba(70, 58, 44, 0.55) 56.5deg,
+      transparent 57.2deg,
+      transparent 66.3deg,
+      rgba(70, 58, 44, 0.55) 67deg,
+      transparent 67.7deg,
+      transparent 75.8deg,
+      rgba(70, 58, 44, 0.55) 76.5deg,
+      transparent 77.2deg,
+      transparent 82.3deg,
+      rgba(70, 58, 44, 0.55) 83deg,
+      transparent 83.7deg,
+      transparent 96.3deg,
+      rgba(70, 58, 44, 0.55) 97deg,
+      transparent 97.7deg,
+      transparent 102.8deg,
+      rgba(70, 58, 44, 0.55) 103.5deg,
+      transparent 104.2deg,
+      transparent 112.3deg,
+      rgba(70, 58, 44, 0.55) 113deg,
+      transparent 113.7deg,
+      transparent 123.8deg,
+      rgba(70, 58, 44, 0.55) 124.5deg,
+      transparent 125.2deg,
+      transparent 134.3deg,
+      rgba(70, 58, 44, 0.55) 135deg,
+      transparent 135.7deg,
+      transparent 146.3deg,
+      rgba(70, 58, 44, 0.55) 147deg,
+      transparent 147.7deg,
+      transparent 157.8deg,
+      rgba(70, 58, 44, 0.55) 158.5deg,
+      transparent 159.2deg,
+      transparent 168.8deg,
+      rgba(70, 58, 44, 0.55) 169.5deg,
+      transparent 170.2deg,
       transparent 360deg
     );
 }
@@ -2337,13 +2440,27 @@ mark {
   background: linear-gradient(
     180deg,
     transparent 0%,
-    transparent 12.3%, rgba(70, 58, 44, 0.55) 13%, transparent 13.7%,
-    transparent 26.8%, rgba(70, 58, 44, 0.55) 27.5%, transparent 28.2%,
-    transparent 38.3%, rgba(70, 58, 44, 0.55) 39%, transparent 39.7%,
-    transparent 53.3%, rgba(70, 58, 44, 0.55) 54%, transparent 54.7%,
-    transparent 65.8%, rgba(70, 58, 44, 0.55) 66.5%, transparent 67.2%,
-    transparent 79.3%, rgba(70, 58, 44, 0.55) 80%, transparent 80.7%,
-    transparent 90.3%, rgba(70, 58, 44, 0.55) 91%, transparent 91.7%,
+    transparent 12.3%,
+    rgba(70, 58, 44, 0.55) 13%,
+    transparent 13.7%,
+    transparent 26.8%,
+    rgba(70, 58, 44, 0.55) 27.5%,
+    transparent 28.2%,
+    transparent 38.3%,
+    rgba(70, 58, 44, 0.55) 39%,
+    transparent 39.7%,
+    transparent 53.3%,
+    rgba(70, 58, 44, 0.55) 54%,
+    transparent 54.7%,
+    transparent 65.8%,
+    rgba(70, 58, 44, 0.55) 66.5%,
+    transparent 67.2%,
+    transparent 79.3%,
+    rgba(70, 58, 44, 0.55) 80%,
+    transparent 80.7%,
+    transparent 90.3%,
+    rgba(70, 58, 44, 0.55) 91%,
+    transparent 91.7%,
     transparent 100%
   );
 }
@@ -2397,12 +2514,8 @@ mark {
   width: 50%;
   /* Old oak: darker and water-stained toward the foot, where rain and
      boots have had at it. */
-  background: linear-gradient(
-      to top,
-      rgba(18, 10, 4, 0.55),
-      rgba(18, 10, 4, 0.18) 16%,
-      transparent 30%
-    ),
+  background:
+    linear-gradient(to top, rgba(18, 10, 4, 0.55), rgba(18, 10, 4, 0.18) 16%, transparent 30%),
     var(--oak-tex) 0 0 / 150px auto;
   background-color: var(--oak-tint);
   background-blend-mode: normal, multiply;
@@ -2432,7 +2545,9 @@ mark {
 .castle-leaf--right {
   right: 0;
   transform-origin: right center;
-  background-position: 0 0, 75px 0;
+  background-position:
+    0 0,
+    75px 0;
   box-shadow: inset 1px 0 0 rgba(255, 236, 205, 0.08);
   clip-path: polygon(
     0 0,
@@ -2465,12 +2580,14 @@ mark {
   position: absolute;
   width: 74%;
   height: 0.5rem;
-  background: radial-gradient(circle, #77706a 0 1.3px, #2a2622 1.8px, transparent 2.2px) 0.35rem 50% /
-      0.9rem 100% repeat-x,
+  background:
+    radial-gradient(circle, #77706a 0 1.3px, #2a2622 1.8px, transparent 2.2px) 0.35rem 50% / 0.9rem 100% repeat-x,
     radial-gradient(ellipse 22% 90% at 68% 50%, rgba(128, 62, 26, 0.5), transparent 70%),
     radial-gradient(ellipse 14% 90% at 22% 40%, rgba(128, 62, 26, 0.35), transparent 70%),
     var(--iron);
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 /* The crescent, forged onto the strap's end: its back joined to the
@@ -2510,14 +2627,12 @@ mark {
   margin: -0.55rem 0 0 -0.55rem;
   border: 0.14rem solid var(--iron-solid);
   border-radius: 2px;
-  background: repeating-linear-gradient(
-      0deg,
-      transparent 0 0.22rem,
-      var(--iron-solid) 0.22rem 0.32rem
-    ),
-    repeating-linear-gradient(90deg, transparent 0 0.22rem, var(--iron-solid) 0.22rem 0.32rem),
-    #120b07;
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.55), inset 0 0 3px rgba(0, 0, 0, 0.8);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 0.22rem, var(--iron-solid) 0.22rem 0.32rem),
+    repeating-linear-gradient(90deg, transparent 0 0.22rem, var(--iron-solid) 0.22rem 0.32rem), #120b07;
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 3px rgba(0, 0, 0, 0.8);
 }
 
 /* Wicket: a small door cut into the right leaf, its own seams and a
@@ -2529,7 +2644,9 @@ mark {
   left: 20%;
   right: 22%;
   border-radius: 40% 40% 0 0 / 14% 14% 0 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 1px 1px 0 1px rgba(255, 236, 205, 0.08);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 1px 1px 0 1px rgba(255, 236, 205, 0.08);
 }
 
 .castle-wicket::after {
@@ -2570,7 +2687,9 @@ mark {
   height: 1.15rem;
   border-radius: 50%;
   border: 0.2rem solid #2a2521;
-  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .castle-ring::before {
@@ -2601,10 +2720,14 @@ mark {
   display: block;
   width: 102%;
   height: 0.85rem;
-  background: radial-gradient(ellipse 38% 90% at 50% 0%, rgba(255, 240, 215, 0.22), transparent 70%),
-    linear-gradient(180deg, var(--edge-light) 0 2px, transparent 2px, rgba(0, 0, 0, 0.35) 100%),
-    var(--stone-surface);
-  background-position: 0 0, 0 0, 0 0, 120px 40px;
+  background:
+    radial-gradient(ellipse 38% 90% at 50% 0%, rgba(255, 240, 215, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--edge-light) 0 2px, transparent 2px, rgba(0, 0, 0, 0.35) 100%), var(--stone-surface);
+  background-position:
+    0 0,
+    0 0,
+    0 0,
+    120px 40px;
   border-radius: 2px 2px 0 0;
 }
 
@@ -3915,7 +4038,8 @@ mark {
   flex-direction: column;
   padding: 1.2rem 1rem 1.4rem 1.25rem;
   background-color: var(--kraft);
-  background-image: linear-gradient(to right, var(--kind) 0 5px, transparent 5px),
+  background-image:
+    linear-gradient(to right, var(--kind) 0 5px, transparent 5px),
     repeating-linear-gradient(100deg, rgba(var(--charcoal-rgb), 0.03) 0 2px, transparent 2px 7px);
 }
 
@@ -3987,7 +4111,9 @@ mark {
   margin-left: -0.4rem;
   border-radius: 50%;
   background: var(--paper);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kind) 40%, var(--kraft)), inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--kind) 40%, var(--kraft)),
+    inset 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 /* The tassel: a cord out of the hole, a bead, and a fringe. */
@@ -4367,7 +4493,9 @@ mark {
 }
 
 .card--link {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .card--link:hover {
@@ -4446,7 +4574,9 @@ mark {
   margin-bottom: 0.45rem;
   background: var(--kraft);
   box-shadow: 3px 3px 0 rgba(var(--charcoal-rgb), 0.15);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .book-card-cover img {
@@ -4507,7 +4637,9 @@ mark {
   padding: 14% 10% 10%;
   text-align: center;
   color: #e9d9b0;
-  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.12), inset 0 0 0 5px rgba(233, 217, 176, 0.35);
+  box-shadow:
+    inset 0 0 0 4px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 5px rgba(233, 217, 176, 0.35);
 }
 
 /* Cognac leather from the room by day, moss from the room at night. */
@@ -8026,8 +8158,12 @@ a.book-theme-tag:hover {
 }
 
 @media (max-width: 640px) {
-  .story-chart { height: 260px; }
-  .story-chart--rows { height: calc(var(--rows, 8) * 1.6rem + 2.5rem); }
+  .story-chart {
+    height: 260px;
+  }
+  .story-chart--rows {
+    height: calc(var(--rows, 8) * 1.6rem + 2.5rem);
+  }
 }
 
 /* What's on the shelves: one entry ruled into a ledger. Account-book paper has blue
@@ -8868,15 +9004,31 @@ a.book-theme-tag:hover {
 
 /* Spacing helpers — deliberately a small, fixed scale (not a full
    utility framework) matching the handful of margins used throughout. */
-.mt-sm { margin-top: 1rem; }
-.mt-md { margin-top: 1.5rem; }
-.mt-lg { margin-top: 2rem; }
-.mt-xl { margin-top: 2.5rem; }
+.mt-sm {
+  margin-top: 1rem;
+}
+.mt-md {
+  margin-top: 1.5rem;
+}
+.mt-lg {
+  margin-top: 2rem;
+}
+.mt-xl {
+  margin-top: 2.5rem;
+}
 
-.mb-sm { margin-bottom: 1rem; }
-.mb-md { margin-bottom: 1.5rem; }
-.mb-lg { margin-bottom: 2rem; }
-.mb-xl { margin-bottom: 2.5rem; }
+.mb-sm {
+  margin-bottom: 1rem;
+}
+.mb-md {
+  margin-bottom: 1.5rem;
+}
+.mb-lg {
+  margin-bottom: 2rem;
+}
+.mb-xl {
+  margin-bottom: 2.5rem;
+}
 
 /* ---------- Random book link ---------- */
 

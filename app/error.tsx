@@ -3,13 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   // Log the error to the console (and later, to an error-tracking
   // service like Sentry) so it doesn't just disappear for visitors.
   useEffect(() => {
@@ -35,14 +29,9 @@ export default function Error({
           for in Vercel's logs.
         */}
         <p className="not-found-copy">
-          This page couldn&rsquo;t be loaded. Try again &mdash; if it keeps
-          happening, the catalog is still browsable.
+          This page couldn&rsquo;t be loaded. Try again &mdash; if it keeps happening, the catalog is still browsable.
         </p>
-        {error.digest && (
-          <p className="not-found-copy error-digest">
-            Reference: {error.digest}
-          </p>
-        )}
+        {error.digest && <p className="not-found-copy error-digest">Reference: {error.digest}</p>}
 
         <div className="not-found-actions btn-row">
           <button type="button" className="btn btn-primary" onClick={() => reset()}>

@@ -7,11 +7,7 @@ import { answerTakingOver, listenForSignIn } from '@/lib/auth/signin-signal';
 import type { SignupsStatus } from '@/lib/settings';
 import type { SignInDestination } from './page';
 
-type State =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'sent'; email: string }
-  | { kind: 'error'; message: string };
+type State = { kind: 'idle' } | { kind: 'busy' } | { kind: 'sent'; email: string } | { kind: 'error'; message: string };
 
 const FALLBACK_ERROR = 'That didn’t work. Check the address and try again.';
 const UNREACHABLE = 'Couldn’t reach the sign-in service. Try again.';
@@ -149,9 +145,7 @@ export default function SignInForm({
     setState({ kind: 'busy' });
     // On success the browser leaves for Google, so only a failure lands here.
     try {
-      const result = await withinTimeout(
-        authClient.signIn.social({ provider: 'google', callbackURL: returnTo() }),
-      );
+      const result = await withinTimeout(authClient.signIn.social({ provider: 'google', callbackURL: returnTo() }));
       if (result === 'timeout') {
         setState({ kind: 'error', message: UNREACHABLE });
       } else if (result.error) {
@@ -167,8 +161,7 @@ export default function SignInForm({
       <div className="member-sent" role="status">
         <WaitForSignIn next={next} />
         <p className="member-copy">
-          Check your email. A sign-in link is on its way to <strong>{state.email}</strong>, and it works
-          for 15 minutes.
+          Check your email. A sign-in link is on its way to <strong>{state.email}</strong>, and it works for 15 minutes.
         </p>
         <p className="member-hint">This tab will move on by itself once you&rsquo;ve signed in.</p>
         <p className="member-hint">

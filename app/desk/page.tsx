@@ -77,8 +77,7 @@ function toRow(item: InboxItem): InboxRow {
     case 'requests':
       return {
         ...base,
-        what:
-          item.requests.length === 1 ? item.requests[0].book_title : `${item.requests.length} books`,
+        what: item.requests.length === 1 ? item.requests[0].book_title : `${item.requests.length} books`,
         when,
         tick: { name: 'requestId', ids: item.requests.map((r) => r.id) },
       };
@@ -184,7 +183,6 @@ export default async function InboxPage({
             </p>
           ) : (
             <InboxShell rows={items.map(toRow)} type={type} cards={cards} />
-
           )}
         </>
       )}
@@ -212,8 +210,8 @@ function InboxHeader({ count }: { count: number }) {
 
   const about = (
     <p className="inbox-about-text">
-      Everything here is waiting on you: sign-ups to look over, payments to mark, books to set aside or chase,
-      and members asking for more time or a change to their details. Act on one and the next comes up.
+      Everything here is waiting on you: sign-ups to look over, payments to mark, books to set aside or chase, and
+      members asking for more time or a change to their details. Act on one and the next comes up.
     </p>
   );
   return (

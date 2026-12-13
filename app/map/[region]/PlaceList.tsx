@@ -32,11 +32,7 @@ import {
 const kindLabel = (kind: PlaceKind) => PLACE_KINDS.find((k) => k.value === kind)?.label ?? kind;
 
 /** Lowercase, without accents, so "panjim" finds "Panjim". */
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const byName = (a: Place, b: Place) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 
@@ -69,7 +65,7 @@ function searchText(p: Place): string {
   return fold(
     [p.name, p.area, p.online && 'online', p.region?.name, kind?.label, kind?.plural, ...p.goodFor]
       .filter(Boolean)
-      .join(' | ')
+      .join(' | '),
   );
 }
 
@@ -106,7 +102,7 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
       kinds: PLACE_KINDS.filter((k) => places.some((p) => p.kind === k.value)),
       languages: Object.keys(LANGUAGE_LABELS).filter((l) => places.some((p) => p.languages.includes(l))),
     }),
-    [places]
+    [places],
   );
   // The box shows each keystroke at once; the list catches up a moment
   // later, so typing stays smooth on a slow phone.
@@ -119,9 +115,7 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
     return indexed
       .filter(
         ({ place: p, text }) =>
-          (!kind || p.kind === kind) &&
-          (!lang || p.languages.includes(lang)) &&
-          words.every((w) => text.includes(w))
+          (!kind || p.kind === kind) && (!lang || p.languages.includes(lang)) && words.every((w) => text.includes(w)),
       )
       .map(({ place }) => place);
   }, [indexed, kind, lang, deferredQuery]);
@@ -131,7 +125,7 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
       groups: grouped ? groupPlaces(shown, scope!) : [],
       flat: grouped ? [] : [...shown].sort(inAreaOrder),
     }),
-    [shown, grouped, scope]
+    [shown, grouped, scope],
   );
   const filtering = Boolean(kind || lang || query.trim());
   const where = scope ?? 'every region';
@@ -250,7 +244,9 @@ const kindStyle = (kind: PlaceKind) => ({ '--kind': `var(--kind-${kind})` }) as 
  * ("Baner, Pune").
  */
 const PlaceItem = memo(function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boolean }) {
-  const where = place.online ? 'Online' : [place.area, showWhere ? place.region?.name : null].filter(Boolean).join(', ');
+  const where = place.online
+    ? 'Online'
+    : [place.area, showWhere ? place.region?.name : null].filter(Boolean).join(', ');
   const details = [
     place.clubStyle && CLUB_STYLE_LABELS[place.clubStyle],
     ...place.languages.map((l) => LANGUAGE_LABELS[l] ?? l),

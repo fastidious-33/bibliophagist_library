@@ -16,9 +16,7 @@ type NeonAuth = ReturnType<typeof createNeonAuth>;
 let instance: NeonAuth | undefined;
 
 /** True when this deployment has the sign-in settings. */
-export const isAuthConfigured = Boolean(
-  process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET
-);
+export const isAuthConfigured = Boolean(process.env.NEON_AUTH_BASE_URL && process.env.NEON_AUTH_COOKIE_SECRET);
 
 export function getAuth(): NeonAuth {
   if (!instance) {

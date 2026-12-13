@@ -82,7 +82,7 @@ function MultiSelectFilter({
     () => () => {
       if (bufferTimer.current) clearTimeout(bufferTimer.current);
     },
-    []
+    [],
   );
 
   /**
@@ -124,9 +124,7 @@ function MultiSelectFilter({
   /** Every row whose label contains the typed buffer. */
   const matches = useMemo(() => {
     if (!buffer) return new Set<string>();
-    return new Set(
-      rows.filter((r) => r.label.toLowerCase().includes(buffer)).map((r) => r.value)
-    );
+    return new Set(rows.filter((r) => r.label.toLowerCase().includes(buffer)).map((r) => r.value));
   }, [buffer, rows]);
 
   const firstMatch = useMemo(() => rows.find((r) => matches.has(r.value)), [rows, matches]);
@@ -136,7 +134,7 @@ function MultiSelectFilter({
   useEffect(() => {
     if (!firstMatch) return;
     const input = optionsRef.current?.querySelector<HTMLInputElement>(
-      `input[data-value="${CSS.escape(firstMatch.value)}"]`
+      `input[data-value="${CSS.escape(firstMatch.value)}"]`,
     );
     if (!input) return;
     input.focus();
@@ -166,15 +164,14 @@ function MultiSelectFilter({
         staleRef.current = true;
       }, TYPEAHEAD_RESET_MS);
     },
-    [typeahead, open]
+    [typeahead, open],
   );
 
   function toggleValue(value: string) {
     onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
   }
 
-  const triggerLabel =
-    selected.length === 0 ? `All ${label}` : `${label}: ${selected.length} selected`;
+  const triggerLabel = selected.length === 0 ? `All ${label}` : `${label}: ${selected.length} selected`;
 
   return (
     // Listener on the root, not the panel: with no search input the trigger
@@ -212,21 +209,14 @@ function MultiSelectFilter({
 
           {/* The hint says typeahead exists; while typing, the strip below
               takes its place. Hidden on touch, where the box does the job. */}
-          {typeahead && !buffer && (
-            <div className="multiselect-hint">Type to jump</div>
-          )}
+          {typeahead && !buffer && <div className="multiselect-hint">Type to jump</div>}
 
           {/* Appears only while typing and clears with the buffer, so it
               costs no height at rest. */}
           {buffer && (
-            <div
-              className={`multiselect-typeahead${firstMatch ? '' : ' is-nomatch'}`}
-              aria-live="polite"
-            >
+            <div className={`multiselect-typeahead${firstMatch ? '' : ' is-nomatch'}`} aria-live="polite">
               {firstMatch
-                ? `${buffer} → ${firstMatch.label}${
-                    matches.size > 1 ? ` +${matches.size - 1} more` : ''
-                  }`
+                ? `${buffer} → ${firstMatch.label}${matches.size > 1 ? ` +${matches.size - 1} more` : ''}`
                 : `${buffer} — no match`}
             </div>
           )}
@@ -265,11 +255,7 @@ function MultiSelectFilter({
           </div>
 
           {selected.length > 0 && (
-            <button
-              type="button"
-              className="clear-filters-btn multiselect-clear"
-              onClick={() => onChange([])}
-            >
+            <button type="button" className="clear-filters-btn multiselect-clear" onClick={() => onChange([])}>
               Clear {label}
             </button>
           )}

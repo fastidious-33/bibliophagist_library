@@ -1,0 +1,9 @@
+# Files Prettier leaves alone (it also skips what .gitignore lists).
+.next
+node_modules
+package-lock.json
+# Hand-laid-out SQL, and docs wrapped by hand.
+db/schema.sql
+*.md
+# Static files served as they are.
+public

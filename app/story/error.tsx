@@ -9,13 +9,7 @@ import Link from 'next/link';
 // can't answer, the page throws instead of drawing an empty story: a thrown
 // render is not cached, and it returns a 5xx (search engines retry a 5xx
 // later; a friendly 200 would be kept for the whole revalidate window).
-export default function StoryError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function StoryError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -29,9 +23,7 @@ export default function StoryError({
 
         <h1 className="not-found-title">The story can&rsquo;t be read just now.</h1>
 
-        <p className="not-found-copy">
-          The shelves couldn&rsquo;t be counted. Try again in a little while.
-        </p>
+        <p className="not-found-copy">The shelves couldn&rsquo;t be counted. Try again in a little while.</p>
 
         {error.digest && <p className="not-found-copy error-digest">Reference: {error.digest}</p>}
 

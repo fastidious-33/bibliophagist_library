@@ -15,12 +15,7 @@ import {
 } from 'react';
 import { useLater } from '@/hooks/useLater';
 import type { InboxKind } from '@/lib/desk-inbox';
-import {
-  acceptRequestsAction,
-  approveSignUpsAction,
-  declineRequestsAction,
-  declineSignUpsAction,
-} from '../actions';
+import { acceptRequestsAction, approveSignUpsAction, declineRequestsAction, declineSignUpsAction } from '../actions';
 import type { DeskResult } from '../DeskForm';
 
 /** One row of the list: everything it shows, worked out on the server. */

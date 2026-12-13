@@ -95,5 +95,13 @@ export async function getBooksByTag(tag: string): Promise<Book[]> {
   return (await getAllBooks())
     .filter((b) => b.tags.some((t) => t.toLowerCase() === lower))
     .sort((a, b) => a.title.localeCompare(b.title))
-    .map((b) => ({ _id: b.id, bookId: b.bookId, title: b.title, slug: b.slug, author: b.author, tags: b.tags, coverUrl: b.coverUrl }));
+    .map((b) => ({
+      _id: b.id,
+      bookId: b.bookId,
+      title: b.title,
+      slug: b.slug,
+      author: b.author,
+      tags: b.tags,
+      coverUrl: b.coverUrl,
+    }));
 }

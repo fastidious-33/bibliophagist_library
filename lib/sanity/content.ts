@@ -107,7 +107,7 @@ const loadRoom = unstable_cache(
     return raw ? toRoom(raw) : null;
   },
   ['librarian-room'],
-  { tags: [CONTENT_TAG], revalidate: 3600 }
+  { tags: [CONTENT_TAG], revalidate: 3600 },
 );
 
 /**

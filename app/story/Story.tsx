@@ -286,7 +286,12 @@ function Drilled({
 }
 
 /** "4.05", with how it compares to the baseline ("+0.03 vs the shelf"). */
-function crowdColumn(head: string, average: number | undefined, baseline: number | undefined, against: string): LedgerColumn {
+function crowdColumn(
+  head: string,
+  average: number | undefined,
+  baseline: number | undefined,
+  against: string,
+): LedgerColumn {
   if (average === undefined) return { head, value: '–', note: 'no Goodreads averages' };
   const delta = baseline === undefined ? undefined : average - baseline;
   const sign = delta === undefined ? '' : delta >= 0.005 ? '+' : delta <= -0.005 ? '−' : '±';
@@ -335,8 +340,8 @@ function AuthorDrill({
             reference={referenceFor(baseline, against)}
             footnote={
               <p className="story-footnote">
-                Each dot is a book, placed by the year it first came out and its Goodreads average; the dashed line
-                is {against}&rsquo;s average, and the scale doesn&rsquo;t start at zero.
+                Each dot is a book, placed by the year it first came out and its Goodreads average; the dashed line is{' '}
+                {against}&rsquo;s average, and the scale doesn&rsquo;t start at zero.
                 {d.unplaced > 0 &&
                   ` ${plural(d.unplaced, 'book')} without a year or a rating ${d.unplaced === 1 ? 'isn’t' : 'aren’t'} shown.`}
               </p>
@@ -399,8 +404,8 @@ function SeriesDrill({
             reference={referenceFor(baseline, against)}
             footnote={
               <p className="story-footnote">
-                Book 1, 2, 3… in the order they were first published; the dashed line is {against}&rsquo;s average,
-                and the scale doesn&rsquo;t start at zero.
+                Book 1, 2, 3… in the order they were first published; the dashed line is {against}&rsquo;s average, and
+                the scale doesn&rsquo;t start at zero.
               </p>
             }
           />
@@ -443,7 +448,11 @@ function DecadeDrill({
     <Drilled back="All decades" title={name} onBack={onBack}>
       <MiniLedger
         columns={[
-          { head: before ? 'Before 1900' : `From the ${decade}`, value: number(here.length), unit: here.length === 1 ? 'book' : 'books' },
+          {
+            head: before ? 'Before 1900' : `From the ${decade}`,
+            value: number(here.length),
+            unit: here.length === 1 ? 'book' : 'books',
+          },
           {
             head: 'A typical one',
             value: typical !== undefined ? number(typical) : '–',
@@ -464,7 +473,11 @@ function DecadeDrill({
               caption={`Who wrote ${name}'s ${leaveOut}`}
               column="Author"
               summary={`The authors of ${name}'s ${leaveOut}, led by ${writers[0].label} with ${writers[0].count}.`}
-              footnote={<p className="story-footnote">Top {writers.length} by books from {before ? 'before 1900' : `the ${decade}`}.</p>}
+              footnote={
+                <p className="story-footnote">
+                  Top {writers.length} by books from {before ? 'before 1900' : `the ${decade}`}.
+                </p>
+              }
             />
           </>
         ) : (
@@ -479,8 +492,8 @@ function DecadeDrill({
             overall={against === 'the shelf' ? 'The whole shelf' : `All of ${against}`}
             footnote={
               <p className="story-footnote">
-                Its top genres by books. Where the front bar reaches past the faded one, the{' '}
-                {before ? 'era' : 'decade'} has more of that genre than usual.
+                Its top genres by books. Where the front bar reaches past the faded one, the {before ? 'era' : 'decade'}{' '}
+                has more of that genre than usual.
               </p>
             }
           />
@@ -572,7 +585,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
   const pick = useCallback(
     (field: keyof Omit<Picks, 'key'>, value: string | null) =>
       setPicks((prev) => ({ ...(prev.key === selKey ? prev : NO_PICKS), key: selKey, [field]: value }) as Picks),
-    [selKey]
+    [selKey],
   );
   const pickAuthor = useCallback((r: Ranked) => pick('author', r.label), [pick]);
   const pickSeries = useCallback((r: Ranked) => pick('series', r.label), [pick]);
@@ -595,21 +608,22 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
       shelfLengths: lengths(books),
       text: commentary(books),
     }),
-    [books]
+    [books],
   );
   // The wing the wheel is opened into: the selected wing, or the open wing
   // while a family or genre inside it is selected.
   const inOpenWing =
     openWing !== null &&
     ((selection?.kind === 'genre' && full.rows.some((r) => r.wing === openWing && r.genre === selection.genre)) ||
-      (selection?.kind === 'family' && full.families.some((f) => f.wing === openWing && f.family === selection.family)));
+      (selection?.kind === 'family' &&
+        full.families.some((f) => f.wing === openWing && f.family === selection.family)));
   const zoom: Wing | null = selection?.kind === 'wing' ? selection.wing : inOpenWing ? openWing : null;
   // A selected genre keeps a slice of its own even when it's small enough
   // to be folded into its family's "+N more".
   const selectedGenreForWheel = selection?.kind === 'genre' ? selection.genre : undefined;
   const shownWheel = useMemo(
     () => (zoom || selectedGenreForWheel ? wheel(books, zoom, selectedGenreForWheel) : full),
-    [books, full, zoom, selectedGenreForWheel]
+    [books, full, zoom, selectedGenreForWheel],
   );
 
   // The wheel's handlers, steady between selections (see pick above).
@@ -619,7 +633,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
       if (next?.kind === 'wing') setOpenWing(next.wing);
       select(next);
     },
-    [select]
+    [select],
   );
   // Clicking the open wing closes it (keeping a selected family or genre);
   // another wing opens.
@@ -629,7 +643,7 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
       else if (selection && selection.kind !== 'wing') setOpenWing(null);
       else choose(null);
     },
-    [zoom, selection, choose]
+    [zoom, selection, choose],
   );
   // Clicking the selected family again clears it, back to the open wing if any.
   const onFamily = useCallback(
@@ -639,9 +653,9 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           ? zoom
             ? { kind: 'wing', wing: zoom }
             : null
-          : { kind: 'family', family }
+          : { kind: 'family', family },
       ),
-    [zoom, selection, choose]
+    [zoom, selection, choose],
   );
   // Clicking the selected genre again clears it, back to the open wing if any.
   const onGenre = useCallback(
@@ -651,9 +665,9 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           ? zoom
             ? { kind: 'wing', wing: zoom }
             : null
-          : { kind: 'genre', genre }
+          : { kind: 'genre', genre },
       ),
-    [zoom, selection, choose]
+    [zoom, selection, choose],
   );
   const clearSelection = useCallback(() => choose(null), [choose]);
 
@@ -791,12 +805,12 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
         <LiveLine text={lines?.madeOf} />
         <p className="story-note">
           Each book sits in the wheel once: under its most specific genre (the one on the fewest books) and that
-          genre&rsquo;s family, so the rings add up. A young-adult fantasy counts as Fantasy; Young Readers and
-          Comics only take books with no other genre.
+          genre&rsquo;s family, so the rings add up. A young-adult fantasy counts as Fantasy; Young Readers and Comics
+          only take books with no other genre.
         </p>
         <Hint>
-          Tap or click a wing to open it out, or a family or genre to follow it through the rest of the story; tap
-          the middle to clear.
+          Tap or click a wing to open it out, or a family or genre to follow it through the rest of the story; tap the
+          middle to clear.
         </Hint>
         <WheelChart
           wheel={shownWheel}
@@ -810,10 +824,12 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
         />
         <p className="story-footnote">
           Inside, the two wings; then their families; outside, the genres. Picking a family or a genre follows every
-          book tagged with it (for a family, with any of its genres), not only the ones filed under it. Genres not
-          yet placed in a family show as Other.
-          {full.untagged > 0 && ` ${plural(full.untagged, 'book')} with no genre tag ${full.untagged === 1 ? 'isn’t' : 'aren’t'} in the wheel.`}
-          {full.noWing > 0 && ` Nor ${full.noWing === 1 ? 'is' : 'are'} ${plural(full.noWing, 'book')} tagged neither Fiction nor Non-Fiction.`}
+          book tagged with it (for a family, with any of its genres), not only the ones filed under it. Genres not yet
+          placed in a family show as Other.
+          {full.untagged > 0 &&
+            ` ${plural(full.untagged, 'book')} with no genre tag ${full.untagged === 1 ? 'isn’t' : 'aren’t'} in the wheel.`}
+          {full.noWing > 0 &&
+            ` Nor ${full.noWing === 1 ? 'is' : 'are'} ${plural(full.noWing, 'book')} tagged neither Fiction nor Non-Fiction.`}
         </p>
       </section>
 
@@ -831,8 +847,8 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
         )}
         <p className="story-footnote">
           The {genreBubbles.length} genres with the most books, each bubble sized by how many. Neither scale starts at
-          zero, so the gaps look bigger than they are. Opening a bubble doesn&rsquo;t change what the rest of the
-          story shows.
+          zero, so the gaps look bigger than they are. Opening a bubble doesn&rsquo;t change what the rest of the story
+          shows.
           {shownBubbles.added.length > 0 &&
             ` ${joinNames(shownBubbles.added)} ${shownBubbles.added.length === 1 ? 'is' : 'are'} shown as well, for your selection: not among the ${genreBubbles.length} biggest.`}
           {shownBubbles.unplaced.length > 0 &&
@@ -1052,7 +1068,6 @@ export default function Story({ books, tallied }: { books: StoryBook[]; tallied:
           )}
         </div>
       </section>
-
     </div>
   );
 }

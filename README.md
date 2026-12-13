@@ -419,6 +419,11 @@ Things that look wrong but are deliberate:
   `npm ls next react react-dom eslint-config-next`.
 - If Turbopack complains about a missing module factory in dev, it's stale
   build cache — delete `.next` and restart. Common right after `npm install`.
+- **Formatting:** the code is formatted by Prettier (settings in
+  `.prettierrc`), and `.gitattributes` / `.editorconfig` fix line endings to
+  LF. After writing code, run `npm run format`, or turn on "Format on Save"
+  in VS Code with the Prettier extension. `npm run format:check` lists files
+  that have drifted. Formatting-only changes go in their own commit.
 
 ---
 

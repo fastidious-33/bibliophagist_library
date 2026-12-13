@@ -2,12 +2,7 @@ import { getAuth } from '@/lib/auth/server';
 import { librarianEmails } from '@/lib/desk';
 import { db } from '@/lib/db';
 import { sendEvent } from '@/lib/events';
-import {
-  changeRequestsClosed,
-  recentChangeDecisions,
-  type LifeStage,
-  type MemberStatus,
-} from '@/lib/members';
+import { changeRequestsClosed, recentChangeDecisions, type LifeStage, type MemberStatus } from '@/lib/members';
 import { waitlistPlacesQuery, type WaitlistPlace } from '@/lib/waitlist';
 
 /**
@@ -361,7 +356,9 @@ export async function refreshStage(memberId: string): Promise<void> {
 }
 
 /** A member's name and email, for an event about them. Null if there's no such member. */
-export async function memberContact(memberId: string): Promise<{ name: string; email: string; status: MemberStatus } | null> {
+export async function memberContact(
+  memberId: string,
+): Promise<{ name: string; email: string; status: MemberStatus } | null> {
   const rows = await db()`select name, email, status from members where id = ${memberId}`;
   return (rows[0] as { name: string; email: string; status: MemberStatus } | undefined) ?? null;
 }
@@ -396,10 +393,7 @@ export interface PaymentInput {
  * they're approved, active or paused (no payments for pending or declined
  * people).
  */
-export async function recordPayment(
-  memberId: string,
-  p: PaymentInput,
-): Promise<'saved' | 'already' | 'not_member'> {
+export async function recordPayment(memberId: string, p: PaymentInput): Promise<'saved' | 'already' | 'not_member'> {
   try {
     const rows = await db()`
       insert into payments (member_id, kind, amount, status, method, reference, paid_at, note)
@@ -458,9 +452,7 @@ export async function removeLogin(loginId: string): Promise<boolean> {
   // types, so this names the one used. It answers { data, error } rather
   // than throwing; a network failure throws.
   const auth = getAuth() as unknown as AdminAuth;
-  const result = await auth.admin
-    .removeUser({ userId: loginId })
-    .catch((error: unknown) => ({ error }));
+  const result = await auth.admin.removeUser({ userId: loginId }).catch((error: unknown) => ({ error }));
   if (result?.error) {
     console.error('Remove member: the member was removed, but their sign-in was not', result.error);
     return false;

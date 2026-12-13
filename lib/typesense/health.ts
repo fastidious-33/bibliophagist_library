@@ -28,7 +28,8 @@ export async function checkTypesense(): Promise<TypesenseHealth> {
     console.error('Health: Typesense did not answer', error);
     return {
       ok: false,
-      problem: 'Search (Typesense) isn’t answering. The catalog is using the slower Sanity search meanwhile. Check the service on Northflank.',
+      problem:
+        'Search (Typesense) isn’t answering. The catalog is using the slower Sanity search meanwhile. Check the service on Northflank.',
     };
   }
 

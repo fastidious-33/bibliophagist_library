@@ -81,8 +81,7 @@ export async function currentActor(): Promise<Actor> {
   if (!user) return VISITOR;
 
   let record:
-    | { id: string; name: string; status: string; keeper: boolean; keeper_applied_at: string | null }
-    | undefined;
+    { id: string; name: string; status: string; keeper: boolean; keeper_applied_at: string | null } | undefined;
   if (isDatabaseConfigured) {
     const rows = await db()`
       select id, name, status, keeper, keeper_applied_at::text as keeper_applied_at

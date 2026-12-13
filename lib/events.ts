@@ -68,7 +68,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
 export function eventDate(value: string | Date | null | undefined): string | null {
   if (!value) return null;
   const date =
-    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+05:30`) : new Date(value);
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T12:00:00+05:30`)
+      : new Date(value);
   return dateFormat.format(date);
 }
 

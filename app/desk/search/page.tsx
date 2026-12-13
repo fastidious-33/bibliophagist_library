@@ -41,8 +41,7 @@ export default async function DeskSearchPage({
 
       {!query ? (
         <p className="desk-empty">
-          Search members by name, email, phone or card number (&ldquo;42&rdquo;), and books by title or call
-          number.
+          Search members by name, email, phone or card number (&ldquo;42&rdquo;), and books by title or call number.
         </p>
       ) : total === 0 ? (
         <p className="desk-empty">Nothing matches &ldquo;{query}&rdquo;.</p>
@@ -135,11 +134,7 @@ function BookResult({ book }: { book: BookWhere }) {
           </span>
         ))}
         {book.onShelf && <span className="search-book-shelf">On the shelf</span>}
-        {book.waiting > 0 && (
-          <Link href="/desk/waitlist">
-            {book.waiting} waiting
-          </Link>
-        )}
+        {book.waiting > 0 && <Link href="/desk/waitlist">{book.waiting} waiting</Link>}
       </span>
       {book.onShelf && (
         <Link href={`/desk/lend?book=${encodeURIComponent(book._id)}`} className="btn btn-secondary search-book-lend">

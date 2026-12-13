@@ -15,13 +15,7 @@ import Link from 'next/link';
 // retry — worse than an error, because it looks like there are no books.
 // Erroring here is honest, and "Try again" is the correct action when the
 // cause is a few seconds of warm-up.
-export default function CatalogError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function CatalogError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -36,15 +30,11 @@ export default function CatalogError({
         <h1 className="not-found-title">The catalog is being re-shelved.</h1>
 
         <p className="not-found-copy">
-          Search is starting back up and can&rsquo;t answer just yet. It
-          usually takes a few seconds &mdash; try again in a moment.
+          Search is starting back up and can&rsquo;t answer just yet. It usually takes a few seconds &mdash; try again
+          in a moment.
         </p>
 
-        {error.digest && (
-          <p className="not-found-copy error-digest">
-            Reference: {error.digest}
-          </p>
-        )}
+        {error.digest && <p className="not-found-copy error-digest">Reference: {error.digest}</p>}
 
         <div className="not-found-actions btn-row">
           <button type="button" className="btn btn-primary" onClick={() => reset()}>

@@ -82,7 +82,12 @@ export async function runDaily(): Promise<DailyRun> {
   const notSent = await Promise.all(
     [...byMember].map(async ([to, theirs]) => {
       const email = reminderEmail(theirs[0].name, theirs, accountUrl);
-      const sent = await deliverEvent('reminder', { to, name: theirs[0].name, ...email, books: theirs.map((r) => r.book) });
+      const sent = await deliverEvent('reminder', {
+        to,
+        name: theirs[0].name,
+        ...email,
+        books: theirs.map((r) => r.book),
+      });
       return sent ? [] : theirs;
     }),
   );

@@ -81,7 +81,10 @@ export async function runFullSync() {
     // The client throws when some documents fail; it still carries the results.
     results = err?.importResults;
     if (!results) {
-      await client.collections(fresh).delete().catch(() => undefined);
+      await client
+        .collections(fresh)
+        .delete()
+        .catch(() => undefined);
       throw err;
     }
   }
@@ -92,7 +95,10 @@ export async function runFullSync() {
     failures.slice(0, 20).forEach((f, i) => console.error(`  [${i}] ${JSON.stringify(f)}`));
   }
   if (synced === 0) {
-    await client.collections(fresh).delete().catch(() => undefined);
+    await client
+      .collections(fresh)
+      .delete()
+      .catch(() => undefined);
     throw new Error('Nothing imported. Leaving the live index as it is.');
   }
 
@@ -118,7 +124,10 @@ export async function runFullSync() {
   const all = await client.collections().retrieve();
   const old = all.map((c) => c.name).filter((name) => name.startsWith(BOOKS_COLLECTION_PREFIX) && name !== fresh);
   for (const name of old) {
-    await client.collections(name).delete().catch((err) => console.error(`Couldn't drop "${name}":`, err?.message));
+    await client
+      .collections(name)
+      .delete()
+      .catch((err) => console.error(`Couldn't drop "${name}":`, err?.message));
   }
   if (old.length) console.log(`Dropped ${old.length} old collection(s): ${old.join(', ')}.`);
 

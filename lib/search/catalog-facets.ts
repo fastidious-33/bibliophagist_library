@@ -34,9 +34,7 @@ export const BAND_BY_ID = new Map(YEAR_BANDS.map((b) => [b.id, b]));
 
 /** Which band a publication year falls into, or undefined if it's out of range. */
 export function bandForYear(year: number): YearBand | undefined {
-  return YEAR_BANDS.find(
-    (b) => (b.min === undefined || year >= b.min) && (b.max === undefined || year <= b.max)
-  );
+  return YEAR_BANDS.find((b) => (b.min === undefined || year >= b.min) && (b.max === undefined || year <= b.max));
 }
 
 export interface SortOption {
@@ -67,6 +65,9 @@ export const SORT_BY_ID = new Map(SORT_OPTIONS.map((s) => [s.id, s]));
  */
 export function cleanSeries(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const cleaned = value.replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim();
+  const cleaned = value
+    .replace(/\s+/g, ' ')
+    .replace(/[\s,]+$/, '')
+    .trim();
   return cleaned || undefined;
 }

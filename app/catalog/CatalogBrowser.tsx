@@ -33,18 +33,11 @@ function Highlighted({ text, tokens }: { text: string; tokens?: string[] }) {
 
   // String.split with a capture group alternates: even indices are the
   // surrounding text, odd indices are the matches.
-  return (
-    <>
-      {parts.map((part, i) =>
-        i % 2 === 1 ? <mark key={i}>{part}</mark> : part
-      )}
-    </>
-  );
+  return <>{parts.map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part))}</>;
 }
 
 export default function CatalogBrowser({ initialData }: { initialData: BooksSearchResponse }) {
-  const { state, search, setPage, setQuery, setMulti, setSort, clearAll, hasActiveFilters } =
-    useCatalogUrl();
+  const { state, search, setPage, setQuery, setMulti, setSort, clearAll, hasActiveFilters } = useCatalogUrl();
 
   const [data, setData] = useState<BooksSearchResponse>(initialData);
   const [loading, setLoading] = useState(false);
@@ -130,7 +123,10 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
         .sort((a, b) => Number(b === LIBRARIANS_PICK_TAG) - Number(a === LIBRARIANS_PICK_TAG))
         .map((v): FilterOption => ({ value: v, label: v })),
       seriesOptions: data.options.series.map((v): FilterOption => ({ value: v, label: v })),
-      bandOptions: YEAR_BANDS.filter((b) => bands.has(b.id)).map((b): FilterOption => ({ value: b.id, label: b.label })),
+      bandOptions: YEAR_BANDS.filter((b) => bands.has(b.id)).map((b): FilterOption => ({
+        value: b.id,
+        label: b.label,
+      })),
     };
   }, [data.options]);
   const setTags = useCallback((next: string[]) => setMulti('tags', next), [setMulti]);
@@ -153,7 +149,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           tags={book.tags}
         />
       )),
-    [data.books]
+    [data.books],
   );
 
   const rangeStart = data.found === 0 ? 0 : (data.page - 1) * PAGE_SIZE + 1;

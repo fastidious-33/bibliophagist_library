@@ -94,7 +94,7 @@ const loadBookBySlug = unstable_cache(
     return book ? normalizeBook(book) : null;
   },
   ['book-by-slug'],
-  { tags: [BOOKS_TAG], revalidate: 86400 }
+  { tags: [BOOKS_TAG], revalidate: 86400 },
 );
 
 /**

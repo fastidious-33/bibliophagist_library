@@ -82,11 +82,7 @@ function parseYear(value?: string): number | undefined {
 }
 
 function sortKey(title: string): string {
-  return title
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
+  return title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 function familiesOf(tags: string[]): string[] {

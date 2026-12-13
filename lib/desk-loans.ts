@@ -324,11 +324,7 @@ export function extendChoices(loan: { lent_at: string | Date; due_at: string | D
  * Extend by a preset (see extendChoices). Past MAX_LOAN_MONTHS from
  * lending only with allowLonger (the desk asked and the librarian agreed).
  */
-export async function extendLoanBy(
-  loanId: string,
-  preset: ExtendPreset,
-  allowLonger: boolean,
-): Promise<ExtendResult> {
+export async function extendLoanBy(loanId: string, preset: ExtendPreset, allowLonger: boolean): Promise<ExtendResult> {
   const loan = await loanDates(loanId);
   if (!loan) return { result: 'gone' };
   const choice = extendChoices(loan).find((c) => c.preset === preset)!;

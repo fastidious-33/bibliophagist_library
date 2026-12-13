@@ -99,7 +99,7 @@ const loadRegions = unstable_cache(
     return raw.map((r) => ({ name: r.name, slug: r.slug, intro: text(r.intro) }));
   },
   ['map-regions'],
-  { tags: [PLACES_TAG], revalidate: 86400 }
+  { tags: [PLACES_TAG], revalidate: 86400 },
 );
 
 /** Every place, with its region's address; a few hundred rows at most. */
@@ -113,7 +113,7 @@ const loadPlaces = unstable_cache(
     return rows.map((row) => ({ ...toPlace(row), regionSlug: row.region }));
   },
   ['map-places'],
-  { tags: [PLACES_TAG], revalidate: 86400 }
+  { tags: [PLACES_TAG], revalidate: 86400 },
 );
 
 async function places(): Promise<(Place & { regionSlug: string })[]> {

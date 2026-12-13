@@ -104,7 +104,8 @@ export default async function DeskMapPage() {
                 {k.since && (
                   <span className="desk-meta">
                     {' '}
-                    · since {new Date(k.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    · since{' '}
+                    {new Date(k.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </span>
                 )}
               </li>

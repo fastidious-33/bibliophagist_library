@@ -22,6 +22,9 @@ const year = new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: IST }
 
 /** "7 Dec" this year, "7 Dec 2027" otherwise. A YYYY-MM-DD date is read as that day in India. */
 export function day(value: string | Date): string {
-  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+05:30`) : new Date(value);
+  const date =
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T12:00:00+05:30`)
+      : new Date(value);
   return year.format(date) === year.format(new Date()) ? dayMonth.format(date) : full.format(date);
 }

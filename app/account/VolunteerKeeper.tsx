@@ -20,8 +20,8 @@ export default function VolunteerKeeper({ state }: { state: 'keeper' | 'offered'
   return (
     <>
       <p className="member-copy">
-        The Book Map lists bookshops, libraries, raddiwalas and book clubs. Keepers mark places checked, closed
-        or moved, fix their details and add new ones.
+        The Book Map lists bookshops, libraries, raddiwalas and book clubs. Keepers mark places checked, closed or
+        moved, fix their details and add new ones.
       </p>
       <form action={formAction} className="btn-row">
         <button type="submit" className="btn btn-secondary" disabled={pending}>

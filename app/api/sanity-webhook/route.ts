@@ -92,10 +92,14 @@ export async function POST(request: NextRequest) {
     const freshBook = await sanityClient.withConfig({ useCdn: false }).fetch(BOOK_BY_ID_QUERY, { id: _id });
 
     if (!freshBook) {
-      await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
-        // Already absent from the index — not an error worth failing over.
-        if (err?.httpStatus !== 404) throw err;
-      });
+      await typesenseAdminClient
+        .collections(BOOKS_COLLECTION_NAME)
+        .documents(_id)
+        .delete()
+        .catch((err) => {
+          // Already absent from the index — not an error worth failing over.
+          if (err?.httpStatus !== 404) throw err;
+        });
       // Clear again now that Typesense has the change: a catalog search
       // cached between the first clear and this update would hold the old
       // results (app/catalog/page.tsx keeps them for 12 hours).
@@ -108,9 +112,13 @@ export async function POST(request: NextRequest) {
       // No slug, so no page: take any older copy out of the search too, or
       // it would still be found and lead to "not found". Publishing it again
       // with a slug puts it back.
-      await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
-        if (err?.httpStatus !== 404) throw err;
-      });
+      await typesenseAdminClient
+        .collections(BOOKS_COLLECTION_NAME)
+        .documents(_id)
+        .delete()
+        .catch((err) => {
+          if (err?.httpStatus !== 404) throw err;
+        });
       revalidateTag(BOOKS_TAG, { expire: 0 });
       return NextResponse.json({ revalidated: true, removed: true, reason: 'no slug', id: _id });
     }

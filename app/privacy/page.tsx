@@ -24,15 +24,15 @@ export default function PrivacyPage() {
 
       <div className="prose privacy">
         <p className="prose-lg">
-          This is a personal library, run by one person: me. To lend you books I need to know who you are and how
-          to reach you. Here&rsquo;s what I keep, why, and how to have it deleted. Nothing is shared or sold.
+          This is a personal library, run by one person: me. To lend you books I need to know who you are and how to
+          reach you. Here&rsquo;s what I keep, why, and how to have it deleted. Nothing is shared or sold.
         </p>
 
         <h2 className="subhead">What I keep</h2>
         <ul>
           <li>
-            <strong>From the Join form:</strong> your name, email, phone, location and Instagram, and, if you give
-            them, your status in life, college and LinkedIn, plus when you agreed to this notice.
+            <strong>From the Join form:</strong> your name, email, phone, location and Instagram, and, if you give them,
+            your status in life, college and LinkedIn, plus when you agreed to this notice.
           </li>
           <li>
             <strong>Your sign-in:</strong> your email, and your name from Google if you use &ldquo;Continue with
@@ -46,9 +46,9 @@ export default function PrivacyPage() {
             <strong>A courier address,</strong> only if a book goes by courier, and only until it&rsquo;s back.
           </li>
           <li>
-            <strong>A Book Map suggestion</strong> (no sign-in needed): what you tell me about the place, and your
-            name only if you give it, which only I see. To stop spam, a scrambled stand-in for your internet
-            connection (never the address itself) is kept for two days, then deleted.
+            <strong>A Book Map suggestion</strong> (no sign-in needed): what you tell me about the place, and your name
+            only if you give it, which only I see. To stop spam, a scrambled stand-in for your internet connection
+            (never the address itself) is kept for two days, then deleted.
           </li>
           <li>
             <strong>If you keep the map:</strong> each change you make to The Book Map is logged with your name and
@@ -68,8 +68,8 @@ export default function PrivacyPage() {
             <strong>Neon:</strong> the library&rsquo;s database and the sign-ins (servers in Singapore).
           </li>
           <li>
-            <strong>Vercel:</strong> runs this website. It also counts page visits for me, without cookies and
-            without knowing who you are.
+            <strong>Vercel:</strong> runs this website. It also counts page visits for me, without cookies and without
+            knowing who you are.
           </li>
           <li>
             <strong>Gmail and Activepieces:</strong> send the library&rsquo;s emails to you.
@@ -79,8 +79,8 @@ export default function PrivacyPage() {
             records.
           </li>
           <li>
-            <strong>A weekly backup</strong> in Google Sheets of loans only: book, your name and dates. No phone,
-            email or address.
+            <strong>A weekly backup</strong> in Google Sheets of loans only: book, your name and dates. No phone, email
+            or address.
           </li>
         </ul>
         <p>The catalog of books (Sanity) holds nothing about you.</p>
@@ -102,8 +102,8 @@ export default function PrivacyPage() {
             books and waitlist.
           </li>
           <li>
-            <strong>Change your details:</strong> &ldquo;Edit details&rdquo; on your account. I look it over and
-            update them. To change your email, ask me.
+            <strong>Change your details:</strong> &ldquo;Edit details&rdquo; on your account. I look it over and update
+            them. To change your email, ask me.
           </li>
           <li>
             <strong>Delete your account:</strong> from your account, once you have no books out. If you paid the
@@ -116,9 +116,9 @@ export default function PrivacyPage() {
 
         <h2 className="subhead">Cookies</h2>
         <p>
-          The one that keeps you signed in, and a small one that only notes you&rsquo;ve signed in on this
-          browser, so pages know to check. Neither tracks you. Your light or dark reading lamp is remembered in
-          your own browser, not by me.
+          The one that keeps you signed in, and a small one that only notes you&rsquo;ve signed in on this browser, so
+          pages know to check. Neither tracks you. Your light or dark reading lamp is remembered in your own browser,
+          not by me.
         </p>
 
         <p className="privacy-updated">Last updated 10 December 2026.</p>

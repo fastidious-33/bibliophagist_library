@@ -32,8 +32,16 @@ export default async function GenresIndexPage() {
   const byName = [...genres].sort((a, b) => a.tag.localeCompare(b.tag));
 
   const groups = [
-    { id: 'fiction', title: WING_LABEL.fiction, genres: byName.filter((g) => g.stamps.length === 1 && g.stamps[0] === 'fiction') },
-    { id: 'non-fiction', title: WING_LABEL['non-fiction'], genres: byName.filter((g) => g.stamps.length === 1 && g.stamps[0] === 'non-fiction') },
+    {
+      id: 'fiction',
+      title: WING_LABEL.fiction,
+      genres: byName.filter((g) => g.stamps.length === 1 && g.stamps[0] === 'fiction'),
+    },
+    {
+      id: 'non-fiction',
+      title: WING_LABEL['non-fiction'],
+      genres: byName.filter((g) => g.stamps.length === 1 && g.stamps[0] === 'non-fiction'),
+    },
     { id: 'both', title: 'Both sides of the library', genres: byName.filter((g) => g.stamps.length === 2) },
     { id: 'other', title: 'Other', genres: byName.filter((g) => g.stamps.length === 0) },
   ].filter((group) => group.genres.length > 0);
@@ -49,8 +57,8 @@ export default async function GenresIndexPage() {
       <div className="genre-hero">
         <Painting slot="genresIndex" priority sizes="(max-width: 760px) 100vw, 420px" />
         <p className="prose prose-lg">
-          Every tag on the shelves has a page of its own. Most genres live on one side of the
-          library; a few &mdash; Indian Authors, Translated Works &mdash; wander across both.
+          Every tag on the shelves has a page of its own. Most genres live on one side of the library; a few &mdash;
+          Indian Authors, Translated Works &mdash; wander across both.
         </p>
       </div>
 

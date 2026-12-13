@@ -18,10 +18,7 @@ export default async function SavedPage() {
   const topics = bookmarks?.groups ?? [];
   // The newsletter lists, then the bookmarks as one entry (they keep their
   // own topic list below).
-  const index = [
-    ...groupIndex(newsletters),
-    { id: 'bookmarks', label: bookmarks?.title ?? 'Bookmarked articles' },
-  ];
+  const index = [...groupIndex(newsletters), { id: 'bookmarks', label: bookmarks?.title ?? 'Bookmarked articles' }];
 
   return (
     <RoomPage title="Saved reading" slot="librarianSaved" intro={saved?.intro ?? []} index={index}>

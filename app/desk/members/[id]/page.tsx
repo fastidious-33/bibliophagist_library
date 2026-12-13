@@ -5,13 +5,7 @@ import type { ReactNode } from 'react';
 import { DEPOSIT_AMOUNT, SUBSCRIPTION_AMOUNT } from '@/lib/account';
 import { librarian } from '@/lib/desk';
 import { addDays, isOverdue } from '@/lib/desk-loans';
-import {
-  archiveEndsOn,
-  getMemberFile,
-  MEMBER_STATUSES,
-  type DeskLoan,
-  type DeskPayment,
-} from '@/lib/desk-members';
+import { archiveEndsOn, getMemberFile, MEMBER_STATUSES, type DeskLoan, type DeskPayment } from '@/lib/desk-members';
 import { formatCardNo, LIFE_STAGE_LABEL, STATUS_COPY } from '@/lib/members';
 import { isUuid } from '@/lib/validate';
 import { ordinal } from '@/app/account/format';
@@ -66,7 +60,8 @@ function profileLink(kind: 'instagram' | 'linkedin', value: string | null): Reac
   const text = value!.trim();
   let href: string | null = null;
   if (/^https?:\/\//i.test(text)) href = text;
-  else if (kind === 'instagram' && /^@?[\w.]{1,30}$/.test(text)) href = `https://www.instagram.com/${text.replace(/^@/, '')}/`;
+  else if (kind === 'instagram' && /^@?[\w.]{1,30}$/.test(text))
+    href = `https://www.instagram.com/${text.replace(/^@/, '')}/`;
   else if (kind === 'linkedin' && /^(www\.)?linkedin\.com\//i.test(text)) href = `https://${text}`;
   return href ? (
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -171,7 +166,12 @@ export default async function MemberPage({
               {(
                 [
                   ['Name', member.name],
-                  ['Email', <a key="email" href={`mailto:${member.email}`}>{member.email}</a>],
+                  [
+                    'Email',
+                    <a key="email" href={`mailto:${member.email}`}>
+                      {member.email}
+                    </a>,
+                  ],
                   ['Phone', member.phone],
                   ['Stage', status.stamp],
                   ['Location', member.location],
@@ -213,52 +213,52 @@ export default async function MemberPage({
           {!canPay ? (
             <p className="desk-empty">Payments open once they&rsquo;re approved.</p>
           ) : (
-          <details className="desk-add">
-            <summary className="btn btn-secondary">Mark a payment</summary>
-            <DeskForm action={addPayment} submit="Mark payment" className="desk-form">
-              <input type="hidden" name="memberId" value={member.id} />
-              <div className="desk-fields">
-                <label>
-                  <span>For</span>
-                  <select name="kind" defaultValue="deposit">
-                    <option value="deposit">Deposit (₹{DEPOSIT_AMOUNT})</option>
-                    <option value="subscription">Lifetime membership (₹{SUBSCRIPTION_AMOUNT})</option>
-                  </select>
-                </label>
-                <label>
-                  <span>Paid or waived</span>
-                  <select name="status" defaultValue="paid">
-                    <option value="paid">Paid</option>
-                    <option value="waived">Waived</option>
-                  </select>
-                </label>
-                <label>
-                  <span>Amount, ₹ (blank for the usual)</span>
-                  <input name="amount" type="number" min={0} max={100000} step={1} />
-                </label>
-                <label>
-                  <span>How</span>
-                  <select name="method" defaultValue="upi">
-                    <option value="upi">UPI</option>
-                    <option value="cash">Cash</option>
-                    <option value="other">Other</option>
-                  </select>
-                </label>
-                <label>
-                  <span>Date paid</span>
-                  <input name="paidOn" type="date" defaultValue={today} max={today} />
-                </label>
-                <label>
-                  <span>UPI reference (optional)</span>
-                  <input name="reference" maxLength={100} autoComplete="off" />
-                </label>
-                <label className="desk-field-wide">
-                  <span>Note (optional)</span>
-                  <input name="note" maxLength={500} autoComplete="off" />
-                </label>
-              </div>
-            </DeskForm>
-          </details>
+            <details className="desk-add">
+              <summary className="btn btn-secondary">Mark a payment</summary>
+              <DeskForm action={addPayment} submit="Mark payment" className="desk-form">
+                <input type="hidden" name="memberId" value={member.id} />
+                <div className="desk-fields">
+                  <label>
+                    <span>For</span>
+                    <select name="kind" defaultValue="deposit">
+                      <option value="deposit">Deposit (₹{DEPOSIT_AMOUNT})</option>
+                      <option value="subscription">Lifetime membership (₹{SUBSCRIPTION_AMOUNT})</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Paid or waived</span>
+                    <select name="status" defaultValue="paid">
+                      <option value="paid">Paid</option>
+                      <option value="waived">Waived</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Amount, ₹ (blank for the usual)</span>
+                    <input name="amount" type="number" min={0} max={100000} step={1} />
+                  </label>
+                  <label>
+                    <span>How</span>
+                    <select name="method" defaultValue="upi">
+                      <option value="upi">UPI</option>
+                      <option value="cash">Cash</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Date paid</span>
+                    <input name="paidOn" type="date" defaultValue={today} max={today} />
+                  </label>
+                  <label>
+                    <span>UPI reference (optional)</span>
+                    <input name="reference" maxLength={100} autoComplete="off" />
+                  </label>
+                  <label className="desk-field-wide">
+                    <span>Note (optional)</span>
+                    <input name="note" maxLength={500} autoComplete="off" />
+                  </label>
+                </div>
+              </DeskForm>
+            </details>
           )}
         </section>
 
@@ -353,7 +353,15 @@ export default async function MemberPage({
                 <input type="hidden" name="memberId" value={member.id} />
                 <label>
                   <span>Book limit (1 to 10; usually 2)</span>
-                  <input name="limit" type="number" min={1} max={10} step={1} defaultValue={member.borrow_limit} required />
+                  <input
+                    name="limit"
+                    type="number"
+                    min={1}
+                    max={10}
+                    step={1}
+                    defaultValue={member.borrow_limit}
+                    required
+                  />
                 </label>
               </EditableDetails>
             </div>
@@ -374,8 +382,7 @@ export default async function MemberPage({
             Change requests
           </h2>
           <p className="desk-empty">
-            Closed: their last three requests were declined. They see &ldquo;Ask me if something needs
-            updating.&rdquo;
+            Closed: their last three requests were declined. They see &ldquo;Ask me if something needs updating.&rdquo;
           </p>
           <DeskForm action={allowChangeRequests} submit="Allow change requests again" variant="secondary">
             <input type="hidden" name="memberId" value={member.id} />
@@ -393,8 +400,8 @@ export default async function MemberPage({
         ) : member.keeper ? (
           <>
             <p className="desk-empty">
-              Keeper{member.keeper_since && <> since {formatDate(member.keeper_since)}</>}. They can mark
-              places checked, change a place&rsquo;s status, fix its facts and add places.
+              Keeper{member.keeper_since && <> since {formatDate(member.keeper_since)}</>}. They can mark places
+              checked, change a place&rsquo;s status, fix its facts and add places.
             </p>
             <DeskForm
               action={setKeeperAction}
@@ -473,8 +480,8 @@ export default async function MemberPage({
           Remove member
         </h2>
         <p className="desk-empty">
-          Deletes their details, payments and requests, and their sign-in, like &ldquo;Delete my
-          account&rdquo;. Their loans stay with only their name. Only possible with no books out.
+          Deletes their details, payments and requests, and their sign-in, like &ldquo;Delete my account&rdquo;. Their
+          loans stay with only their name. Only possible with no books out.
         </p>
         <DeskForm
           action={removeMember}
@@ -526,7 +533,15 @@ function PaymentRow({ payment, memberId, today }: { payment: DeskPayment; member
               <div className="desk-fields">
                 <label>
                   <span>Amount refunded, ₹</span>
-                  <input name="amount" type="number" min={0} max={payment.amount} step={1} defaultValue={payment.amount} required />
+                  <input
+                    name="amount"
+                    type="number"
+                    min={0}
+                    max={payment.amount}
+                    step={1}
+                    defaultValue={payment.amount}
+                    required
+                  />
                 </label>
                 <label>
                   <span>Date refunded</span>

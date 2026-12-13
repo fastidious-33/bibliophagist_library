@@ -33,7 +33,9 @@ export default function Pagination({
       </button>
       {pageNumbers.map((n, i) =>
         n === 'ellipsis' ? (
-          <span className="pagination-ellipsis" key={`e-${i}`}>&hellip;</span>
+          <span className="pagination-ellipsis" key={`e-${i}`}>
+            &hellip;
+          </span>
         ) : (
           <button
             type="button"
@@ -44,7 +46,7 @@ export default function Pagination({
           >
             {n}
           </button>
-        )
+        ),
       )}
       <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages}>
         Next

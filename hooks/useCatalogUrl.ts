@@ -73,7 +73,7 @@ export function useCatalogUrl() {
       // yet if two writes happen in the same tick.
       searchRef.current = qs;
     },
-    [pathname]
+    [pathname],
   );
 
   /**
@@ -87,7 +87,7 @@ export function useCatalogUrl() {
       write((sp) => sp.set('page', String(n)), 'push');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [write]
+    [write],
   );
 
   const setQuery = useCallback(
@@ -99,7 +99,7 @@ export function useCatalogUrl() {
         sp.delete('page'); // a new query invalidates your position
       }, 'replace');
     },
-    [write]
+    [write],
   );
 
   const setMulti = useCallback(
@@ -110,7 +110,7 @@ export function useCatalogUrl() {
         sp.delete('page');
       }, 'replace');
     },
-    [write]
+    [write],
   );
 
   const setSort = useCallback(
@@ -121,7 +121,7 @@ export function useCatalogUrl() {
         sp.delete('page');
       }, 'replace');
     },
-    [write]
+    [write],
   );
 
   const clearAll = useCallback(() => {
@@ -130,8 +130,7 @@ export function useCatalogUrl() {
     }, 'replace');
   }, [write]);
 
-  const hasActiveFilters =
-    state.q !== '' || state.tags.length > 0 || state.series.length > 0 || state.band.length > 0;
+  const hasActiveFilters = state.q !== '' || state.tags.length > 0 || state.series.length > 0 || state.band.length > 0;
 
   return { state, search, setPage, setQuery, setMulti, setSort, clearAll, hasActiveFilters };
 }

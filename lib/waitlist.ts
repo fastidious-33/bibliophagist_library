@@ -183,7 +183,10 @@ export async function setAsideFromLine(
     )
     select made.book_id, made.book_title, made.set_aside_until, m.name, m.email
     from made join members m on m.id = made.member_id`;
-  return (rows[0] as { book_id: string; book_title: string; set_aside_until: string; name: string; email: string } | undefined) ?? null;
+  return (
+    (rows[0] as
+      { book_id: string; book_title: string; set_aside_until: string; name: string; email: string } | undefined) ?? null
+  );
 }
 
 /** The book a waitlist row is for, if the row still exists. */

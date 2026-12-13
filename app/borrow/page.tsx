@@ -58,14 +58,15 @@ export default function BorrowPage() {
         <Painting slot="borrow" priority sizes="(max-width: 760px) 100vw, 420px" />
         <div>
           <p className="prose prose-lg">
-            This is a personal library, lent out on trust. Joining takes a form and one payment;
-            after that, borrowing is a button on each book&rsquo;s page. A few rules keep the books
-            coming back.
+            This is a personal library, lent out on trust. Joining takes a form and one payment; after that, borrowing
+            is a button on each book&rsquo;s page. A few rules keep the books coming back.
           </p>
           {/* A real sequence (M3-BORROWING.md §4–§6), so the numbers carry information. */}
           <ol className="join-steps">
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">1</span>
+              <span className="step-number" aria-hidden="true">
+                1
+              </span>
               <p>
                 <strong>Join.</strong>{' '}
                 <JoinOrInvite
@@ -86,43 +87,52 @@ export default function BorrowPage() {
               </p>
             </li>
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">2</span>
+              <span className="step-number" aria-hidden="true">
+                2
+              </span>
               <p>
-                <strong>Wait for my yes.</strong> I look over every sign-up myself, and email you once
-                I have.
+                <strong>Wait for my yes.</strong> I look over every sign-up myself, and email you once I have.
               </p>
             </li>
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">3</span>
+              <span className="step-number" aria-hidden="true">
+                3
+              </span>
               <p>
-                <strong>Pay once, by UPI.</strong> A ₹{DEPOSIT_AMOUNT} deposit, refunded when you leave,
-                and ₹{SUBSCRIPTION_AMOUNT} for a lifetime membership, which buys new books. The approval
-                email has the details.
+                <strong>Pay once, by UPI.</strong> A ₹{DEPOSIT_AMOUNT} deposit, refunded when you leave, and ₹
+                {SUBSCRIPTION_AMOUNT} for a lifetime membership, which buys new books. The approval email has the
+                details.
               </p>
             </li>
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">4</span>
+              <span className="step-number" aria-hidden="true">
+                4
+              </span>
               <p>
                 <strong>
                   <Link href="/signin">Sign in</Link>
                 </strong>{' '}
-                with the email you joined with. Your account shows where things stand. Lost access
-                to that email? Message me; once I&rsquo;ve checked it&rsquo;s you, I&rsquo;ll move your
-                account to your new email. Nothing is lost.
+                with the email you joined with. Your account shows where things stand. Lost access to that email?
+                Message me; once I&rsquo;ve checked it&rsquo;s you, I&rsquo;ll move your account to your new email.
+                Nothing is lost.
               </p>
             </li>
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">5</span>
+              <span className="step-number" aria-hidden="true">
+                5
+              </span>
               <p>
-                <strong>Request a book</strong> from its page in the <Link href="/catalog">catalog</Link>,
-                up to {DEFAULT_BORROW_LIMIT} at a time. Collect it in person, or have it couriered at your cost.
+                <strong>Request a book</strong> from its page in the <Link href="/catalog">catalog</Link>, up to{' '}
+                {DEFAULT_BORROW_LIMIT} at a time. Collect it in person, or have it couriered at your cost.
               </p>
             </li>
             <li className="join-step">
-              <span className="step-number" aria-hidden="true">6</span>
+              <span className="step-number" aria-hidden="true">
+                6
+              </span>
               <p>
-                <strong>Read it, then bring it back.</strong> A loan lasts a month; ask if you need
-                longer. A reminder email comes before it&rsquo;s due.
+                <strong>Read it, then bring it back.</strong> A loan lasts a month; ask if you need longer. A reminder
+                email comes before it&rsquo;s due.
               </p>
             </li>
           </ol>
@@ -160,8 +170,8 @@ export default function BorrowPage() {
           Ten rights, one warning
         </h2>
         <p className="prose">
-          A reader has rights too. These are Daniel Pennac&rsquo;s, from{' '}
-          <cite>The Rights of the Reader</cite> (Walker Books).
+          A reader has rights too. These are Daniel Pennac&rsquo;s, from <cite>The Rights of the Reader</cite> (Walker
+          Books).
         </p>
         {RIGHTS_IMAGE ? (
           <figure className="reader-rights-figure">

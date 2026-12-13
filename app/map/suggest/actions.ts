@@ -5,10 +5,7 @@ import { isDatabaseConfigured } from '@/lib/db';
 import { getAllPlaces, getRegions, PLACE_KINDS, type PlaceKind } from '@/lib/places';
 import { PROBLEM_LABELS, saveSuggestion, senderHash, type Problem } from '@/lib/place-suggestions';
 
-export type SuggestState =
-  | { status: 'idle' }
-  | { status: 'sent' }
-  | { status: 'error'; message: string };
+export type SuggestState = { status: 'idle' } | { status: 'sent' } | { status: 'error'; message: string };
 
 /** Trimmed, capped text, or undefined when empty. */
 function field(form: FormData, name: string, max: number): string | undefined {
@@ -69,7 +66,7 @@ export async function suggestPlace(_previous: SuggestState, form: FormData): Pro
       }
       result = await saveSuggestion(
         { kind: 'fix', placeId: place.id, placeName: place.name, region: place.region?.name, problem, about, fromName },
-        sender
+        sender,
       );
     } else {
       const placeName = field(form, 'placeName', 120);
@@ -92,7 +89,7 @@ export async function suggestPlace(_previous: SuggestState, form: FormData): Pro
           about,
           fromName,
         },
-        sender
+        sender,
       );
     }
 

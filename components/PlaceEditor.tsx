@@ -158,12 +158,7 @@ export default function PlaceEditor({
             <legend>Languages</legend>
             {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
               <label key={value}>
-                <input
-                  type="checkbox"
-                  name="languages"
-                  value={value}
-                  defaultChecked={v?.languages?.includes(value)}
-                />
+                <input type="checkbox" name="languages" value={value} defaultChecked={v?.languages?.includes(value)} />
                 <span>{label}</span>
               </label>
             ))}

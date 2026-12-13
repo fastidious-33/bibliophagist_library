@@ -65,7 +65,13 @@ export const dynamic = 'force-dynamic';
  * below is the page's own guard, so it never shows anyone else's card.
  */
 
-const TAB_LABEL = { books: 'Books', waitlist: 'Waitlist', payments: 'Payments', details: 'Details', map: 'Map' } as const;
+const TAB_LABEL = {
+  books: 'Books',
+  waitlist: 'Waitlist',
+  payments: 'Payments',
+  details: 'Details',
+  map: 'Map',
+} as const;
 type Tab = keyof typeof TAB_LABEL;
 
 /** The tabs for a stage; "Map" last, for keepers and the librarian (Map keepers K3). */
@@ -232,8 +238,8 @@ function NotJoined({ email, status }: { email: string; status: SignupsStatus }) 
       <span className="stamp-label">Signed in as {email}</span>
       <h1 className="member-title">Join the library</h1>
       <p className="member-copy">
-        You haven&rsquo;t joined yet. It&rsquo;s one form: your details, and the borrowing rules. I look
-        over every sign-up myself and email you once I have.
+        You haven&rsquo;t joined yet. It&rsquo;s one form: your details, and the borrowing rules. I look over every
+        sign-up myself and email you once I have.
       </p>
       {!joinUrl && (
         <p className="member-copy">
@@ -336,8 +342,8 @@ function WhatsNext({ member, records }: { member: Member; records: AccountRecord
         items.push(
           <>
             <em>{request.book_title}</em> is set aside for you
-            {request.set_aside_until ? ` until ${formatDay(request.set_aside_until)}` : ''}. I&rsquo;ll be in
-            touch about the handover.
+            {request.set_aside_until ? ` until ${formatDay(request.set_aside_until)}` : ''}. I&rsquo;ll be in touch
+            about the handover.
           </>,
         );
       }
@@ -464,9 +470,7 @@ function DueSlip({ loan, catalog }: { loan: Loan; catalog: Map<string, CatalogEn
         <span className="stamp-label">{late ? 'Overdue · was due' : 'Date due'}</span>
         <span className={`stamp-date due-slip-date${late ? ' is-late' : ''}`}>{formatDay(loan.due_at)}</span>
         {loan.extended_count > 0 && (
-          <p className="account-meta">
-            Extended {loan.extended_count === 1 ? 'once' : `${loan.extended_count} times`}
-          </p>
+          <p className="account-meta">Extended {loan.extended_count === 1 ? 'once' : `${loan.extended_count} times`}</p>
         )}
         <AskMoreTime
           loanId={loan.id}
@@ -629,8 +633,7 @@ function WaitlistTab({
       </h2>
       {places.length === 0 ? (
         <p className="account-empty">
-          You&rsquo;re not waiting for any book. When one you want is out, &ldquo;Join the waitlist&rdquo; on
-          its page.
+          You&rsquo;re not waiting for any book. When one you want is out, &ldquo;Join the waitlist&rdquo; on its page.
         </p>
       ) : (
         <ul className="account-list">
@@ -646,8 +649,8 @@ function WaitlistTab({
         </ul>
       )}
       <p className="account-fine-print">
-        Up to {MAX_WAITLISTS} at once, on top of your {books(limit)}. When it&rsquo;s your turn, I&rsquo;ll set
-        the book aside and let you know.
+        Up to {MAX_WAITLISTS} at once, on top of your {books(limit)}. When it&rsquo;s your turn, I&rsquo;ll set the book
+        aside and let you know.
       </p>
     </section>
   );
@@ -682,7 +685,11 @@ function paymentState(payment: Payment | undefined): string {
     const refunded = `Refunded ₹${payment.refund_amount ?? payment.amount}`;
     return payment.refunded_at ? `${refunded} · ${formatDate(payment.refunded_at)}` : refunded;
   }
-  return ['Paid', payment.paid_at ? formatDate(payment.paid_at) : null, payment.method ? METHOD_LABEL[payment.method] : null]
+  return [
+    'Paid',
+    payment.paid_at ? formatDate(payment.paid_at) : null,
+    payment.method ? METHOD_LABEL[payment.method] : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -726,8 +733,7 @@ function Payments({ payments, awaitingPayment }: { payments: Payment[]; awaiting
       {awaitingPayment && somethingOwed && UPI_ID && (
         <div className="account-upi-box">
           <p className="account-note">
-            Pay by UPI to <strong className="account-upi">{UPI_ID}</strong>. I&rsquo;ll mark it here once it
-            arrives.
+            Pay by UPI to <strong className="account-upi">{UPI_ID}</strong>. I&rsquo;ll mark it here once it arrives.
           </p>
           <CopyText text={UPI_ID} label="Copy UPI ID" />
         </div>

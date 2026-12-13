@@ -41,11 +41,11 @@ const SANITY_QUERY = `*[_type == "book" && !(_id in path("drafts.**"))]{${BOOK_F
 export async function fetchAllBooksFromSanity({ projectId, dataset }) {
   if (!projectId) {
     throw new Error(
-      'Missing Sanity project ID. Set SANITY_PROJECT_ID (or NEXT_PUBLIC_SANITY_PROJECT_ID) in the environment.'
+      'Missing Sanity project ID. Set SANITY_PROJECT_ID (or NEXT_PUBLIC_SANITY_PROJECT_ID) in the environment.',
     );
   }
   const url = `https://${projectId}.api.sanity.io/v2024-01-01/data/query/${dataset}?query=${encodeURIComponent(
-    SANITY_QUERY
+    SANITY_QUERY,
   )}`;
   const res = await fetch(url);
   if (!res.ok) {
@@ -74,11 +74,7 @@ function parseYear(value) {
 // Lower-cased, accents removed: Typesense then orders A–Z the way the
 // Sanity search's localeCompare does.
 function sortKey(title) {
-  return title
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
+  return title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 // Every family any of the book's genres sits in (either wing).

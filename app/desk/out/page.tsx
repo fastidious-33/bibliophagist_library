@@ -101,8 +101,7 @@ export default async function OutNowPage({
         </div>
         {loans.length === 0 ? (
           <p className="desk-empty">
-            {onlyOverdue ? 'Nothing is overdue.' : 'No books are out.'}{' '}
-            <Link href="/desk/lend">Lend a book</Link>.
+            {onlyOverdue ? 'Nothing is overdue.' : 'No books are out.'} <Link href="/desk/lend">Lend a book</Link>.
           </p>
         ) : (
           <table className="desk-table desk-stack">
@@ -151,7 +150,8 @@ function SetAsideRow({ request }: { request: SetAside }) {
   return (
     <tr className={ended ? 'is-late' : undefined}>
       <td data-label="Book">
-        <span className="desk-table-book">{request.book_title}</span> <span className="call-number">{request.book_id}</span>
+        <span className="desk-table-book">{request.book_title}</span>{' '}
+        <span className="call-number">{request.book_id}</span>
       </td>
       <td data-label="For">
         <MemberLink id={request.member_id} name={request.member_name} />
@@ -168,7 +168,14 @@ function SetAsideRow({ request }: { request: SetAside }) {
           <Link href={`/desk/lend?request=${request.id}`} className="btn btn-primary">
             Lend it
           </Link>
-          <InboxButton action={extendSetAsideAction} fields={fields} label="+7 days" busy="…" stamp="Extended" variant="secondary" />
+          <InboxButton
+            action={extendSetAsideAction}
+            fields={fields}
+            label="+7 days"
+            busy="…"
+            stamp="Extended"
+            variant="secondary"
+          />
           <InboxButton
             action={releaseSetAsideAction}
             fields={fields}
@@ -210,31 +217,31 @@ function LoanRow({ loan }: { loan: LoanOut }) {
       </td>
       <td className="desk-table-actions-cell">
         <div className="desk-table-actions">
-        <InboxButton
-          action={markReturned}
-          fields={[['loanId', loan.id]]}
-          label="Return"
-          busy="…"
-          stamp="Returned"
-          confirm={`Mark “${loan.book_title}” returned?`}
-        />
-        <ExtendChoices loan={loan} compact />
-        <details className="desk-table-more">
-          <summary className="text-button">Date…</summary>
-          <DeskForm action={extend} submit="Extend" busy="Extending…" className="desk-decline-form">
-            <input type="hidden" name="loanId" value={loan.id} />
-            <div className="desk-fields">
-              <label>
-                <span>New due date</span>
-                <input name="dueOn" type="date" required defaultValue={addMonths(dueOn, 1)} min={dueOn} />
-              </label>
-              <label className="desk-check">
-                <input type="checkbox" name="allowLonger" />
-                <span>Allow more than {MAX_LOAN_MONTHS} months from lending</span>
-              </label>
-            </div>
-          </DeskForm>
-        </details>
+          <InboxButton
+            action={markReturned}
+            fields={[['loanId', loan.id]]}
+            label="Return"
+            busy="…"
+            stamp="Returned"
+            confirm={`Mark “${loan.book_title}” returned?`}
+          />
+          <ExtendChoices loan={loan} compact />
+          <details className="desk-table-more">
+            <summary className="text-button">Date…</summary>
+            <DeskForm action={extend} submit="Extend" busy="Extending…" className="desk-decline-form">
+              <input type="hidden" name="loanId" value={loan.id} />
+              <div className="desk-fields">
+                <label>
+                  <span>New due date</span>
+                  <input name="dueOn" type="date" required defaultValue={addMonths(dueOn, 1)} min={dueOn} />
+                </label>
+                <label className="desk-check">
+                  <input type="checkbox" name="allowLonger" />
+                  <span>Allow more than {MAX_LOAN_MONTHS} months from lending</span>
+                </label>
+              </div>
+            </DeskForm>
+          </details>
         </div>
       </td>
     </tr>

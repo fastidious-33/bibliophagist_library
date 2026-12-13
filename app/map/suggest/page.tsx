@@ -26,11 +26,7 @@ export default async function SuggestPage(props: {
   const region = regions.some((r) => r.slug === asked) ? asked : undefined;
 
   const title = place ? 'Something wrong?' : 'Suggest a place';
-  const where = place
-    ? place.online
-      ? 'Online'
-      : [place.area, place.region?.name].filter(Boolean).join(', ')
-    : '';
+  const where = place ? (place.online ? 'Online' : [place.area, place.region?.name].filter(Boolean).join(', ')) : '';
 
   return (
     <section className="section section--flush">

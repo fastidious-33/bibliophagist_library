@@ -1,2 +1,6 @@
+# Every text file is stored and checked out with LF line endings, on any
+# computer (this ends git's "LF will be replaced by CRLF" warnings).
+* text=auto eol=lf
+
 # The Typesense container runs this with /bin/sh on Linux; CRLF would break it.
 *.sh text eol=lf

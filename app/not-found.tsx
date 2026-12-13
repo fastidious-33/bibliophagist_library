@@ -12,8 +12,7 @@ export default function NotFound() {
         <h1 className="not-found-title">This card isn&rsquo;t in the catalog.</h1>
 
         <p className="not-found-copy">
-          Either it was never filed, or someone forgot to check it back in.
-          Either way, it&rsquo;s not on this shelf.
+          Either it was never filed, or someone forgot to check it back in. Either way, it&rsquo;s not on this shelf.
         </p>
 
         <div className="not-found-actions btn-row">

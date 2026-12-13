@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { NeonQueryPromise } from '@neondatabase/serverless';
 import type { Actor } from '@/lib/access';
 import { db } from '@/lib/db';
 import {
@@ -149,7 +150,11 @@ export function cleanFields(
   const mapsUrl = webLink(input.maps_url);
   const link = webLink(input.link);
   if (mapsUrl === false || link === false) return { ok: false, error: 'A link doesn’t look like a web address.' };
-  const instagram = text(input.instagram, 60)?.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '') ?? null;
+  const instagram =
+    text(input.instagram, 60)
+      ?.replace(/^@/, '')
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+      .replace(/\/.*$/, '') ?? null;
   if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) {
     return { ok: false, error: 'Instagram: just the handle, like literatigoa.' };
   }
@@ -304,7 +309,15 @@ export async function undoChange(actor: Actor, changeId: string): Promise<EditRe
            exists (select 1 from place_changes u where u.undo_of = c.id) as undone
     from place_changes c where c.id = ${changeId}`;
   const change = found[0] as
-    | { id: string; place_id: string; action: string; before: Row | null; after: Row | null; newer: boolean; undone: boolean }
+    | {
+        id: string;
+        place_id: string;
+        action: string;
+        before: Row | null;
+        after: Row | null;
+        newer: boolean;
+        undone: boolean;
+      }
     | undefined;
   if (!change) return { ok: false, error: 'That change isn’t in the log.' };
   if (change.action === 'undo') return { ok: false, error: 'That line is itself an undo.' };
@@ -313,7 +326,7 @@ export async function undoChange(actor: Actor, changeId: string): Promise<EditRe
 
   const id = change.place_id;
   const before = change.before;
-  let undo: ReturnType<typeof sql.query>;
+  let undo: NeonQueryPromise<false, false>;
   if (!before) {
     // Undo an add: remove the place.
     undo = sql.query(
@@ -501,7 +514,6 @@ export async function changeStats(email: string): Promise<{ count: number; last:
   return { count: row.count, last: row.last };
 }
 
-
 /** A keeper's change waiting for the librarian's look (Map keepers K4). */
 export interface ReviewLine extends LogLine {
   /** The day it happened, in India (YYYY-MM-DD): check cards group by it. */
@@ -537,7 +549,10 @@ export async function changesToReview(librarianEmails: string[]): Promise<Review
     changedBy: r.changed_by as string,
     who: (r.member_name as string | null) ?? (r.changed_by as string),
     at: r.at as string,
-    changes: r.action === 'add' ? describeAdded(r.after as Row | null) : describe(r.before as Row | null, r.after as Row | null),
+    changes:
+      r.action === 'add'
+        ? describeAdded(r.after as Row | null)
+        : describe(r.before as Row | null, r.after as Row | null),
     undone: Boolean(r.undone),
     day: r.day as string,
     memberId: (r.member_id as string | null) ?? null,

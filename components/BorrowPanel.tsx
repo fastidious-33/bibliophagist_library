@@ -25,9 +25,7 @@ import Availability, { type BookAnswer } from './Availability';
 export default function BorrowPanel({ bookId }: { bookId: string }) {
   // '' = no hint; null while the page hydrates (the server can't see it).
   const hint = useSyncExternalStore(subscribeNever, readSignInHint, () => null);
-  const [state, setState] = useState<{ hint: string; book: BookAnswer | null; viewer: Viewer | null } | null>(
-    null,
-  );
+  const [state, setState] = useState<{ hint: string; book: BookAnswer | null; viewer: Viewer | null } | null>(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -110,8 +108,7 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
           onChange={reload}
         />
       ) : (
-        viewer &&
-        book && <RequestArea bookId={bookId} available={book.available} viewer={viewer} onSent={reload} />
+        viewer && book && <RequestArea bookId={bookId} available={book.available} viewer={viewer} onSent={reload} />
       )}
     </div>
   );
@@ -221,19 +218,19 @@ function whyNot(viewer: Viewer, bookId: string, available: boolean): ReactNode |
   }
   const held = viewer.holding[bookId];
   if (held === 'loan') return 'You have this book.';
-  if (held === 'request') return (
-    <>
-      You&rsquo;ve asked for this one. It&rsquo;s on <Link href="/account">your account</Link>.
-    </>
-  );
+  if (held === 'request')
+    return (
+      <>
+        You&rsquo;ve asked for this one. It&rsquo;s on <Link href="/account">your account</Link>.
+      </>
+    );
   switch (viewer.status) {
     case 'pending':
       return 'Your sign-up is waiting for approval.';
     case 'approved':
       return (
         <>
-          Pay the deposit and membership to start borrowing. <Link href="/account">Your account</Link> has the
-          details.
+          Pay the deposit and membership to start borrowing. <Link href="/account">Your account</Link> has the details.
         </>
       );
     case 'paused':
@@ -245,8 +242,7 @@ function whyNot(viewer: Viewer, bookId: string, available: boolean): ReactNode |
   if (viewer.open >= viewer.limit) {
     return (
       <>
-        You have {viewer.limit} books out or requested, the most at once. See{' '}
-        <Link href="/account">your account</Link>.
+        You have {viewer.limit} books out or requested, the most at once. See <Link href="/account">your account</Link>.
       </>
     );
   }
@@ -267,14 +263,17 @@ function RequestArea({
 }) {
   const [open, setOpen] = useState(false);
   const [courier, setCourier] = useState(false);
-  const [state, formAction, pending] = useActionState<RequestState, FormData>(async (previous, form) => {
-    const result = await requestBook(previous, form);
-    if (result.status === 'sent') {
-      setOpen(false);
-      onSent();
-    }
-    return result;
-  }, { status: 'idle' });
+  const [state, formAction, pending] = useActionState<RequestState, FormData>(
+    async (previous, form) => {
+      const result = await requestBook(previous, form);
+      if (result.status === 'sent') {
+        setOpen(false);
+        onSent();
+      }
+      return result;
+    },
+    { status: 'idle' },
+  );
 
   if (state.status === 'sent' && !open) {
     return (
@@ -303,18 +302,12 @@ function RequestArea({
       <fieldset className="borrow-handover">
         <legend>How would you like it?</legend>
         <label>
-          <input
-            type="radio"
-            name="handover"
-            value="in_person"
-            defaultChecked
-            onChange={() => setCourier(false)}
-          />{' '}
-          In person
+          <input type="radio" name="handover" value="in_person" defaultChecked onChange={() => setCourier(false)} /> In
+          person
         </label>
         <label>
-          <input type="radio" name="handover" value="courier" onChange={() => setCourier(true)} /> By courier (you
-          pay the courier)
+          <input type="radio" name="handover" value="courier" onChange={() => setCourier(true)} /> By courier (you pay
+          the courier)
         </label>
       </fieldset>
       {courier && (

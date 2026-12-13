@@ -23,16 +23,7 @@ import type { EditablePlace } from '@/lib/places-shared';
  */
 
 export type InboxKind =
-  | 'signup'
-  | 'payment'
-  | 'requests'
-  | 'set_aside'
-  | 'overdue'
-  | 'change'
-  | 'more_time'
-  | 'turn'
-  | 'keeper'
-  | 'mapcheck';
+  'signup' | 'payment' | 'requests' | 'set_aside' | 'overdue' | 'change' | 'more_time' | 'turn' | 'keeper' | 'mapcheck';
 
 /** Who an item is about, with what the contact links need. */
 export interface InboxPerson {
@@ -293,9 +284,9 @@ export async function getInbox({ dailyUpkeepDone = false } = {}): Promise<InboxI
     }),
   ]);
   // Keepers' added places as they are now, for Delete on their cards.
-  const editable = await placesByIds(
-    review.filter((line) => line.action === 'add').map((line) => line.placeId),
-  ).catch(() => new Map<string, EditablePlace>());
+  const editable = await placesByIds(review.filter((line) => line.action === 'add').map((line) => line.placeId)).catch(
+    () => new Map<string, EditablePlace>(),
+  );
   const items: InboxItem[] = [];
   const person = (row: Row): InboxPerson => ({
     id: (row.member_id as string | null) ?? null,

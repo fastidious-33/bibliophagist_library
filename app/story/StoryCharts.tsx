@@ -55,7 +55,7 @@ ChartJS.register(
   LineElement,
   LinearScale,
   PointElement,
-  Tooltip
+  Tooltip,
 );
 
 // The small drawing plugins below (bubble names, a reference line, dot
@@ -102,7 +102,7 @@ Interaction.modes.barMargin = function (chart, e, _options, useFinalPosition) {
     meta.data.forEach((element, index) => {
       const { x, y, base, width, height } = element.getProps(
         ['x', 'y', 'base', 'width', 'height'],
-        useFinalPosition
+        useFinalPosition,
       ) as { x: number; y: number; base: number; width: number; height: number };
       const [left, right, top, bottom] = horizontal
         ? [Math.min(x, base), Math.max(x, base), y - height / 2, y + height / 2]
@@ -116,7 +116,9 @@ Interaction.modes.barMargin = function (chart, e, _options, useFinalPosition) {
   if (hits.length === 0) return [];
   hits.sort((a, b) => a.d - b.d);
   const nearest = hits[0].index;
-  return hits.filter((h) => h.index === nearest).map(({ element, datasetIndex, index }) => ({ element, datasetIndex, index }));
+  return hits
+    .filter((h) => h.index === nearest)
+    .map(({ element, datasetIndex, index }) => ({ element, datasetIndex, index }));
 };
 
 /** For every bar chart: tooltips, hover and clicks all use the margin. */
@@ -523,9 +525,7 @@ const bubbleLabels: Plugin<'bubble'> = {
     const h = LABEL_SIZE + 2;
     const gap = 4;
 
-    const order = points
-      .map((p, i) => ({ p, i }))
-      .sort((a, b) => Number(b.p.on) - Number(a.p.on) || b.p.r - a.p.r);
+    const order = points.map((p, i) => ({ p, i })).sort((a, b) => Number(b.p.on) - Number(a.p.on) || b.p.r - a.p.r);
 
     ctx.save();
     ctx.textBaseline = 'middle';
@@ -765,8 +765,7 @@ function GenreBooks({ genre, books, onBack }: { genre: string; books: StoryBook[
           return index < 5;
         },
         callbacks: {
-          title: (items) =>
-            found.n > 1 ? `${found.n} books here` : (points[items[0]?.dataIndex ?? -1]?.title ?? ''),
+          title: (items) => (found.n > 1 ? `${found.n} books here` : (points[items[0]?.dataIndex ?? -1]?.title ?? '')),
           label: (item) => {
             const p = points[item.dataIndex];
             if (!p) return '';
@@ -1081,7 +1080,7 @@ export function CareerArc({
   const xMax = Math.ceil((Math.max(...years) + 2) / 5) * 5;
   const { min: yMin, max: yMax } = ratingRange(
     points.map((p) => p.rating),
-    reference
+    reference,
   );
   const best = [...points].sort((a, b) => b.rating - a.rating)[0];
   const summary = `${author}: ${plural(points.length, 'book')} by year first published and Goodreads average${best ? `; highest ${best.title} (${best.year}) at ${best.rating.toFixed(2)}` : ''}${reference ? `; ${reference.label} for comparison` : ''}.`;
@@ -1114,7 +1113,10 @@ export function CareerArc({
           label: (item) => {
             const p = points[item.dataIndex];
             if (!p) return '';
-            return [`Goodreads ${p.rating.toFixed(2)}`, `first published ${p.year}${p.pages ? ` · ${p.pages} pages` : ''}`];
+            return [
+              `Goodreads ${p.rating.toFixed(2)}`,
+              `first published ${p.year}${p.pages ? ` · ${p.pages} pages` : ''}`,
+            ];
           },
         },
       },
@@ -1682,8 +1684,7 @@ function WheelChart({
   const isUnfolded = (f: WheelFamily) =>
     unfolded.has(familyKey(f.wing, f.family)) ||
     f.family === selectedFamily ||
-    (Boolean(selected) &&
-      wheel.slices.some((s) => s.wing === f.wing && s.family === f.family && s.genre === selected));
+    (Boolean(selected) && wheel.slices.some((s) => s.wing === f.wing && s.family === f.family && s.genre === selected));
   const colours = wheelColours(c, wheel, selected, selectedFamily);
   // The phone key's "Other": the grey of unplaced genres, if there are any.
   const otherAt = wheel.families.findIndex((f) => !f.selectable);
@@ -1943,7 +1944,7 @@ function WheelChart({
                                 </span>
                               )}
                             </li>
-                          )
+                          ),
                         )}
                       </ul>
                     </li>

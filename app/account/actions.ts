@@ -7,12 +7,7 @@ import { isDatabaseConfigured } from '@/lib/db';
 import { getBook } from '@/lib/desk-loans';
 import { paidDeposit, isLibrarianRecord } from '@/lib/desk-members';
 import { eventDate, librarianEmail, sendEvent } from '@/lib/events';
-import {
-  deleteMember,
-  findMemberForLogin,
-  requestDetailsChange,
-  withdrawDetailsChange,
-} from '@/lib/members';
+import { deleteMember, findMemberForLogin, requestDetailsChange, withdrawDetailsChange } from '@/lib/members';
 import { askMoreTime as storeMoreTimeAsk, isMoreTime, MAX_MORE_TIME_ASKS } from '@/lib/more-time';
 import { cancelOwnRequest, createRequest, getHoldings } from '@/lib/requests';
 import { allowed, currentActor } from '@/lib/access';
@@ -41,7 +36,9 @@ export interface ChangeState {
 
 /** One answer from the form: trimmed, capped, and empty as null. */
 function field(form: FormData, name: string, max = 200): string | null {
-  const value = String(form.get(name) ?? '').trim().slice(0, max);
+  const value = String(form.get(name) ?? '')
+    .trim()
+    .slice(0, max);
   return value || null;
 }
 
@@ -137,13 +134,25 @@ export async function requestBook(_previous: RequestState, form: FormData): Prom
   }
 
   const handover = form.get('handover') === 'courier' ? 'courier' : 'in_person';
-  const courierAddress = String(form.get('courierAddress') ?? '').trim().slice(0, 500) || null;
+  const courierAddress =
+    String(form.get('courierAddress') ?? '')
+      .trim()
+      .slice(0, 500) || null;
   if (handover === 'courier' && !courierAddress) {
     return { status: 'error', message: 'Add the address to courier it to.' };
   }
 
-  const note = String(form.get('note') ?? '').trim().slice(0, 500) || null;
-  const result = await createRequest(member.id, { bookId: book._id, bookTitle: book.title, handover, courierAddress, note });
+  const note =
+    String(form.get('note') ?? '')
+      .trim()
+      .slice(0, 500) || null;
+  const result = await createRequest(member.id, {
+    bookId: book._id,
+    bookTitle: book.title,
+    handover,
+    courierAddress,
+    note,
+  });
   if (result === 'limit') {
     return { status: 'error', message: atLimit(holdings.limit) };
   }

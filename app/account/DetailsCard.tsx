@@ -61,11 +61,14 @@ function profileHref(field: 'instagram' | 'linkedin', value: string): string | n
 export default function DetailsCard({ email, current, change, requestedOn, decidedOn, closed, canRequest }: Props) {
   const [open, setOpen] = useState(false);
   const [withdrawing, startWithdraw] = useTransition();
-  const [state, formAction, pending] = useActionState<ChangeState, FormData>(async (previous, form) => {
-    const result = await requestChange(previous, form);
-    if (result.status === 'sent') setOpen(false);
-    return result;
-  }, { status: 'idle' });
+  const [state, formAction, pending] = useActionState<ChangeState, FormData>(
+    async (previous, form) => {
+      const result = await requestChange(previous, form);
+      if (result.status === 'sent') setOpen(false);
+      return result;
+    },
+    { status: 'idle' },
+  );
 
   const waiting = change?.status === 'pending' ? change : null;
   const declined = change?.status === 'declined' ? change : null;
@@ -94,8 +97,7 @@ export default function DetailsCard({ email, current, change, requestedOn, decid
           <textarea name="note" rows={2} maxLength={500} defaultValue={waiting?.member_note ?? ''} />
         </label>
         <p className="member-hint">
-          I&rsquo;ll look it over and update your card. To change your email, ask me: it&rsquo;s how you
-          sign in.
+          I&rsquo;ll look it over and update your card. To change your email, ask me: it&rsquo;s how you sign in.
         </p>
         {state.status === 'error' && (
           <p className="member-error" role="alert">
@@ -197,8 +199,9 @@ export default function DetailsCard({ email, current, change, requestedOn, decid
         </div>
       )}
 
-      {canRequest && !waiting && (
-        closed ? (
+      {canRequest &&
+        !waiting &&
+        (closed ? (
           <p className="member-hint">Change requests are closed for now. Ask me if something needs updating.</p>
         ) : (
           <p className="details-request">
@@ -206,8 +209,7 @@ export default function DetailsCard({ email, current, change, requestedOn, decid
               Edit details
             </button>
           </p>
-        )
-      )}
+        ))}
     </div>
   );
 }

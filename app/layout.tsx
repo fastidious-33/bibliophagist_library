@@ -56,7 +56,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${basteleur.variable} ${gambetta.variable} ${pinyon.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${basteleur.variable} ${gambetta.variable} ${pinyon.variable}`}
+    >
       <head>
         {/* Before the init script, so the script can find and correct it. */}
         <meta name="theme-color" content={THEME_COLORS.light} />

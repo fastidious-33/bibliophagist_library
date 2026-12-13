@@ -50,16 +50,15 @@ export default async function HomePage() {
           </p>
 
           <p>
-            Reading has been the one constant in my life. My retirement plan has always been the same: a
-            room full of books, a comfy armchair, a rug, a fireplace, and jazz drifting from a gramophone
-            in the corner.
+            Reading has been the one constant in my life. My retirement plan has always been the same: a room full of
+            books, a comfy armchair, a rug, a fireplace, and jazz drifting from a gramophone in the corner.
           </p>
           <p>
             This library is that room, started early:{' '}
             {/* getBookCount() returns null if the count query fails, so a
                 Sanity blip reads vaguer instead of wrong. */}
-            {bookCount !== null ? <strong>{bookCount} books</strong> : 'hundreds of books'} &mdash; mostly
-            fiction, with plenty of strays &mdash; catalogued, shelved, and open for lending.
+            {bookCount !== null ? <strong>{bookCount} books</strong> : 'hundreds of books'} &mdash; mostly fiction, with
+            plenty of strays &mdash; catalogued, shelved, and open for lending.
           </p>
           <p>
             Wander the shelves, pull out whatever catches your eye, and ask to borrow it.{' '}

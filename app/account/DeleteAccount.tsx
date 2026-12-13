@@ -29,9 +29,9 @@ export function AccountCard({ children }: { children: ReactNode }) {
       <span className="stamp-label">Borrower&rsquo;s card</span>
       <h1 className="member-title">Account deleted</h1>
       <p className="member-copy">
-        Your details, payments, requests and waitlist places are gone, and you&rsquo;re signed out.
-        The books you borrowed stay in the library&rsquo;s history with only your name. If you paid
-        the deposit, I&rsquo;ll refund it by UPI.
+        Your details, payments, requests and waitlist places are gone, and you&rsquo;re signed out. The books you
+        borrowed stay in the library&rsquo;s history with only your name. If you paid the deposit, I&rsquo;ll refund it
+        by UPI.
       </p>
       <Link href="/" className="btn">
         Back to the library
@@ -43,18 +43,21 @@ export function AccountCard({ children }: { children: ReactNode }) {
 export default function DeleteAccount({ booksOut }: { booksOut: number }) {
   const markDeleted = useContext(DeletedContext);
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState<DeleteState>(async () => {
-    const result = await deleteAccount();
-    if (result.status === 'deleted') {
-      // The server already signed them out; this also clears the browser's
-      // copy of the session and the "signed in here" hint, so the header's
-      // name goes too.
-      await authClient.signOut().catch(() => undefined);
-      clearSignInHint();
-      markDeleted();
-    }
-    return result;
-  }, { status: 'idle' });
+  const [state, formAction, pending] = useActionState<DeleteState>(
+    async () => {
+      const result = await deleteAccount();
+      if (result.status === 'deleted') {
+        // The server already signed them out; this also clears the browser's
+        // copy of the session and the "signed in here" hint, so the header's
+        // name goes too.
+        await authClient.signOut().catch(() => undefined);
+        clearSignInHint();
+        markDeleted();
+      }
+      return result;
+    },
+    { status: 'idle' },
+  );
 
   if (!confirming) {
     return (
@@ -71,14 +74,12 @@ export default function DeleteAccount({ booksOut }: { booksOut: number }) {
       <h2 className="account-heading">Delete my account</h2>
       {refused ? (
         <p className="member-copy">
-          Return your {booksOut === 1 ? 'book' : 'books'} first. You can delete your account once nothing
-          is out.
+          Return your {booksOut === 1 ? 'book' : 'books'} first. You can delete your account once nothing is out.
         </p>
       ) : (
         <p className="member-copy">
-          This deletes your details, payments, open requests and waitlist places, and signs you out. The books
-          you borrowed stay in the library&rsquo;s history with only your name. It can&rsquo;t be
-          undone.
+          This deletes your details, payments, open requests and waitlist places, and signs you out. The books you
+          borrowed stay in the library&rsquo;s history with only your name. It can&rsquo;t be undone.
         </p>
       )}
       {state.status === 'error' && (

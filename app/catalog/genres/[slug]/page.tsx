@@ -6,14 +6,7 @@ import BookCard from '@/components/BookCard';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE, CATALOG, GENRES } from '@/components/Breadcrumbs';
 import PageIndex from '@/components/PageIndex';
-import {
-  LIBRARIANS_PICK_TAG,
-  WING_LABEL,
-  genreSlug,
-  getBooksByTag,
-  getGenreBySlug,
-  getGenres,
-} from '@/lib/genres';
+import { LIBRARIANS_PICK_TAG, WING_LABEL, genreSlug, getBooksByTag, getGenreBySlug, getGenres } from '@/lib/genres';
 import { GENRE_CONTENT, defaultPaintingSlot } from '@/lib/genres/content';
 import GenreBooksList from './GenreBooksList';
 
@@ -72,10 +65,7 @@ export default async function GenrePage(props: { params: Promise<{ slug: string 
           {genre.stamps.length > 0 && (
             <div className="stamp-row">
               {genre.stamps.map((wing) => (
-                <span
-                  key={wing}
-                  className={`status-stamp${wing === 'non-fiction' ? ' status-stamp--muted' : ''}`}
-                >
+                <span key={wing} className={`status-stamp${wing === 'non-fiction' ? ' status-stamp--muted' : ''}`}>
                   {WING_LABEL[wing]}
                 </span>
               ))}

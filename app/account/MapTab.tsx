@@ -5,12 +5,7 @@ import DeskForm from '@/app/desk/DeskForm';
 import { closeForKeeperAction } from '@/app/map/edit-actions';
 import { mapLog, placesForEditing, type LogLine } from '@/lib/place-edits';
 import { getRegions } from '@/lib/places';
-import {
-  PROBLEM_LABELS,
-  suggestionPrefill,
-  suggestionsForKeepers,
-  waitingSuggestions,
-} from '@/lib/place-suggestions';
+import { PROBLEM_LABELS, suggestionPrefill, suggestionsForKeepers, waitingSuggestions } from '@/lib/place-suggestions';
 
 const ACTION_LABEL: Record<LogLine['action'], string> = {
   add: 'Added',
@@ -89,8 +84,8 @@ export default async function MapTab({
         The Book Map
       </h2>
       <p className="account-fine-print">
-        Thank you for keeping it live. Find a place to update it, or add one. If you&rsquo;ve been there lately,
-        tick &ldquo;I&rsquo;ve checked this place recently&rdquo;. Your changes go live at once.
+        Thank you for keeping it live. Find a place to update it, or add one. If you&rsquo;ve been there lately, tick
+        &ldquo;I&rsquo;ve checked this place recently&rdquo;. Your changes go live at once.
         {isLibrarian && (
           <>
             {' '}
@@ -101,9 +96,9 @@ export default async function MapTab({
 
       {orphans.length > 0 && (
         <p className="desk-warning" role="note">
-          {orphans.length === 1 ? 'One place points' : `${orphans.length} places point`} at a region that&rsquo;s
-          gone from Studio: {orphans.map((p) => p.name).join(', ')}. They&rsquo;re off the public map until you
-          edit each one and pick a region.
+          {orphans.length === 1 ? 'One place points' : `${orphans.length} places point`} at a region that&rsquo;s gone
+          from Studio: {orphans.map((p) => p.name).join(', ')}. They&rsquo;re off the public map until you edit each one
+          and pick a region.
         </p>
       )}
 
@@ -144,7 +139,12 @@ export default async function MapTab({
                           {ids}
                           <input type="hidden" name="outcome" value="done" />
                         </DeskForm>
-                        <DeskForm action={closeForKeeperAction} submit="No change needed" busy="Saving…" variant="secondary">
+                        <DeskForm
+                          action={closeForKeeperAction}
+                          submit="No change needed"
+                          busy="Saving…"
+                          variant="secondary"
+                        >
                           {ids}
                           <input type="hidden" name="outcome" value="dismissed" />
                         </DeskForm>

@@ -90,7 +90,10 @@ export default async function LendPage({
 
   return (
     <section className="section section--flush desk">
-      <DeskHeader title="Lend" aside={books.length > 0 ? `${books.length} ${books.length === 1 ? 'book' : 'books'}` : undefined} />
+      <DeskHeader
+        title="Lend"
+        aside={books.length > 0 ? `${books.length} ${books.length === 1 ? 'book' : 'books'}` : undefined}
+      />
 
       {request && (
         <p className="desk-warning" role="note">
@@ -123,7 +126,13 @@ export default async function LendPage({
                       </span>
                     ))}
                   </span>
-                  <Link href={href(ids.filter((id) => id !== book._id), query)} className="desk-link">
+                  <Link
+                    href={href(
+                      ids.filter((id) => id !== book._id),
+                      query,
+                    )}
+                    className="desk-link"
+                  >
                     Remove
                   </Link>
                 </li>
@@ -212,7 +221,13 @@ export default async function LendPage({
                 <span>
                   Due (usually {DEFAULT_LOAN_MONTHS} month; at most {MAX_LOAN_MONTHS})
                 </span>
-                <input name="dueOn" type="date" required min={today} defaultValue={addMonths(today, DEFAULT_LOAN_MONTHS)} />
+                <input
+                  name="dueOn"
+                  type="date"
+                  required
+                  min={today}
+                  defaultValue={addMonths(today, DEFAULT_LOAN_MONTHS)}
+                />
               </label>
               <label className="desk-check">
                 <input type="checkbox" name="allowLonger" />
@@ -221,17 +236,32 @@ export default async function LendPage({
               <fieldset className="desk-field-wide desk-radios">
                 <legend>Handover</legend>
                 <label>
-                  <input type="radio" name="handover" value="in_person" defaultChecked={request?.handover !== 'courier'} />{' '}
+                  <input
+                    type="radio"
+                    name="handover"
+                    value="in_person"
+                    defaultChecked={request?.handover !== 'courier'}
+                  />{' '}
                   In person
                 </label>
                 <label>
-                  <input type="radio" name="handover" value="courier" defaultChecked={request?.handover === 'courier'} /> By
-                  courier
+                  <input
+                    type="radio"
+                    name="handover"
+                    value="courier"
+                    defaultChecked={request?.handover === 'courier'}
+                  />{' '}
+                  By courier
                 </label>
               </fieldset>
               <label className="desk-field-wide">
                 <span>Courier address (only for a courier; cleared when it&rsquo;s back)</span>
-                <textarea name="courierAddress" rows={2} maxLength={500} defaultValue={request?.courier_address ?? ''} />
+                <textarea
+                  name="courierAddress"
+                  rows={2}
+                  maxLength={500}
+                  defaultValue={request?.courier_address ?? ''}
+                />
               </label>
               <label className="desk-field-wide">
                 <span>Your note on {books.length === 1 ? 'this loan' : 'these loans'} (only you see it)</span>

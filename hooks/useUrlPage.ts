@@ -27,7 +27,7 @@ export function useUrlPage(paramName = 'page') {
       window.history.pushState(null, '', `${pathname}?${params.toString()}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [paramName, pathname]
+    [paramName, pathname],
   );
 
   return { page, setPage };

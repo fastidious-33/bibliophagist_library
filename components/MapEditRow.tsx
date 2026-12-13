@@ -35,7 +35,9 @@ export default function MapEditRow({
     editButton.current?.focus();
   };
   const kind = PLACE_KINDS.find((k) => k.value === place.kind)?.label ?? place.kind;
-  const where = place.online ? 'Online' : [place.area, regionName ?? `${place.region} (gone)`].filter(Boolean).join(', ');
+  const where = place.online
+    ? 'Online'
+    : [place.area, regionName ?? `${place.region} (gone)`].filter(Boolean).join(', ');
 
   return (
     <li className={`map-edit-row${place.status !== 'active' ? ' is-closed' : ''}`}>
@@ -77,9 +79,7 @@ export default function MapEditRow({
           )}
         </span>
       </div>
-      {editing && (
-        <PlaceEditor place={place} regions={regions} canCurate={canCurate} onCancel={closeEditor} />
-      )}
+      {editing && <PlaceEditor place={place} regions={regions} canCurate={canCurate} onCancel={closeEditor} />}
     </li>
   );
 }

@@ -18,7 +18,9 @@ const DESCRIPTION = 'Search-only key for the website';
 const { TYPESENSE_API_KEY, TYPESENSE_SEARCH_KEY, TYPESENSE_INTERNAL_PORT } = process.env;
 
 if (!TYPESENSE_SEARCH_KEY) {
-  console.log("WARNING: TYPESENSE_SEARCH_KEY isn't set, so there's no search-only key. The site's searches will fall back to Sanity.");
+  console.log(
+    "WARNING: TYPESENSE_SEARCH_KEY isn't set, so there's no search-only key. The site's searches will fall back to Sanity.",
+  );
   process.exit(0);
 }
 

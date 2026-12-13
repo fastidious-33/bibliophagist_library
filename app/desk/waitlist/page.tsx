@@ -98,10 +98,24 @@ function WaitlistBook({ line }: { line: Line }) {
                   />
                 )}
                 {index > 0 && (
-                  <InboxButton action={moveUpAction} fields={fields} label="↑" busy="…" stamp="Moved" variant="secondary" />
+                  <InboxButton
+                    action={moveUpAction}
+                    fields={fields}
+                    label="↑"
+                    busy="…"
+                    stamp="Moved"
+                    variant="secondary"
+                  />
                 )}
                 {index < line.entries.length - 1 && (
-                  <InboxButton action={moveDownAction} fields={fields} label="↓" busy="…" stamp="Moved" variant="secondary" />
+                  <InboxButton
+                    action={moveDownAction}
+                    fields={fields}
+                    label="↓"
+                    busy="…"
+                    stamp="Moved"
+                    variant="secondary"
+                  />
                 )}
                 <InboxButton
                   action={removeFromLineAction}

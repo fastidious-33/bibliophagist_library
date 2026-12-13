@@ -11,7 +11,8 @@ export const PLACEHOLDER_BOOKS: Book[] = [
     rating: 4.5,
     publishingDate: '2007',
     publisher: 'Changbi Publishers',
-    description: 'A woman’s decision to stop eating meat spirals into a quiet, unsettling rebellion against her family and the world around her.',
+    description:
+      'A woman’s decision to stop eating meat spirals into a quiet, unsettling rebellion against her family and the world around her.',
     notes: 'Quiet, unsettling, impossible to put down.',
   },
   {
@@ -24,7 +25,8 @@ export const PLACEHOLDER_BOOKS: Book[] = [
     rating: 4,
     publishingDate: '2011',
     publisher: 'Harvill Secker',
-    description: 'A sweeping account of how Homo sapiens came to dominate the planet, tracing cognitive, agricultural, and scientific revolutions.',
+    description:
+      'A sweeping account of how Homo sapiens came to dominate the planet, tracing cognitive, agricultural, and scientific revolutions.',
     notes: 'A sweeping, argument-driven tour of human history.',
   },
   {
@@ -37,7 +39,8 @@ export const PLACEHOLDER_BOOKS: Book[] = [
     rating: 4,
     publishingDate: '2016',
     publisher: 'Bungeishunju',
-    description: 'A woman who has worked at the same convenience store for eighteen years navigates a society baffled by her contentment.',
+    description:
+      'A woman who has worked at the same convenience store for eighteen years navigates a society baffled by her contentment.',
     notes: 'Short, strange, and very funny once it lands.',
   },
   {
@@ -50,7 +53,8 @@ export const PLACEHOLDER_BOOKS: Book[] = [
     rating: 5,
     publishingDate: '1997',
     publisher: 'IndiaInk',
-    description: 'Twins in Kerala grow up in the shadow of a family tragedy and the rules about who may be loved, and how much.',
+    description:
+      'Twins in Kerala grow up in the shadow of a family tragedy and the rules about who may be loved, and how much.',
     notes: 'Language that rearranges itself as you read.',
   },
 ];

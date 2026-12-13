@@ -109,10 +109,7 @@ export const WING_LABEL: Record<Wing, string> = { fiction: 'Fiction', 'non-ficti
 
 /** One wing, family or genre at a time; null is the whole shelf. */
 export type Selection =
-  | { kind: 'genre'; genre: string }
-  | { kind: 'family'; family: string }
-  | { kind: 'wing'; wing: Wing }
-  | null;
+  { kind: 'genre'; genre: string } | { kind: 'family'; family: string } | { kind: 'wing'; wing: Wing } | null;
 
 export function selectionLabel(selection: Selection): string {
   if (!selection) return 'The whole shelf';
@@ -150,7 +147,7 @@ export function genreCounts(books: StoryBook[]): Map<string, number> {
 /** Every genre with its book count, most books first. */
 export function storyGenres(books: StoryBook[]): { tag: string; count: number }[] {
   return Array.from(genreCounts(books), ([tag, count]) => ({ tag, count })).sort(
-    (a, b) => b.count - a.count || a.tag.localeCompare(b.tag)
+    (a, b) => b.count - a.count || a.tag.localeCompare(b.tag),
   );
 }
 
@@ -343,7 +340,7 @@ export function wheel(books: StoryBook[], zoom?: Wing | null, keep?: string): Wh
       (a, b) =>
         Number(a.family === OTHER_FAMILY) - Number(b.family === OTHER_FAMILY) ||
         b.main - a.main ||
-        a.family.localeCompare(b.family)
+        a.family.localeCompare(b.family),
     );
   };
 
@@ -390,7 +387,7 @@ export function wheel(books: StoryBook[], zoom?: Wing | null, keep?: string): Wh
     (a, b) =>
       (familyOrder.get(`${a.wing}|${a.family}`) ?? 0) - (familyOrder.get(`${b.wing}|${b.family}`) ?? 0) ||
       byMain(a, b) ||
-      a.genre.localeCompare(b.genre)
+      a.genre.localeCompare(b.genre),
   );
 
   return { wings, families, slices, rows, untagged, noWing };
@@ -435,7 +432,7 @@ function bubbleFor(books: StoryBook[], tag: string): Bubble | undefined {
 export function bubblesWith(
   books: StoryBook[],
   base: Bubble[],
-  extras: string[]
+  extras: string[],
 ): { rows: Bubble[]; added: string[]; unplaced: string[] } {
   const rows = [...base];
   const added: string[] = [];
@@ -635,7 +632,10 @@ const toLine = (b: StoryBook & { rating: number }): BookLine => ({
  * the favourites: they come from a handful of votes. A small selection
  * gets shorter lists, so the same book is never both.
  */
-export function crowd(books: StoryBook[], n = 5): {
+export function crowd(
+  books: StoryBook[],
+  n = 5,
+): {
   favourites: BookLine[];
   sceptics: BookLine[];
   /** Books at exactly 5.0, left out of the favourites. */
@@ -673,7 +673,10 @@ function rank(values: string[], n: number, href: (v: string) => string): Ranked[
     .slice(0, n);
 }
 
-export function topAuthors(books: StoryBook[], n = 10): {
+export function topAuthors(
+  books: StoryBook[],
+  n = 10,
+): {
   rows: Ranked[];
   authors: number;
   /** Authors with exactly one book here. */
@@ -692,7 +695,10 @@ export function topAuthors(books: StoryBook[], n = 10): {
   };
 }
 
-export function topSeries(books: StoryBook[], n = 10): {
+export function topSeries(
+  books: StoryBook[],
+  n = 10,
+): {
   rows: Ranked[];
   series: number;
   /** Books that belong to a series. */
@@ -755,9 +761,7 @@ export type Dated = { book: StoryBook; year: number };
 
 /** The oldest and newest by first publication. */
 export function oldestAndNewest(books: StoryBook[]): { oldest?: Dated; newest?: Dated } {
-  const dated = books
-    .map((book) => ({ book, year: firstYear(book) }))
-    .filter((d): d is Dated => d.year !== undefined);
+  const dated = books.map((book) => ({ book, year: firstYear(book) })).filter((d): d is Dated => d.year !== undefined);
   return {
     oldest: [...dated].sort((a, b) => a.year - b.year || byTitle(a.book, b.book))[0],
     newest: [...dated].sort((a, b) => b.year - a.year || byTitle(a.book, b.book))[0],
@@ -823,7 +827,7 @@ export function commentary(books: StoryBook[]): Commentary {
   const madeOf = topFamilies.length
     ? `The biggest families are ${joinList(topFamilies.map((f) => `${f.name} (${fmt(f.count)})`))}; the shelves hold ${plural(
         genreTotal,
-        'genre'
+        'genre',
       )} across ${plural(familyBooks.size, 'family', 'families')}.`
     : 'None of the books has a genre tag yet.';
 
@@ -860,7 +864,7 @@ export function commentary(books: StoryBook[]): Commentary {
     pages.length && longestBook
       ? `A typical book runs ${fmt(Math.round(quantile(pages, 0.5)))} pages and ${percent(
           pages.filter((p) => p >= 200 && p <= 400).length,
-          pages.length
+          pages.length,
         )} land between 200 and 400; the longest, ${longestBook.title}, runs ${fmt(longestBook.pages)}.`
       : 'No page counts are on file yet.';
 
@@ -873,7 +877,10 @@ export function commentary(books: StoryBook[]): Commentary {
  * One sentence per chapter on the selection (or the whole shelf), for under
  * the commentary. Each says what that chapter's charts say, in words.
  */
-export function liveLines(books: StoryBook[], selection: Selection): {
+export function liveLines(
+  books: StoryBook[],
+  selection: Selection,
+): {
   madeOf: string;
   compare: string;
   who: string;

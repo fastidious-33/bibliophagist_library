@@ -26,11 +26,7 @@ export async function generateStaticParams() {
     .map((book) => ({ slug: book.slug }));
 }
 
-export async function generateMetadata(
-  props: {
-    params: Promise<{ slug: string }>;
-  }
-): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const params = await props.params;
   const book = await getBookBySlug(params.slug);
   if (!book) {
@@ -94,10 +90,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
           <div className="stamp-row book-detail-stamps">
             <span className="call-number">{book.bookId || 'Uncatalogued'}</span>
             {stamps.map((wing) => (
-              <span
-                key={wing}
-                className={`status-stamp${wing === 'non-fiction' ? ' status-stamp--muted' : ''}`}
-              >
+              <span key={wing} className={`status-stamp${wing === 'non-fiction' ? ' status-stamp--muted' : ''}`}>
                 {WING_LABEL[wing]}
               </span>
             ))}
@@ -126,9 +119,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
             {book.notes ? (
               <p className="librarian-slip-notes">{book.notes}</p>
             ) : (
-              <p className="librarian-slip-notes">
-                No notes yet &mdash; ask me about it when you borrow it.
-              </p>
+              <p className="librarian-slip-notes">No notes yet &mdash; ask me about it when you borrow it.</p>
             )}
             <p className="librarian-slip-signature">&mdash; A. Rajwade</p>
           </aside>

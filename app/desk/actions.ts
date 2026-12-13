@@ -77,18 +77,16 @@ function idField(form: FormData, name: string): string {
 
 /** Every uuid under one name (ticked rows in the inbox), at most 50. */
 function idsField(form: FormData, name: string): string[] {
-  const ids = form
-    .getAll(name)
-    .map(String)
-    .filter(isUuid)
-    .slice(0, 50);
+  const ids = form.getAll(name).map(String).filter(isUuid).slice(0, 50);
   if (ids.length === 0) throw new Error(`Missing ${name}.`);
   return ids;
 }
 
 /** One answer from a form: trimmed, capped, and empty as null. */
 function text(form: FormData, name: string, max = 200): string | null {
-  const value = String(form.get(name) ?? '').trim().slice(0, max);
+  const value = String(form.get(name) ?? '')
+    .trim()
+    .slice(0, max);
   return value || null;
 }
 
@@ -380,7 +378,8 @@ export async function lend(_previous: DeskResult, form: FormData): Promise<DeskR
     (book): book is NonNullable<typeof book> => book !== null,
   );
   if (books.length === 0) return { error: 'Add a book first.' };
-  if (books.length < bookIds.length) return { error: 'One of those books isn’t in the catalog any more. Remove it and try again.' };
+  if (books.length < bookIds.length)
+    return { error: 'One of those books isn’t in the catalog any more. Remove it and try again.' };
 
   const today = todayInIndia();
   const dueOn = dateField(form, 'dueOn');
@@ -395,7 +394,11 @@ export async function lend(_previous: DeskResult, form: FormData): Promise<DeskR
   if (handover === 'courier' && !courierAddress) return { error: 'Enter the courier address.' };
 
   // Out, or set aside for someone else, with every copy taken.
-  const [holds, copies, holdings] = await Promise.all([bookHolds(books.map((b) => b._id)), copiesOf(), getHoldings(memberId)]);
+  const [holds, copies, holdings] = await Promise.all([
+    bookHolds(books.map((b) => b._id)),
+    copiesOf(),
+    getHoldings(memberId),
+  ]);
   if (form.get('lendAnyway') !== 'on') {
     const taken = books.filter((book) => {
       const hold = holds.get(book._id);
@@ -482,7 +485,11 @@ export async function markReturned(_previous: DeskResult, form: FormData): Promi
 const ALREADY_DECIDED = 'Already decided: reload the desk.';
 
 /** "Your details were updated" or "…weren't", to the member. */
-async function tellChangeDecided(memberId: string, decision: 'approved' | 'declined', note: string | null): Promise<void> {
+async function tellChangeDecided(
+  memberId: string,
+  decision: 'approved' | 'declined',
+  note: string | null,
+): Promise<void> {
   const member = await memberContact(memberId);
   if (member) sendEvent('member.change_decided', { to: member.email, name: member.name, decision, note });
 }

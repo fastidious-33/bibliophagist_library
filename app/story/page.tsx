@@ -54,7 +54,10 @@ export default async function StoryPage() {
           {g.books > 0 && (
             <p className="prose">
               {plural(g.books, 'book')} by {plural(g.authors, 'author')}
-              {g.oldest !== undefined && g.newest !== undefined && `, first published between ${g.oldest} and ${g.newest}`}.
+              {g.oldest !== undefined &&
+                g.newest !== undefined &&
+                `, first published between ${g.oldest} and ${g.newest}`}
+              .
             </p>
           )}
         </div>

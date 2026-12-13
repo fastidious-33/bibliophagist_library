@@ -44,12 +44,7 @@ export default function RandomBookLink({
       );
     }
     return (
-      <a
-        href="/catalog/random"
-        className={classes}
-        aria-label="Pull a random book"
-        title="Pull a random book"
-      >
+      <a href="/catalog/random" className={classes} aria-label="Pull a random book" title="Pull a random book">
         <PulledBookIcon />
       </a>
     );
