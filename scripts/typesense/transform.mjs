@@ -30,7 +30,9 @@ const BOOK_FIELDS = `
   publishingDate,
   originalPublicationYear,
   "slug": slug.current,
-  coverUrl`;
+  // A copied cover (the image field, served from Sanity's CDN) wins over
+  // the Open Library link it was copied from (tools/copy_covers.mjs).
+  "coverUrl": coalesce(cover.asset->url, coverUrl)`;
 
 const SANITY_QUERY = `*[_type == "book" && !(_id in path("drafts.**"))]{${BOOK_FIELDS}}`;
 

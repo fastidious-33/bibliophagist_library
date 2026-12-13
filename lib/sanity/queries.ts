@@ -38,7 +38,9 @@ const BOOK_BY_SLUG_QUERY = `*[_type == "book" && slug.current == $slug][0]{
   publisher,
   description,
   link,
-  coverUrl,
+  // A copied cover (the image field, served from Sanity's CDN) wins over
+  // the Open Library link it was copied from (tools/copy_covers.mjs).
+  "coverUrl": coalesce(cover.asset->url, coverUrl),
   notes
 }`;
 

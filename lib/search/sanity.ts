@@ -53,7 +53,9 @@ const INDEX_QUERY = `*[_type == "book" && defined(slug.current) && _id > $after]
   publishingDate,
   originalPublicationYear,
   "slug": slug.current,
-  coverUrl
+  // A copied cover (the image field, served from Sanity's CDN) wins over
+  // the Open Library link it was copied from (tools/copy_covers.mjs).
+  "coverUrl": coalesce(cover.asset->url, coverUrl)
 }`;
 
 interface RawBook {

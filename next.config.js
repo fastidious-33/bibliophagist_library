@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Keep each resized image (the paintings and photos; covers skip the
+    // resizer) for 31 days, not 4 hours, so the free plan's monthly
+    // allowance of resizes lasts. A painting replaced under the same file
+    // name can show the old one for up to that long: give it a new name.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: 'https',

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { COVER_WIDTH, coverSrc } from '@/lib/covers';
 import type { ReactNode } from 'react';
 import ClothPlate from '@/components/ClothPlate';
 import { LIBRARIANS_PICK_TAG } from '@/lib/genres/shared';
@@ -30,7 +31,17 @@ export default function BookCard({ slug, title, plainTitle, author, coverUrl, bo
     <Link className="book-card" href={`/catalog/${slug}`}>
       <div className="book-card-cover">
         {coverUrl ? (
-          <Image src={coverUrl} alt="" fill sizes="(max-width: 520px) 45vw, 180px" loading="lazy" />
+          // Not through Vercel's resizer: Sanity's CDN sizes copied covers
+          // (lib/covers.ts), and resizing every cover used up Vercel's free
+          // allowance (2026-12-14).
+          <Image
+            src={coverSrc(coverUrl, COVER_WIDTH.card)}
+            alt=""
+            fill
+            sizes="(max-width: 520px) 45vw, 180px"
+            loading="lazy"
+            unoptimized
+          />
         ) : (
           <ClothPlate title={plainTitle ?? (typeof title === 'string' ? title : '')} bookId={bookId} />
         )}

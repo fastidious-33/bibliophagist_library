@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getBookBySlug } from '@/lib/sanity';
 import { getRecentBookSlugs } from '@/lib/sanity/queries';
 import Image from 'next/image';
+import { COVER_WIDTH, coverSrc } from '@/lib/covers';
 import RandomBookLink from '@/components/RandomBookLink';
 import BorrowPanel from '@/components/BorrowPanel';
 import { isAuthConfigured } from '@/lib/auth/server';
@@ -79,11 +80,13 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
           {book.coverUrl ? (
             <Image
               className="book-detail-cover"
-              src={book.coverUrl}
+              src={coverSrc(book.coverUrl, COVER_WIDTH.page)}
               alt=""
               fill
               sizes="(max-width: 600px) 100vw, 260px"
               priority
+              // Not through Vercel's resizer (see BookCard).
+              unoptimized
             />
           ) : (
             <ClothPlate title={book.title} bookId={book.bookId} size="page" />

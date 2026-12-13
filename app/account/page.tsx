@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { COVER_WIDTH, coverSrc } from '@/lib/covers';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -457,7 +458,8 @@ function DueSlip({ loan, catalog }: { loan: Loan; catalog: Map<string, CatalogEn
     <li className="due-slip stamp-card">
       <div className="due-slip-cover">
         {entry?.coverUrl ? (
-          <Image src={entry.coverUrl} alt="" fill sizes="96px" />
+          // Not through Vercel's resizer (see BookCard).
+          <Image src={coverSrc(entry.coverUrl, COVER_WIDTH.slip)} alt="" fill sizes="96px" unoptimized />
         ) : (
           <ClothPlate title={loan.book_title} bookId={loan.book_id} />
         )}

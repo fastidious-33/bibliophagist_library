@@ -84,6 +84,10 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>The catalog of books (Sanity) holds nothing about you.</p>
+        <p>
+          Book covers load from Open Library (openlibrary.org): your browser fetches each cover from there, so, like any
+          website, it sees your IP address. Nothing else about you is sent.
+        </p>
 
         <h2 className="subhead">How long</h2>
         <ul>
@@ -121,7 +125,7 @@ export default function PrivacyPage() {
           not by me.
         </p>
 
-        <p className="privacy-updated">Last updated 10 December 2026.</p>
+        <p className="privacy-updated">Last updated 14 December 2026.</p>
       </div>
     </section>
   );
