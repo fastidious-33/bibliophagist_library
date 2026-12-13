@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getAllBooks } from '@/lib/search';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
-import { glance } from '@/lib/story';
+import { glance, toStoryBook } from '@/lib/story';
 import Story from './Story';
 
 export const metadata: Metadata = {
@@ -32,7 +32,8 @@ const plural = (n: number, word: string, many = `${word}s`) => `${number(n)} ${n
 export default async function StoryPage() {
   // Not caught on purpose: a failed load throws to app/story/error.tsx, so a
   // Sanity blip is never cached as an "empty" story for the revalidate window.
-  const books = await getAllBooks();
+  // Only the fields the story reads go to the browser (lib/story.ts StoryBook).
+  const books = (await getAllBooks()).map(toStoryBook);
 
   const g = glance(books);
   // Dated on the server, when the page was built, so the browser doesn't

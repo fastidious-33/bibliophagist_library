@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Painting from '@/components/Painting';
 import PaintedCard from '@/components/PaintedCard';
 import PageIndex from '@/components/PageIndex';
-import { CONTACT } from '@/lib/site';
+import { CONTACT, LIBRARY_EMAIL } from '@/lib/site';
 import { LIBRARIAN_BIO, LIBRARIAN_NAME, LIBRARIAN_PHOTO, ROOMS } from '@/lib/librarian';
 
 export const metadata: Metadata = {
@@ -58,7 +58,7 @@ export default function LibrarianPage() {
             <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">
               Instagram
             </a>{' '}
-            &middot; <a href={`mailto:${CONTACT.email}`}>Email</a>
+            &middot; <a href={`mailto:${LIBRARY_EMAIL}`}>Email</a>
           </p>
         </div>
       </div>

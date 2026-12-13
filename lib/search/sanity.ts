@@ -190,13 +190,43 @@ function toTokens(words: string[]): Token[] {
   });
 }
 
-function scoreBook(book: SearchBook, words: Token[]): Scored | null {
+/** A book's searchable text, lowercased and without accents. */
+interface FoldedBook {
+  title: string;
+  author: string;
+  series: string;
+  tags: string;
+  families: string;
+}
+
+/**
+ * Each book's folded text, kept per server instance by book id, so a search
+ * doesn't redo it for every book every time. `stamp` changes whenever the
+ * book is edited in Sanity (its _updatedAt), so an edit is folded afresh.
+ * Ids of books since deleted linger harmlessly; the map is emptied if it
+ * ever grows well past the catalog.
+ */
+const folded = new Map<string, { stamp: string; text: FoldedBook }>();
+
+function foldedText(book: SearchBook, catalogSize: number): FoldedBook {
+  const stamp = `${book.editedAt ?? ''}|${book.title}|${book.author}`;
+  const kept = folded.get(book.id);
+  if (kept?.stamp === stamp) return kept.text;
+  if (folded.size > catalogSize * 2 + 100) folded.clear();
+  const text: FoldedBook = {
+    title: fold(book.title),
+    author: fold([book.author, ...(book.additionalAuthors ?? [])].join(' | ')),
+    series: fold(book.series ?? ''),
+    tags: fold(book.tags.join(' | ')),
+    families: fold((book.families ?? []).join(' | ')),
+  };
+  folded.set(book.id, { stamp, text });
+  return text;
+}
+
+function scoreBook(book: SearchBook, words: Token[], catalogSize: number): Scored | null {
   const tokens = words.map((w) => w.text);
-  const title = fold(book.title);
-  const author = fold([book.author, ...(book.additionalAuthors ?? [])].join(' | '));
-  const series = fold(book.series ?? '');
-  const tags = fold(book.tags.join(' | '));
-  const families = fold((book.families ?? []).join(' | '));
+  const { title, author, series, tags, families } = foldedText(book, catalogSize);
 
   // An ISBN matches only exactly (digits; dashes and spaces ignored).
   const asIsbn = tokens.join('').replace(/-/g, '');
@@ -369,7 +399,7 @@ export async function searchBooksInSanity(
   const queried: Scored[] =
     tokens.length === 0
       ? index.map((book) => ({ book, score: 0, matched: undefined }))
-      : index.map((book) => scoreBook(book, tokens)).filter((s): s is Scored => s !== null);
+      : index.map((book) => scoreBook(book, tokens, index.length)).filter((s): s is Scored => s !== null);
 
   const results = queried.filter(
     (s) => passesTags(s.book, filters) && passesSeries(s.book, filters) && passesBands(s.book, filters)

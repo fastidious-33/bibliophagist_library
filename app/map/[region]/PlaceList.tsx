@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -101,13 +101,21 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
   };
 
   // Only the chips this region has a use for.
-  const kinds = PLACE_KINDS.filter((k) => places.some((p) => p.kind === k.value));
-  const languages = Object.keys(LANGUAGE_LABELS).filter((l) => places.some((p) => p.languages.includes(l)));
+  const { kinds, languages } = useMemo(
+    () => ({
+      kinds: PLACE_KINDS.filter((k) => places.some((p) => p.kind === k.value)),
+      languages: Object.keys(LANGUAGE_LABELS).filter((l) => places.some((p) => p.languages.includes(l))),
+    }),
+    [places]
+  );
+  // The box shows each keystroke at once; the list catches up a moment
+  // later, so typing stays smooth on a slow phone.
+  const deferredQuery = useDeferredValue(query);
 
   const indexed = useMemo(() => places.map((p) => ({ place: p, text: searchText(p) })), [places]);
 
   const shown = useMemo(() => {
-    const words = fold(query.trim()).split(/\s+/).filter(Boolean);
+    const words = fold(deferredQuery.trim()).split(/\s+/).filter(Boolean);
     return indexed
       .filter(
         ({ place: p, text }) =>
@@ -116,10 +124,15 @@ export default function PlaceList({ places, scope }: { places: Place[]; scope?: 
           words.every((w) => text.includes(w))
       )
       .map(({ place }) => place);
-  }, [indexed, kind, lang, query]);
+  }, [indexed, kind, lang, deferredQuery]);
 
-  const groups = grouped ? groupPlaces(shown, scope!) : [];
-  const flat = grouped ? [] : [...shown].sort(inAreaOrder);
+  const { groups, flat } = useMemo(
+    () => ({
+      groups: grouped ? groupPlaces(shown, scope!) : [],
+      flat: grouped ? [] : [...shown].sort(inAreaOrder),
+    }),
+    [shown, grouped, scope]
+  );
   const filtering = Boolean(kind || lang || query.trim());
   const where = scope ?? 'every region';
 
@@ -236,7 +249,7 @@ const kindStyle = (kind: PlaceKind) => ({ '--kind': `var(--kind-${kind})` }) as 
  * `showWhere`: outside an area group, the region goes with the area
  * ("Baner, Pune").
  */
-function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boolean }) {
+const PlaceItem = memo(function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boolean }) {
   const where = place.online ? 'Online' : [place.area, showWhere ? place.region?.name : null].filter(Boolean).join(', ');
   const details = [
     place.clubStyle && CLUB_STYLE_LABELS[place.clubStyle],
@@ -309,7 +322,7 @@ function PlaceItem({ place, showWhere = false }: { place: Place; showWhere?: boo
       </div>
     </li>
   );
-}
+});
 
 /** The "Something wrong?" flag: on each bookmark, and in the line above the list that explains it. */
 function FlagIcon() {

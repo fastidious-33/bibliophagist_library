@@ -8,17 +8,17 @@ import { getRegions } from '@/lib/places';
 export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const books = await getBooks();
-  // A Sanity blip shouldn't take the whole sitemap down — the genres just
-  // drop out until the next regeneration.
-  let genres: Genre[] = [];
-  try {
-    genres = await getGenres();
-  } catch (err) {
-    console.error('Sitemap: could not load genres:', err);
-  }
-  // Empty when Sanity can't be reached; the regions return next time.
-  const regions = await getRegions();
+  // All three at once. A Sanity blip shouldn't take the whole sitemap down:
+  // the genres just drop out until the next regeneration, and getRegions
+  // already answers [] when Sanity can't be reached.
+  const [books, genres, regions] = await Promise.all([
+    getBooks(),
+    getGenres().catch((err): Genre[] => {
+      console.error('Sitemap: could not load genres:', err);
+      return [];
+    }),
+    getRegions(),
+  ]);
   return [
     { url: `${BASE_URL}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${BASE_URL}/browse`, changeFrequency: 'monthly', priority: 0.8 },

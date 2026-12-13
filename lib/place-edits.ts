@@ -312,23 +312,20 @@ export async function undoChange(actor: Actor, changeId: string): Promise<EditRe
   if (change.newer) return { ok: false, error: 'There’s a newer change to this place. Undo that first.' };
 
   const id = change.place_id;
-  // Undoing a change counts as having looked at it (its check card clears).
-  await sql`update place_changes set reviewed_at = coalesce(reviewed_at, now()) where id = ${change.id}`;
-  if (!change.before) {
+  const before = change.before;
+  let undo: ReturnType<typeof sql.query>;
+  if (!before) {
     // Undo an add: remove the place.
-    await sql.query(
+    undo = sql.query(
       `with del as (delete from places p where p.id = $1 returning to_jsonb(p) as row)
        insert into place_changes (place_id, action, changed_by, before, after, undo_of)
-       select $1, 'undo', $2, del.row, null, $3 from del`,
+       select $1, 'undo', $2, del.row, null, $3 from del
+       returning id`,
       [id, actor.email, change.id],
     );
-    return { ok: true, id };
-  }
-
-  const before = change.before;
-  if (!change.after) {
+  } else if (!change.after) {
     // Undo a delete: bring the place back exactly as it was.
-    await sql.query(
+    undo = sql.query(
       `with ins as (
          insert into places
          select * from jsonb_populate_record(null::places, $2::jsonb)
@@ -336,27 +333,47 @@ export async function undoChange(actor: Actor, changeId: string): Promise<EditRe
          returning to_jsonb(places) as row
        )
        insert into place_changes (place_id, action, changed_by, before, after, undo_of)
-       select $1, 'undo', $3, null, ins.row, $4 from ins`,
+       select $1, 'undo', $3, null, ins.row, $4 from ins
+       returning id`,
       [id, JSON.stringify(before), actor.email, change.id],
     );
-    return { ok: true, id };
+  } else {
+    // Undo an edit, a status change or a check: the fields go back to "before".
+    const set = setList(before, 4);
+    undo = sql.query(
+      `with old as (select to_jsonb(p) as row from places p where p.id = $1),
+       upd as (
+         update places p set ${set.sql}, updated_at = now(), updated_by = $2
+         where p.id = $1
+         returning to_jsonb(p) as row
+       )
+       insert into place_changes (place_id, action, changed_by, before, after, undo_of)
+       select $1, 'undo', $2, old.row, upd.row, $3 from old, upd
+       returning id`,
+      [id, actor.email, change.id, ...set.values],
+    );
   }
 
-  // Undo an edit, a status change or a check: the fields go back to "before".
-  const set = setList(before, 4);
-  const rows = await sql.query(
-    `with old as (select to_jsonb(p) as row from places p where p.id = $1),
-     upd as (
-       update places p set ${set.sql}, updated_at = now(), updated_by = $2
-       where p.id = $1
-       returning to_jsonb(p) as row
-     )
-     insert into place_changes (place_id, action, changed_by, before, after, undo_of)
-     select $1, 'undo', $2, old.row, upd.row, $3 from old, upd
-     returning id`,
-    [id, actor.email, change.id, ...set.values],
-  );
-  return rows.length > 0 ? { ok: true, id } : { ok: false, error: GONE };
+  // Undoing a change counts as having looked at it (its check card clears).
+  // One transaction with the undo: if the undo fails, neither happens.
+  const markReviewed = sql`update place_changes set reviewed_at = coalesce(reviewed_at, now()) where id = ${change.id}`;
+  let undone: Record<string, unknown>[];
+  try {
+    [undone] = await sql.transaction([undo, markReviewed]);
+  } catch (error) {
+    // Someone undid it a moment ago (place_changes_undo_of_idx, db/schema.sql).
+    if (isUniqueViolation(error)) return { ok: false, error: 'Already undone.' };
+    throw error;
+  }
+  // As before: an edit whose place is gone is reported; an add whose place
+  // is already gone, or a delete whose place is back, had nothing to do.
+  if (undone.length === 0 && before && change.after) return { ok: false, error: GONE };
+  return { ok: true, id };
+}
+
+/** A unique index refused the row (Postgres 23505). */
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505';
 }
 
 /** One line of the map log, with the changer's name if they're a member. */

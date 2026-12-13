@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import BookCard from '@/components/BookCard';
 import MultiSelectFilter, { type FilterOption } from '@/components/MultiSelectFilter';
 import Pagination from '@/components/Pagination';
@@ -121,13 +121,40 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
 
   // Librarian's Pick pinned first (when any book has it); the rest keep
   // their most-common-first order — the sort is stable.
-  const tagOptions: FilterOption[] = [...data.options.tags]
-    .sort((a, b) => Number(b === LIBRARIANS_PICK_TAG) - Number(a === LIBRARIANS_PICK_TAG))
-    .map((v) => ({ value: v, label: v }));
-  const seriesOptions: FilterOption[] = data.options.series.map((v) => ({ value: v, label: v }));
-  const bandOptions: FilterOption[] = YEAR_BANDS.filter((b) =>
-    data.options.bands.includes(b.id)
-  ).map((b) => ({ value: b.id, label: b.label }));
+  // Worked out once per answer from the search, not on every keystroke in
+  // the search box; with steady handlers, the filters (memo) skip redrawing.
+  const { tagOptions, seriesOptions, bandOptions } = useMemo(() => {
+    const bands = new Set(data.options.bands);
+    return {
+      tagOptions: [...data.options.tags]
+        .sort((a, b) => Number(b === LIBRARIANS_PICK_TAG) - Number(a === LIBRARIANS_PICK_TAG))
+        .map((v): FilterOption => ({ value: v, label: v })),
+      seriesOptions: data.options.series.map((v): FilterOption => ({ value: v, label: v })),
+      bandOptions: YEAR_BANDS.filter((b) => bands.has(b.id)).map((b): FilterOption => ({ value: b.id, label: b.label })),
+    };
+  }, [data.options]);
+  const setTags = useCallback((next: string[]) => setMulti('tags', next), [setMulti]);
+  const setSeries = useCallback((next: string[]) => setMulti('series', next), [setMulti]);
+  const setBands = useCallback((next: string[]) => setMulti('band', next), [setMulti]);
+
+  // The page of cards, rebuilt only when the books change: typing (before
+  // the search runs) leaves the same elements, so React skips them.
+  const cards = useMemo(
+    () =>
+      data.books.map((book: BookHit) => (
+        <BookCard
+          key={book.id}
+          slug={book.slug}
+          title={<Highlighted text={book.title} tokens={book.matched?.title} />}
+          plainTitle={book.title}
+          author={<Highlighted text={book.author} tokens={book.matched?.author} />}
+          coverUrl={book.coverUrl}
+          bookId={book.bookId}
+          tags={book.tags}
+        />
+      )),
+    [data.books]
+  );
 
   const rangeStart = data.found === 0 ? 0 : (data.page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(data.page * PAGE_SIZE, data.found);
@@ -159,7 +186,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           typeahead
           options={tagOptions}
           selected={state.tags}
-          onChange={(next) => setMulti('tags', next)}
+          onChange={setTags}
         />
 
         <MultiSelectFilter
@@ -168,7 +195,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           typeahead
           options={seriesOptions}
           selected={state.series}
-          onChange={(next) => setMulti('series', next)}
+          onChange={setSeries}
         />
 
         <MultiSelectFilter
@@ -176,7 +203,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           searchable={false}
           options={bandOptions}
           selected={state.band}
-          onChange={(next) => setMulti('band', next)}
+          onChange={setBands}
         />
 
         <label className="catalog-sort">
@@ -219,18 +246,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
         </div>
       ) : (
         <div className="catalog-strip" data-loading={loading || undefined}>
-          {data.books.map((book: BookHit) => (
-            <BookCard
-              key={book.id}
-              slug={book.slug}
-              title={<Highlighted text={book.title} tokens={book.matched?.title} />}
-              plainTitle={book.title}
-              author={<Highlighted text={book.author} tokens={book.matched?.author} />}
-              coverUrl={book.coverUrl}
-              bookId={book.bookId}
-              tags={book.tags}
-            />
-          ))}
+          {cards}
         </div>
       )}
 

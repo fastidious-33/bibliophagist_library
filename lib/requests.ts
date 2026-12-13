@@ -62,10 +62,14 @@ export interface NewRequest {
 /**
  * Store a request, but only while the member is under their own book
  * limit: the count and the insert are one statement, so two quick requests
- * can't both slip under it. `limit` if they're at it.
+ * can't both slip under it. `limit` if they're at it; `already` if they
+ * have an open request for this book (db/schema.sql
+ * requests_open_per_book_idx refuses the second of a double click).
  */
-export async function createRequest(memberId: string, r: NewRequest): Promise<'sent' | 'limit'> {
-  const rows = await db()`
+export async function createRequest(memberId: string, r: NewRequest): Promise<'sent' | 'limit' | 'already'> {
+  let rows;
+  try {
+    rows = await db()`
     insert into requests (member_id, book_id, book_title, handover, courier_address, member_note)
     select ${memberId}::uuid, ${r.bookId}::text, ${r.bookTitle}::text, ${r.handover}::text,
            ${r.handover === 'courier' ? r.courierAddress : null}::text, ${r.note}::text
@@ -75,7 +79,16 @@ export async function createRequest(memberId: string, r: NewRequest): Promise<'s
            where member_id = ${memberId}::uuid and returned_at is null)
         < (select borrow_limit from members where id = ${memberId}::uuid)
     returning id`;
+  } catch (error) {
+    if (isUniqueViolation(error)) return 'already';
+    throw error;
+  }
   return rows.length > 0 ? 'sent' : 'limit';
+}
+
+/** A unique index refused the row (Postgres 23505). */
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505';
 }
 
 /**

@@ -114,9 +114,47 @@ export function eventsEnabled(): boolean {
  * already (the daily run does).
  */
 export function sendEvent(event: LibraryEvent, payload: EventPayload): void {
+  const request = eventRequest(event, payload);
+  if (!request) return;
+  const send = () => postEvent(event, request);
+  try {
+    after(send);
+  } catch {
+    // Outside a request (shouldn't happen): send now, without waiting.
+    void send();
+  }
+}
+
+/** Waits between tries in deliverEvent: 3 s, then 6 s. */
+const RETRY_WAIT_MS = 3000;
+
+/**
+ * Send an event to Flow 1 now and wait for the answer, trying up to
+ * `tries` times: true once Activepieces has accepted it. For the daily
+ * run's reminders, which are only marked sent once they've gone
+ * (lib/reminders.ts). Everything else uses sendEvent.
+ */
+export async function deliverEvent(event: LibraryEvent, payload: EventPayload, tries = 3): Promise<boolean> {
+  const request = eventRequest(event, payload);
+  if (!request) return false;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    if (await postEvent(event, request)) return true;
+    if (attempt < tries) await new Promise((resolve) => setTimeout(resolve, RETRY_WAIT_MS * attempt));
+  }
+  return false;
+}
+
+interface EventRequest {
+  url: string;
+  secret: string;
+  body: string;
+}
+
+/** The POST for an event, or null when events aren't set up or there's no one to send to. */
+function eventRequest(event: LibraryEvent, payload: EventPayload): EventRequest | null {
   const url = process.env.ACTIVEPIECES_WEBHOOK_URL?.trim();
   const secret = process.env.AUTOMATION_SECRET;
-  if (!url || !secret || !payload.to) return;
+  if (!url || !secret || !payload.to) return null;
 
   const fields = {
     event,
@@ -130,26 +168,22 @@ export function sendEvent(event: LibraryEvent, payload: EventPayload): void {
     typeof payload.subject === 'string' && typeof payload.text === 'string'
       ? { subject: payload.subject, text: payload.text }
       : composeEmail(event, fields);
-  const body = JSON.stringify({ ...fields, ...email });
+  return { url, secret, body: JSON.stringify({ ...fields, ...email }) };
+}
 
-  const send = async () => {
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-library-secret': secret },
-        body,
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) console.error(`Event ${event}: Activepieces answered ${response.status}`);
-    } catch (error) {
-      console.error(`Event ${event} was not sent:`, error instanceof Error ? error.message : error);
-    }
-  };
-
+/** One POST to Flow 1: true if Activepieces accepted it. A failure is logged, never thrown. */
+async function postEvent(event: LibraryEvent, { url, secret, body }: EventRequest): Promise<boolean> {
   try {
-    after(send);
-  } catch {
-    // Outside a request (shouldn't happen): send now, without waiting.
-    void send();
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-library-secret': secret },
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) console.error(`Event ${event}: Activepieces answered ${response.status}`);
+    return response.ok;
+  } catch (error) {
+    console.error(`Event ${event} was not sent:`, error instanceof Error ? error.message : error);
+    return false;
   }
 }

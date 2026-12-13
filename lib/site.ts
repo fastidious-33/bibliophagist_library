@@ -19,9 +19,8 @@ export function joinFormUrl(email?: string | null): string {
 /** The library's own address: invites, and where its emails come from. */
 export const LIBRARY_EMAIL = 'abibliophagist98@gmail.com';
 
-/** Where to find the librarian. The email is a placeholder (M1-DESIGN.md). */
+/** Where to find the librarian. For email, use LIBRARY_EMAIL above. */
 export const CONTACT = {
   substack: 'https://abibliophagist.substack.com/',
   instagram: 'https://www.instagram.com/a.bibliophagist/',
-  email: 'rajwadeaditya@gmail.com',
 };

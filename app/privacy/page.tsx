@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
-import { CONTACT } from '@/lib/site';
+import { LIBRARY_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Privacy',
@@ -110,7 +110,7 @@ export default function PrivacyPage() {
             deposit, I refund it.
           </li>
           <li>
-            <strong>Anything else:</strong> email me at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+            <strong>Anything else:</strong> email me at <a href={`mailto:${LIBRARY_EMAIL}`}>{LIBRARY_EMAIL}</a>.
           </li>
         </ul>
 

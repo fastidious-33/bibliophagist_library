@@ -6104,6 +6104,19 @@ mark {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
+/* "Copy Join link", with the address under it (long, so it may break anywhere). */
+.desk-signups-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.desk-signups-link {
+  overflow-wrap: anywhere;
+}
+
 .desk-signups-warning {
   font-size: 0.78rem;
   color: var(--stamp);

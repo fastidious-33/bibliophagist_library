@@ -13,6 +13,40 @@ export { familyGenres };
 export const INDIAN_AUTHORS_TAG = 'Indian Authors';
 export const TRANSLATED_TAG = 'Translated Works';
 
+/**
+ * A book as /story uses it: only the fields read here and in app/story/.
+ * The page sends the whole shelf to the browser, so the rest (ids, dates,
+ * ISBN, co-authors, families, the catalog year) is left behind
+ * (291 → 218 KB of page data, measured 2026-12-10). A field the story
+ * starts using must be added to both the type and toStoryBook.
+ */
+export type StoryBook = Pick<
+  SearchBook,
+  | 'bookId'
+  | 'title'
+  | 'slug'
+  | 'author'
+  | 'tags'
+  | 'series'
+  | 'publishingYear'
+  | 'originalYear'
+  | 'rating'
+  | 'pages'
+  | 'coverUrl'
+>;
+
+/** Trims a book to a StoryBook. Absent fields stay absent (not `undefined`), so they cost nothing to send. */
+export function toStoryBook(b: SearchBook): StoryBook {
+  const book: StoryBook = { title: b.title, slug: b.slug, author: b.author, tags: b.tags, coverUrl: b.coverUrl };
+  if (b.bookId !== undefined) book.bookId = b.bookId;
+  if (b.series !== undefined) book.series = b.series;
+  if (b.publishingYear !== undefined) book.publishingYear = b.publishingYear;
+  if (b.originalYear !== undefined) book.originalYear = b.originalYear;
+  if (b.rating !== undefined) book.rating = b.rating;
+  if (b.pages !== undefined) book.pages = b.pages;
+  return book;
+}
+
 /* ---------- Helpers ---------- */
 
 const fmt = (n: number) => n.toLocaleString('en-GB');
@@ -20,18 +54,18 @@ const plural = (n: number, word: string, many = `${word}s`) => `${fmt(n)} ${n ==
 const mean = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.length;
 
 /** First-published year, else the edition's year. */
-export function firstYear(book: SearchBook): number | undefined {
+export function firstYear(book: StoryBook): number | undefined {
   return book.originalYear ?? book.publishingYear;
 }
 
 /** A Goodreads average worth counting (0 means Goodreads had none). */
-function rated(book: SearchBook): book is SearchBook & { rating: number } {
+function rated(book: StoryBook): book is StoryBook & { rating: number } {
   return typeof book.rating === 'number' && book.rating > 0;
 }
 
-const paged = (book: SearchBook): book is SearchBook & { pages: number } => book.pages !== undefined;
+const paged = (book: StoryBook): book is StoryBook & { pages: number } => book.pages !== undefined;
 
-const byTitle = (a: SearchBook, b: SearchBook) => a.title.localeCompare(b.title);
+const byTitle = (a: StoryBook, b: StoryBook) => a.title.localeCompare(b.title);
 
 /** The value at fraction p (0–1) of a sorted list, interpolated. */
 function quantile(sorted: number[], p: number): number {
@@ -41,13 +75,13 @@ function quantile(sorted: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
 }
 
-const sortedPages = (books: SearchBook[]) =>
+const sortedPages = (books: StoryBook[]) =>
   books
     .filter(paged)
     .map((b) => b.pages)
     .sort((a, b) => a - b);
 
-const medianPages = (books: SearchBook[]) => {
+const medianPages = (books: StoryBook[]) => {
   const pages = sortedPages(books);
   return pages.length ? Math.round(quantile(pages, 0.5)) : undefined;
 };
@@ -57,7 +91,7 @@ const medianPages = (books: SearchBook[]) => {
 export type Glance = { books: number; authors: number; oldest?: number; newest?: number };
 
 /** For the hero: how many books, by how many authors, across which years. */
-export function glance(books: SearchBook[]): Glance {
+export function glance(books: StoryBook[]): Glance {
   const years = books.map(firstYear).filter((y): y is number => y !== undefined);
   return {
     books: books.length,
@@ -104,24 +138,24 @@ export const NOT_STORY_GENRES = new Set([
   'Miscellaneous',
 ]);
 
-export const storyGenresOf = (book: SearchBook) => book.tags.filter((t) => !NOT_STORY_GENRES.has(t));
+export const storyGenresOf = (book: StoryBook) => book.tags.filter((t) => !NOT_STORY_GENRES.has(t));
 
 /** How many books carry each genre tag. */
-export function genreCounts(books: SearchBook[]): Map<string, number> {
+export function genreCounts(books: StoryBook[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const b of books) for (const g of storyGenresOf(b)) counts.set(g, (counts.get(g) ?? 0) + 1);
   return counts;
 }
 
 /** Every genre with its book count, most books first. */
-export function storyGenres(books: SearchBook[]): { tag: string; count: number }[] {
+export function storyGenres(books: StoryBook[]): { tag: string; count: number }[] {
   return Array.from(genreCounts(books), ([tag, count]) => ({ tag, count })).sort(
     (a, b) => b.count - a.count || a.tag.localeCompare(b.tag)
   );
 }
 
 /** A book's wing. The rare book tagged both counts as Fiction. */
-export function wingOf(book: SearchBook): Wing | undefined {
+export function wingOf(book: StoryBook): Wing | undefined {
   if (book.tags.includes(FICTION_TAG)) return 'fiction';
   if (book.tags.includes(NON_FICTION_TAG)) return 'non-fiction';
   return undefined;
@@ -139,7 +173,7 @@ export type Placement = { wing: Wing; family: string; genre: string };
  * yet placed in a family goes to its wing's Other. Undefined for a book
  * with no genre tag or no wing.
  */
-export function placeBook(book: SearchBook, counts: Map<string, number>): Placement | undefined {
+export function placeBook(book: StoryBook, counts: Map<string, number>): Placement | undefined {
   const wing = wingOf(book);
   const genres = storyGenresOf(book);
   if (!wing || genres.length === 0) return undefined;
@@ -153,7 +187,7 @@ export function placeBook(book: SearchBook, counts: Map<string, number>): Placem
  * carrying any of the family's genres (so Fantasy is all fantasy, young
  * adult included), or the wing.
  */
-export function filterBooks<B extends SearchBook>(books: B[], selection: Selection): B[] {
+export function filterBooks<B extends StoryBook>(books: B[], selection: Selection): B[] {
   if (!selection) return books;
   if (selection.kind === 'genre') return books.filter((b) => b.tags.includes(selection.genre));
   if (selection.kind === 'family') {
@@ -164,7 +198,7 @@ export function filterBooks<B extends SearchBook>(books: B[], selection: Selecti
 }
 
 /** Every family with books (any of its genres), for the dropdown, most books first. */
-export function storyFamilies(books: SearchBook[]): { name: string; count: number }[] {
+export function storyFamilies(books: StoryBook[]): { name: string; count: number }[] {
   return FAMILY_NAMES.map((name) => ({ name, count: filterBooks(books, { kind: 'family', family: name }).length }))
     .filter((f) => f.count > 0)
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
@@ -184,7 +218,7 @@ export type Figures = {
   fictionShare: number;
 };
 
-function busiestDecade(books: SearchBook[]): Figures['era'] {
+function busiestDecade(books: StoryBook[]): Figures['era'] {
   const perDecade = new Map<number, number>();
   for (const b of books) {
     const y = firstYear(b);
@@ -199,7 +233,7 @@ function busiestDecade(books: SearchBook[]): Figures['era'] {
   return era;
 }
 
-export function figures(books: SearchBook[]): Figures {
+export function figures(books: StoryBook[]): Figures {
   return {
     books: books.length,
     authors: new Set(books.map((b) => b.author.trim()).filter(Boolean)).size,
@@ -263,7 +297,7 @@ const FAMILY_TOP = 3;
  * `keep`: a genre to keep out of any "+N more" fold (the selected one), so
  * even a one-book genre gets a slice of its own to show and highlight.
  */
-export function wheel(books: SearchBook[], zoom?: Wing | null, keep?: string): Wheel {
+export function wheel(books: StoryBook[], zoom?: Wing | null, keep?: string): Wheel {
   const counts = genreCounts(books);
   const filed = new Map<string, WheelRow>();
   const wingBooks: Record<Wing, number> = { fiction: 0, 'non-fiction': 0 };
@@ -373,7 +407,7 @@ export type Bubble = { genre: string; books: number; medianPages: number; averag
  * A genre with no page counts or no ratings can't be placed, so it's
  * skipped and the next one takes its place.
  */
-export function bubbles(books: SearchBook[], n = 12): Bubble[] {
+export function bubbles(books: StoryBook[], n = 12): Bubble[] {
   const out: Bubble[] = [];
   for (const { tag } of storyGenres(books)) {
     if (out.length >= n) break;
@@ -384,7 +418,7 @@ export function bubbles(books: SearchBook[], n = 12): Bubble[] {
 }
 
 /** One genre's bubble, or undefined when it can't be placed (no page counts or no ratings). */
-function bubbleFor(books: SearchBook[], tag: string): Bubble | undefined {
+function bubbleFor(books: StoryBook[], tag: string): Bubble | undefined {
   const mine = books.filter((b) => b.tags.includes(tag));
   const pages = medianPages(mine);
   const scores = mine.filter(rated).map((b) => b.rating);
@@ -399,7 +433,7 @@ function bubbleFor(books: SearchBook[], tag: string): Bubble | undefined {
  * selected genres that can't be drawn.
  */
 export function bubblesWith(
-  books: SearchBook[],
+  books: StoryBook[],
   base: Bubble[],
   extras: string[]
 ): { rows: Bubble[]; added: string[]; unplaced: string[] } {
@@ -427,10 +461,10 @@ export type BookPoint = { title: string; slug: string; author: string; pages: nu
  * A genre's books that can be placed (they need a page count and a
  * Goodreads average), and how many couldn't.
  */
-export function genreBookPoints(books: SearchBook[], genre: string): { points: BookPoint[]; left: number } {
+export function genreBookPoints(books: StoryBook[], genre: string): { points: BookPoint[]; left: number } {
   const mine = books.filter((b) => b.tags.includes(genre));
   const points = mine
-    .filter((b): b is SearchBook & { pages: number; rating: number } => paged(b) && rated(b))
+    .filter((b): b is StoryBook & { pages: number; rating: number } => paged(b) && rated(b))
     .map((b) => ({ title: b.title, slug: b.slug, author: b.author, pages: b.pages, rating: b.rating }));
   return { points, left: mine.length - points.length };
 }
@@ -438,13 +472,13 @@ export function genreBookPoints(books: SearchBook[], genre: string): { points: B
 /* ---------- Drill-downs: what replaces a chart when a bar is clicked ---------- */
 
 /** The mean Goodreads average of the rated books, if any. */
-export function crowdAverage(books: SearchBook[]): number | undefined {
+export function crowdAverage(books: StoryBook[]): number | undefined {
   const scores = books.filter(rated).map((b) => b.rating);
   return scores.length ? mean(scores) : undefined;
 }
 
 /** First and last first-published years, if any. */
-function yearSpan(books: SearchBook[]): { first?: number; last?: number } {
+function yearSpan(books: StoryBook[]): { first?: number; last?: number } {
   const years = books.map(firstYear).filter((y): y is number => y !== undefined);
   return years.length ? { first: Math.min(...years), last: Math.max(...years) } : {};
 }
@@ -476,11 +510,11 @@ export type AuthorDrill = {
 };
 
 /** One author's line in the story, from the books currently shown. */
-export function authorDrill(books: SearchBook[], author: string): AuthorDrill {
+export function authorDrill(books: StoryBook[], author: string): AuthorDrill {
   const mine = books.filter((b) => b.author.trim() === author);
   const career = mine
     .map((b) => ({ b, year: firstYear(b) }))
-    .filter((d): d is { b: SearchBook & { rating: number }; year: number } => d.year !== undefined && rated(d.b))
+    .filter((d): d is { b: StoryBook & { rating: number }; year: number } => d.year !== undefined && rated(d.b))
     .map(({ b, year }) => ({ title: b.title, slug: b.slug, year, rating: b.rating, pages: b.pages }))
     .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
   return {
@@ -504,17 +538,17 @@ export function lengthLabel(pages: number): string {
   return `${start}–${start + 99}`;
 }
 
-export const booksInDecade = (books: SearchBook[], label: string) =>
+export const booksInDecade = (books: StoryBook[], label: string) =>
   books.filter((b) => {
     const y = firstYear(b);
     return y !== undefined && decadeLabel(y) === label;
   });
 
-export const booksInLength = (books: SearchBook[], label: string) =>
-  books.filter((b): b is SearchBook & { pages: number } => paged(b) && lengthLabel(b.pages) === label);
+export const booksInLength = (books: StoryBook[], label: string) =>
+  books.filter((b): b is StoryBook & { pages: number } => paged(b) && lengthLabel(b.pages) === label);
 
 /** The most common genre in a set of books, leaving out one (the selected genre). */
-export function mostlyGenre(books: SearchBook[], leaveOut?: string): string | undefined {
+export function mostlyGenre(books: StoryBook[], leaveOut?: string): string | undefined {
   return storyGenres(books).find((g) => g.tag !== leaveOut)?.tag;
 }
 
@@ -526,7 +560,7 @@ export type MixRow = { tag: string; here: number; hereShare: number; overallShar
  * share overall, so the ones the bar over- or under-indexes on show. The
  * selected genre is left out (it's in every book of a genre selection).
  */
-export function genreMix(here: SearchBook[], overall: SearchBook[], leaveOut?: string, n = 6): MixRow[] {
+export function genreMix(here: StoryBook[], overall: StoryBook[], leaveOut?: string, n = 6): MixRow[] {
   if (here.length === 0 || overall.length === 0) return [];
   const overallCounts = genreCounts(overall);
   return storyGenres(here)
@@ -563,7 +597,7 @@ export type SeriesDrill = {
 };
 
 /** One series' line in the story, from the books currently shown. */
-export function seriesDrill(books: SearchBook[], series: string): SeriesDrill {
+export function seriesDrill(books: StoryBook[], series: string): SeriesDrill {
   const mine = books
     .filter((b) => b.series === series)
     .sort((a, b) => (firstYear(a) ?? 9999) - (firstYear(b) ?? 9999) || byTitle(a, b));
@@ -589,7 +623,7 @@ export function seriesDrill(books: SearchBook[], series: string): SeriesDrill {
 
 export type BookLine = { title: string; slug: string; author: string; value: number };
 
-const toLine = (b: SearchBook & { rating: number }): BookLine => ({
+const toLine = (b: StoryBook & { rating: number }): BookLine => ({
   title: b.title,
   slug: b.slug,
   author: b.author,
@@ -601,7 +635,7 @@ const toLine = (b: SearchBook & { rating: number }): BookLine => ({
  * the favourites: they come from a handful of votes. A small selection
  * gets shorter lists, so the same book is never both.
  */
-export function crowd(books: SearchBook[], n = 5): {
+export function crowd(books: StoryBook[], n = 5): {
   favourites: BookLine[];
   sceptics: BookLine[];
   /** Books at exactly 5.0, left out of the favourites. */
@@ -639,7 +673,7 @@ function rank(values: string[], n: number, href: (v: string) => string): Ranked[
     .slice(0, n);
 }
 
-export function topAuthors(books: SearchBook[], n = 10): {
+export function topAuthors(books: StoryBook[], n = 10): {
   rows: Ranked[];
   authors: number;
   /** Authors with exactly one book here. */
@@ -658,7 +692,7 @@ export function topAuthors(books: SearchBook[], n = 10): {
   };
 }
 
-export function topSeries(books: SearchBook[], n = 10): {
+export function topSeries(books: StoryBook[], n = 10): {
   rows: Ranked[];
   series: number;
   /** Books that belong to a series. */
@@ -680,7 +714,7 @@ export type Column = { label: string; count: number };
  * Books per decade of first publication: "Before 1900", then every decade
  * from the 1900s to the newest one, empty decades included so gaps show.
  */
-export function decades(books: SearchBook[]): { rows: Column[]; noYear: number } {
+export function decades(books: StoryBook[]): { rows: Column[]; noYear: number } {
   const years = books.map(firstYear).filter((y): y is number => y !== undefined);
   const rows: Column[] = [];
   if (years.length === 0) return { rows, noYear: books.length };
@@ -693,7 +727,7 @@ export function decades(books: SearchBook[]): { rows: Column[]; noYear: number }
 }
 
 /** Books per 100 pages, from "Under 100" to "1000+", every bin shown. */
-export function lengths(books: SearchBook[]): { rows: Column[]; noPages: number } {
+export function lengths(books: StoryBook[]): { rows: Column[]; noPages: number } {
   const pages = sortedPages(books);
   const rows: Column[] = [{ label: 'Under 100', count: pages.filter((p) => p < 100).length }];
   for (let start = 100; start < 1000; start += 100) {
@@ -717,10 +751,10 @@ export function overlay(all: Column[], chosen?: Column[]): OverlayRow[] {
 
 /* ---------- 6 and 7. The books beside them ---------- */
 
-export type Dated = { book: SearchBook; year: number };
+export type Dated = { book: StoryBook; year: number };
 
 /** The oldest and newest by first publication. */
-export function oldestAndNewest(books: SearchBook[]): { oldest?: Dated; newest?: Dated } {
+export function oldestAndNewest(books: StoryBook[]): { oldest?: Dated; newest?: Dated } {
   const dated = books
     .map((book) => ({ book, year: firstYear(book) }))
     .filter((d): d is Dated => d.year !== undefined);
@@ -731,7 +765,7 @@ export function oldestAndNewest(books: SearchBook[]): { oldest?: Dated; newest?:
 }
 
 /** The longest books, longest first (the whole shelf's, or one length bar's). */
-export function longestBooks(books: SearchBook[], n = 10): (SearchBook & { pages: number })[] {
+export function longestBooks(books: StoryBook[], n = 10): (StoryBook & { pages: number })[] {
   return books
     .filter(paged)
     .sort((a, b) => b.pages - a.pages || byTitle(a, b))
@@ -739,7 +773,7 @@ export function longestBooks(books: SearchBook[], n = 10): (SearchBook & { pages
 }
 
 /** The slimmest book with a page count. */
-export function slimmest(books: SearchBook[]): (SearchBook & { pages: number }) | undefined {
+export function slimmest(books: StoryBook[]): (StoryBook & { pages: number }) | undefined {
   return books.filter(paged).sort((a, b) => a.pages - b.pages || byTitle(a, b))[0];
 }
 
@@ -764,7 +798,7 @@ const joinList = (items: string[]) =>
  * the books themselves so it can't drift from the charts beneath it. (The
  * live line under each paragraph speaks for the current selection.)
  */
-export function commentary(books: SearchBook[]): Commentary {
+export function commentary(books: StoryBook[]): Commentary {
   if (books.length === 0) {
     const none = 'There are no books on the shelves yet.';
     return { shelves: none, madeOf: none, compare: none, who: none, when: none, length: none };
@@ -839,7 +873,7 @@ export function commentary(books: SearchBook[]): Commentary {
  * One sentence per chapter on the selection (or the whole shelf), for under
  * the commentary. Each says what that chapter's charts say, in words.
  */
-export function liveLines(books: SearchBook[], selection: Selection): {
+export function liveLines(books: StoryBook[], selection: Selection): {
   madeOf: string;
   compare: string;
   who: string;

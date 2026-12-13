@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Chart as ChartJS,
@@ -27,7 +27,6 @@ import { getRelativePosition } from 'chart.js/helpers';
 import { Chart } from 'react-chartjs-2';
 import { useThemeColors, type ThemeColors } from '@/hooks/useThemeColors';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import type { SearchBook } from '@/lib/search/types';
 import {
   WING_LABEL,
   genreBookPoints,
@@ -41,6 +40,7 @@ import {
   type Wheel,
   type WheelFamily,
   type WheelSlice,
+  type StoryBook,
   type Wing,
 } from '@/lib/story';
 
@@ -265,25 +265,31 @@ export type Reference = { value: number; label: string };
 // than another by accident.
 const BAR_ALPHA = 0.65;
 
-/** Shared look: theme colours, label font, tooltip, reduced motion. */
+/**
+ * Shared look: theme colours, label font, tooltip, reduced motion. The same
+ * objects until the theme or the motion setting changes.
+ */
 function useChartStyle() {
   const c = useThemeColors();
-  const animation = usePrefersReducedMotion() ? (false as const) : undefined;
-  const grid = `rgba(${c.charcoalRgb}, 0.15)`;
-  const font = { family: c.label, size: LABEL_SIZE };
-  const tooltip = {
-    backgroundColor: c.kraft,
-    titleColor: c.ink,
-    bodyColor: c.charcoal,
-    footerColor: c.charcoal,
-    borderColor: grid,
-    borderWidth: 1,
-    titleFont: font,
-    bodyFont: font,
-    footerFont: font,
-    displayColors: false,
-  };
-  return { c, animation, grid, font, tooltip };
+  const reduced = usePrefersReducedMotion();
+  return useMemo(() => {
+    const animation = reduced ? (false as const) : undefined;
+    const grid = `rgba(${c.charcoalRgb}, 0.15)`;
+    const font = { family: c.label, size: LABEL_SIZE };
+    const tooltip = {
+      backgroundColor: c.kraft,
+      titleColor: c.ink,
+      bodyColor: c.charcoal,
+      footerColor: c.charcoal,
+      borderColor: grid,
+      borderWidth: 1,
+      titleFont: font,
+      bodyFont: font,
+      footerFont: font,
+      displayColors: false,
+    };
+    return { c, animation, grid, font, tooltip };
+  }, [c, reduced]);
 }
 
 /** A chart box whose height grows with its number of rows (one per label). */
@@ -553,13 +559,13 @@ const bubbleLabels: Plugin<'bubble'> = {
  * genre's books as dots, and "All genres" comes back. A genre selected
  * elsewhere (the wheel, the bar) stays bold here and the rest fade.
  */
-export function BubbleChart({
+function BubbleChart({
   rows,
   books,
   highlight = [],
 }: {
   rows: Bubble[];
-  books: SearchBook[];
+  books: StoryBook[];
   /** The selection's genres (one genre, or a family's): bold, the rest fade. */
   highlight?: string[];
 }) {
@@ -708,7 +714,7 @@ function GenreBubbles({
 }
 
 /** One genre's books as dots: pages across, Goodreads average up. */
-function GenreBooks({ genre, books, onBack }: { genre: string; books: SearchBook[]; onBack: () => void }) {
+function GenreBooks({ genre, books, onBack }: { genre: string; books: StoryBook[]; onBack: () => void }) {
   const { c, animation, grid, font, tooltip } = useChartStyle();
   const { points, left } = genreBookPoints(books, genre);
   const xs = points.map((p) => p.pages);
@@ -834,7 +840,7 @@ function GenreBooks({ genre, books, onBack }: { genre: string; books: SearchBook
  * tooltip, and the table's rows link to each bar's `href`. `footnote` sits
  * between the chart and its table.
  */
-export function RankedBars({
+function RankedBars({
   rows,
   caption,
   column,
@@ -1355,7 +1361,7 @@ const pct = (n: number, total: number) => `${Math.round(share(n, total))}%`;
  * books would be invisible against the shelf's 600 otherwise). With
  * `onPick`, a bar click (or its table row) drills into it.
  */
-export function OverlayColumns({
+function OverlayColumns({
   rows,
   chosenLabel,
   caption,
@@ -1600,7 +1606,7 @@ function wheelColours(c: ThemeColors, wheel: Wheel, selectedGenre?: string, sele
  * to select it (again to clear). The key beside it does the same from the
  * keyboard.
  */
-export function WheelChart({
+function WheelChart({
   wheel,
   zoom,
   selected,
@@ -1972,3 +1978,19 @@ function barColours(c: ThemeColors) {
     borderRadius: 2,
   };
 }
+
+/*
+ * The four charts always on the page skip re-drawing unless their own props
+ * change: a click that opens one drill-down leaves the other charts alone.
+ * Story keeps their props steady (useMemo, useCallback) for this to work.
+ */
+const MemoWheelChart = memo(WheelChart);
+const MemoBubbleChart = memo(BubbleChart);
+const MemoRankedBars = memo(RankedBars);
+const MemoOverlayColumns = memo(OverlayColumns);
+export {
+  MemoBubbleChart as BubbleChart,
+  MemoOverlayColumns as OverlayColumns,
+  MemoRankedBars as RankedBars,
+  MemoWheelChart as WheelChart,
+};

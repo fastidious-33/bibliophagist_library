@@ -11,9 +11,9 @@ import SignInForm from './SignInForm';
  * Finishes a sign-in that arrived on /signin with its one-time code still
  * in the address (proxy.ts couldn't finish it: the browser didn't send the
  * cookie that goes with the link). Neon Auth's browser client trades the
- * code for the login when it first asks for the session; this uses the
- * same shared session as the header's account link, so the code is only
- * spent once. Signed in: on to /account or /desk. Not (the link expired or
+ * code for the login when it first asks for the session, and this page
+ * is the only one that asks (the header's account link uses the sign-in
+ * hint and /api/me instead), so the code is only spent once. Signed in: on to /account or /desk. Not (the link expired or
  * was already used): the form, to send a new one.
  */
 export default function FinishSignIn({

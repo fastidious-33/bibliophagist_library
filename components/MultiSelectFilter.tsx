@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePopover } from '@/hooks/usePopover';
 
 export interface FilterOption {
@@ -17,7 +17,7 @@ interface Row extends FilterOption {
   orphaned: boolean;
 }
 
-export default function MultiSelectFilter({
+function MultiSelectFilter({
   label,
   options,
   selected,
@@ -104,10 +104,13 @@ export default function MultiSelectFilter({
     const q = hasSearchBox && query.trim() ? query.trim().toLowerCase() : '';
     const visible = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
 
-    const checked = visible.filter((o) => selected.includes(o.value));
-    const unchecked = visible.filter((o) => !selected.includes(o.value));
+    // Sets, so each "is it ticked?" / "is it offered?" is one lookup, not a scan.
+    const ticked = new Set(selected);
+    const offered = new Set(options.map((o) => o.value));
+    const checked = visible.filter((o) => ticked.has(o.value));
+    const unchecked = visible.filter((o) => !ticked.has(o.value));
     const orphans = selected
-      .filter((v) => !options.some((o) => o.value === v))
+      .filter((v) => !offered.has(v))
       .filter((v) => !q || v.toLowerCase().includes(q))
       .map((v) => ({ value: v, label: v }));
 
@@ -275,3 +278,10 @@ export default function MultiSelectFilter({
     </div>
   );
 }
+
+/**
+ * Redrawn only when its own props change: typing in the catalog's search
+ * box doesn't redraw the three filters (CatalogBrowser keeps their
+ * options and onChange steady).
+ */
+export default memo(MultiSelectFilter);

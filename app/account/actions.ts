@@ -147,6 +147,9 @@ export async function requestBook(_previous: RequestState, form: FormData): Prom
   if (result === 'limit') {
     return { status: 'error', message: atLimit(holdings.limit) };
   }
+  if (result === 'already') {
+    return { status: 'error', message: 'You’ve already asked for this one.' };
+  }
   // The librarian hears about it in the morning digest (lib/reminders.ts).
   revalidatePath('/account');
   revalidatePath('/desk');

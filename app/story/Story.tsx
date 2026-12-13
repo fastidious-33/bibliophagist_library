@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } 
 import Link from 'next/link';
 import BookCard from '@/components/BookCard';
 import PageIndex from '@/components/PageIndex';
-import type { SearchBook } from '@/lib/search/types';
 import {
   WING_LABEL,
   authorDrill,
@@ -38,6 +37,7 @@ import {
   type BookLine,
   type Ranked,
   type Selection,
+  type StoryBook,
   type Wing,
 } from '@/lib/story';
 import {
@@ -106,7 +106,10 @@ function useSelection(): [Selection, (next: Selection) => void] {
     window.history.pushState(null, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
     listeners.forEach((l) => l());
   }, []);
-  return [parseSelection(search), select];
+  // The same object while the address is the same, so what's worked out
+  // from it below is only redone when the selection really changes.
+  const selection = useMemo(() => parseSelection(search), [search]);
+  return [selection, select];
 }
 
 /* ---------- Pieces ---------- */
@@ -303,7 +306,7 @@ function AuthorDrill({
   onBack,
 }: {
   row: Ranked;
-  books: SearchBook[];
+  books: StoryBook[];
   baseline?: number;
   against: string;
   onBack: () => void;
@@ -363,7 +366,7 @@ function SeriesDrill({
   onBack,
 }: {
   row: Ranked;
-  books: SearchBook[];
+  books: StoryBook[];
   baseline?: number;
   against: string;
   onBack: () => void;
@@ -424,8 +427,8 @@ function DecadeDrill({
   onBack,
 }: {
   decade: string;
-  here: SearchBook[];
-  overall: SearchBook[];
+  here: StoryBook[];
+  overall: StoryBook[];
   leaveOut?: string;
   baseline?: number;
   against: string;
@@ -499,7 +502,7 @@ function LengthDrill({
   onBack,
 }: {
   band: string;
-  here: SearchBook[];
+  here: StoryBook[];
   leaveOut?: string;
   baseline?: number;
   against: string;
@@ -523,7 +526,7 @@ function LengthDrill({
 }
 
 /** A book card under a small label ("The oldest · 1605"). */
-function LabelledCard({ label, detail, book }: { label: string; detail: string; book: SearchBook }) {
+function LabelledCard({ label, detail, book }: { label: string; detail: string; book: StoryBook }) {
   return (
     <div className="story-card">
       <p className="eyebrow-label">
@@ -546,7 +549,7 @@ function LabelledCard({ label, detail, book }: { label: string; detail: string; 
  * for the whole shelf; in the browser they follow the selection, except the
  * two selectors (the wheel and the bubbles), which highlight it instead.
  */
-export default function Story({ books, tallied }: { books: SearchBook[]; tallied: string }) {
+export default function Story({ books, tallied }: { books: StoryBook[]; tallied: string }) {
   const [selection, select] = useSelection();
   // The wing the wheel was opened into. It stays open while a genre from
   // that wing is selected, and closes with the selection.
@@ -565,8 +568,16 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
         : `wing:${selection.wing}`;
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const open = picks.key === selKey ? picks : NO_PICKS;
-  const pick = (field: keyof Omit<Picks, 'key'>, value: string | null) =>
-    setPicks({ ...open, key: selKey, [field]: value } as Picks);
+  // Steady while the selection is, so the charts given these don't redraw.
+  const pick = useCallback(
+    (field: keyof Omit<Picks, 'key'>, value: string | null) =>
+      setPicks((prev) => ({ ...(prev.key === selKey ? prev : NO_PICKS), key: selKey, [field]: value }) as Picks),
+    [selKey]
+  );
+  const pickAuthor = useCallback((r: Ranked) => pick('author', r.label), [pick]);
+  const pickSeries = useCallback((r: Ranked) => pick('series', r.label), [pick]);
+  const pickDecade = useCallback((label: string) => pick('decade', label), [pick]);
+  const pickBand = useCallback((label: string) => pick('band', label), [pick]);
   const authorPick = open.author;
   const seriesPick = open.series;
   const decadePick = open.decade;
@@ -596,77 +607,124 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
   // A selected genre keeps a slice of its own even when it's small enough
   // to be folded into its family's "+N more".
   const selectedGenreForWheel = selection?.kind === 'genre' ? selection.genre : undefined;
-  const shownWheel = zoom || selectedGenreForWheel ? wheel(books, zoom, selectedGenreForWheel) : full;
+  const shownWheel = useMemo(
+    () => (zoom || selectedGenreForWheel ? wheel(books, zoom, selectedGenreForWheel) : full),
+    [books, full, zoom, selectedGenreForWheel]
+  );
 
-  const choose = (next: Selection) => {
-    if (!next) setOpenWing(null);
-    if (next?.kind === 'wing') setOpenWing(next.wing);
-    select(next);
-  };
+  // The wheel's handlers, steady between selections (see pick above).
+  const choose = useCallback(
+    (next: Selection) => {
+      if (!next) setOpenWing(null);
+      if (next?.kind === 'wing') setOpenWing(next.wing);
+      select(next);
+    },
+    [select]
+  );
   // Clicking the open wing closes it (keeping a selected family or genre);
   // another wing opens.
-  const onWing = (wing: Wing) => {
-    if (zoom !== wing) choose({ kind: 'wing', wing });
-    else if (selection && selection.kind !== 'wing') setOpenWing(null);
-    else choose(null);
-  };
+  const onWing = useCallback(
+    (wing: Wing) => {
+      if (zoom !== wing) choose({ kind: 'wing', wing });
+      else if (selection && selection.kind !== 'wing') setOpenWing(null);
+      else choose(null);
+    },
+    [zoom, selection, choose]
+  );
   // Clicking the selected family again clears it, back to the open wing if any.
-  const onFamily = (family: string) =>
-    choose(
-      selection?.kind === 'family' && selection.family === family
-        ? zoom
-          ? { kind: 'wing', wing: zoom }
-          : null
-        : { kind: 'family', family }
-    );
+  const onFamily = useCallback(
+    (family: string) =>
+      choose(
+        selection?.kind === 'family' && selection.family === family
+          ? zoom
+            ? { kind: 'wing', wing: zoom }
+            : null
+          : { kind: 'family', family }
+      ),
+    [zoom, selection, choose]
+  );
   // Clicking the selected genre again clears it, back to the open wing if any.
-  const onGenre = (genre: string) =>
-    choose(
-      selection?.kind === 'genre' && selection.genre === genre
-        ? zoom
-          ? { kind: 'wing', wing: zoom }
-          : null
-        : { kind: 'genre', genre }
-    );
+  const onGenre = useCallback(
+    (genre: string) =>
+      choose(
+        selection?.kind === 'genre' && selection.genre === genre
+          ? zoom
+            ? { kind: 'wing', wing: zoom }
+            : null
+          : { kind: 'genre', genre }
+      ),
+    [zoom, selection, choose]
+  );
+  const clearSelection = useCallback(() => choose(null), [choose]);
 
-  const chosen = filterBooks(books, selection);
-  const label = selection ? selectionLabel(selection) : undefined;
-  const f = figures(chosen);
-  // The live lines speak for a selection; with none, the commentary covers it.
-  const lines = selection ? liveLines(chosen, selection) : null;
+  // Everything the selection decides, worked out once per selection: not
+  // again when a drill-down opens or the wheel opens a wing.
+  const {
+    chosen,
+    label,
+    f,
+    lines,
+    selectionGenres,
+    shownBubbles,
+    people,
+    authors,
+    series,
+    baseline,
+    chosenDecades,
+    decadeRows,
+    oldest,
+    newest,
+    chosenLengths,
+    lengthRows,
+    lead,
+    slim,
+  } = useMemo(() => {
+    const chosen = filterBooks(books, selection);
+    // 4. How the genres compare: the whole shelf's biggest genres, plus the
+    // selection's genres (one genre, or a family's) when they aren't among
+    // them, so what's selected always shows.
+    const selectionGenres =
+      selection?.kind === 'genre'
+        ? [selection.genre]
+        : selection?.kind === 'family'
+          ? Array.from(familyGenres(selection.family))
+          : [];
+    // 6. When: the selection's decades over the shelf's.
+    const chosenDecades = decades(chosen);
+    // 7. How long
+    const chosenLengths = lengths(chosen);
+    return {
+      chosen,
+      label: selection ? selectionLabel(selection) : undefined,
+      f: figures(chosen),
+      // The live lines speak for a selection; with none, the commentary covers it.
+      lines: selection ? liveLines(chosen, selection) : null,
+      selectionGenres,
+      shownBubbles: bubblesWith(books, genreBubbles, selectionGenres),
+      people: crowd(chosen),
+      // 5. Who wrote them
+      authors: topAuthors(chosen),
+      series: topSeries(chosen),
+      // What the drill-downs compare against: whatever the story shows now.
+      baseline: crowdAverage(chosen),
+      chosenDecades,
+      decadeRows: overlay(shelfDecades.rows, selection ? chosenDecades.rows : undefined),
+      ...oldestAndNewest(chosen),
+      chosenLengths,
+      lengthRows: overlay(shelfLengths.rows, selection ? chosenLengths.rows : undefined),
+      lead: longestBooks(chosen, 1)[0],
+      slim: slimmest(chosen),
+    };
+  }, [books, selection, genreBubbles, shelfDecades, shelfLengths]);
   const selectedGenre = selection?.kind === 'genre' ? selection.genre : undefined;
-
-  // 4. How the genres compare: the whole shelf's biggest genres, plus the
-  // selection's genres (one genre, or a family's) when they aren't among
-  // them, so what's selected always shows.
-  const selectionGenres =
-    selection?.kind === 'genre'
-      ? [selection.genre]
-      : selection?.kind === 'family'
-        ? Array.from(familyGenres(selection.family))
-        : [];
-  const shownBubbles = bubblesWith(books, genreBubbles, selectionGenres);
-  const people = crowd(chosen);
-  // 5. Who wrote them
-  const authors = topAuthors(chosen);
-  const series = topSeries(chosen);
+  const against = label ?? 'the shelf';
   // A drill-down stays open only while its row is still in the (filtered)
   // top 10, so a new selection quietly resets it.
   const authorRow = authors.rows.find((r) => r.label === authorPick);
   const seriesRow = series.rows.find((r) => r.label === seriesPick);
-  // What the drill-downs compare against: whatever the story shows now.
-  const baseline = crowdAverage(chosen);
-  const against = label ?? 'the shelf';
-  // 6. When: the selection's decades over the shelf's.
-  const chosenDecades = decades(chosen);
-  const { oldest, newest } = oldestAndNewest(chosen);
   // An open bar stays open only while it still has books in the selection.
   const decadeBooks = decadePick ? booksInDecade(chosen, decadePick) : [];
   const openDecade = decadeBooks.length > 0 ? decadePick : null;
-  // 7. How long
-  const chosenLengths = lengths(chosen);
-  const lead = longestBooks(chosen, 1)[0];
-  const slim = slimmest(chosen);
   const bandBooks = bandPick ? booksInLength(chosen, bandPick) : [];
   const openBand = bandBooks.length > 0 ? bandPick : null;
 
@@ -748,7 +806,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
           onWing={onWing}
           onFamily={onFamily}
           onGenre={onGenre}
-          onClear={selection ? () => choose(null) : undefined}
+          onClear={selection ? clearSelection : undefined}
         />
         <p className="story-footnote">
           Inside, the two wings; then their families; outside, the genres. Picking a family or a genre follows every
@@ -844,7 +902,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
                       caption="Books per author"
                       column="Author"
                       summary={`Top ${authors.rows.length} authors by books${label ? ` in ${label}` : ' on the shelves'}${authors.rows[0] ? `, led by ${authors.rows[0].label} with ${authors.rows[0].count}` : ''}.`}
-                      onPick={(r) => pick('author', r.label)}
+                      onPick={pickAuthor}
                     />
                   </>
                 )}
@@ -878,7 +936,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
                   caption="Books per series"
                   column="Series"
                   summary={`Top ${series.rows.length} series by books${label ? ` in ${label}` : ' on the shelves'}, led by ${series.rows[0].label} with ${series.rows[0].count}.`}
-                  onPick={(r) => pick('series', r.label)}
+                  onPick={pickSeries}
                 />
               </>
             ) : (
@@ -911,7 +969,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
               <>
                 <Hint>Tap or click a decade to see what its books lean towards.</Hint>
                 <OverlayColumns
-                  rows={overlay(shelfDecades.rows, selection ? chosenDecades.rows : undefined)}
+                  rows={decadeRows}
                   chosenLabel={label}
                   caption="Books per decade first published"
                   column="Decade"
@@ -920,7 +978,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
                       ? `Books per decade of first publication: ${label} against the whole shelf, as shares.`
                       : 'Books per decade of first publication, from before 1900 to now.'
                   }
-                  onPick={(label) => pick('decade', label)}
+                  onPick={pickDecade}
                 />
               </>
             )}
@@ -964,7 +1022,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
               <>
                 <Hint>Tap or click a bar to zoom into its longest books.</Hint>
                 <OverlayColumns
-                  rows={overlay(shelfLengths.rows, selection ? chosenLengths.rows : undefined)}
+                  rows={lengthRows}
                   chosenLabel={label}
                   caption="Books per 100 pages"
                   column="Pages"
@@ -973,7 +1031,7 @@ export default function Story({ books, tallied }: { books: SearchBook[]; tallied
                       ? `Books by page count in bins of 100 pages: ${label} against the whole shelf, as shares.`
                       : 'Books by page count, in bins of 100 pages.'
                   }
-                  onPick={(label) => pick('band', label)}
+                  onPick={pickBand}
                 />
               </>
             )}

@@ -4,10 +4,19 @@ import { useState } from 'react';
 import { useLater } from '@/hooks/useLater';
 
 /**
- * A button that copies some text (the UPI ID) and says so. The text itself
- * is always shown beside it by the caller, for browsers that block copying.
+ * A button that copies some text (the UPI ID; the desk's Join link) and
+ * says so. The text itself is always shown beside it by the caller, for
+ * browsers that block copying.
  */
-export default function CopyText({ text, label }: { text: string; label: string }) {
+export default function CopyText({
+  text,
+  label,
+  className = 'btn btn-primary',
+}: {
+  text: string;
+  label: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const later = useLater();
 
@@ -22,7 +31,7 @@ export default function CopyText({ text, label }: { text: string; label: string 
   }
 
   return (
-    <button type="button" className="btn btn-primary" onClick={copy}>
+    <button type="button" className={className} onClick={copy}>
       <span aria-live="polite">{copied ? 'Copied' : label}</span>
     </button>
   );

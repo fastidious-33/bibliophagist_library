@@ -105,7 +105,14 @@ export async function POST(request: NextRequest) {
 
     const doc = bookToTypesenseDoc(freshBook);
     if (!doc) {
-      return NextResponse.json({ revalidated: true, skipped: true, reason: 'no slug', id: _id });
+      // No slug, so no page: take any older copy out of the search too, or
+      // it would still be found and lead to "not found". Publishing it again
+      // with a slug puts it back.
+      await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents(_id).delete().catch((err) => {
+        if (err?.httpStatus !== 404) throw err;
+      });
+      revalidateTag(BOOKS_TAG, { expire: 0 });
+      return NextResponse.json({ revalidated: true, removed: true, reason: 'no slug', id: _id });
     }
     await typesenseAdminClient.collections(BOOKS_COLLECTION_NAME).documents().upsert(doc);
     // Same second clear as above, after the upsert.

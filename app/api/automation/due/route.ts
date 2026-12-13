@@ -8,12 +8,15 @@ import { runDaily } from '@/lib/reminders';
  * It runs the upkeep (pauses, the declined archive), then sends each
  * member's reminders as one email and the librarian's digest, all through
  * Activepieces Flow 1. Reminders are marked sent as they're picked, so a
- * second call the same day sends nothing new.
+ * second call the same day sends nothing new, except reminders whose email
+ * Activepieces didn't accept (`failed`): those are unmarked, and calling
+ * again that day sends them.
  *
  * Called by Vercel Cron (`Authorization: Bearer <CRON_SECRET>`) or by hand
- * with the automation secret (`x-library-secret`), e.g. to test.
+ * with the automation secret (`x-library-secret`), e.g. to test or to
+ * resend failed reminders.
  *
- *   200  { ok: true, reminders, emails, digest, skipped? }
+ *   200  { ok: true, reminders, emails, failed, digest, skipped? }
  *   401  wrong or missing secret
  *   503  the site isn't set up yet
  */

@@ -355,3 +355,28 @@ alter table members add column if not exists librarian boolean not null default 
 
 -- Who closed a "Something wrong?" report (K4): the librarian or a keeper.
 alter table place_suggestions add column if not exists closed_by text;
+
+-- Added 2026-12-11 (December review): lookups that read whole tables, and
+-- two rules against double clicks. If a unique index below fails to
+-- build, there are already duplicates: find them with the checks in the
+-- comment above it, sort them out at the desk, and run it again.
+
+-- "When was this book last returned?" (the waitlist, inbox and digest).
+create index if not exists loans_book_returned_idx on loans (book_id, returned_at);
+
+-- A member can have only one open request per book, so a double click on
+-- "Request this book" can't make two (lib/requests.ts answers "already
+-- asked"). Check: select member_id, book_id, count(*) from requests
+--   where status in ('requested', 'accepted') group by 1, 2 having count(*) > 1;
+create unique index if not exists requests_open_per_book_idx on requests (member_id, book_id)
+  where status in ('requested', 'accepted');
+
+-- The map log: "was this undone?" for every line, and a change can be
+-- undone only once (lib/place-edits.ts answers "already undone"). Check:
+--   select undo_of, count(*) from place_changes where undo_of is not null
+--   group by 1 having count(*) > 1;
+create unique index if not exists place_changes_undo_of_idx on place_changes (undo_of)
+  where undo_of is not null;
+-- The keepers' log filters by who changed things and sorts by date.
+create index if not exists place_changes_created_idx on place_changes (created_at desc);
+create index if not exists place_changes_by_idx on place_changes (lower(changed_by), created_at desc);

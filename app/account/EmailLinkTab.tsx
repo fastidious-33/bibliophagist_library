@@ -25,16 +25,19 @@ export default function EmailLinkTab() {
   const later = useLater();
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('via') !== 'email') return;
+    if (new URLSearchParams(window.location.search).get('via') !== 'email') return;
 
     const stop = listenForTakeOver(() => setShown(true));
     announceSignedIn();
     const timer = window.setTimeout(() => {
       stop();
-      // Tidy the address, so a reload or a bookmark doesn't ask again.
-      url.searchParams.delete('via');
-      window.history.replaceState(null, '', url);
+      // Tidy the address, so a reload or a bookmark doesn't ask again. Read
+      // it as it is now: a tab or inbox click in these 3 s may have changed
+      // it, and putting back the opening address would undo that click.
+      const now = new URL(window.location.href);
+      if (!now.searchParams.has('via')) return;
+      now.searchParams.delete('via');
+      window.history.replaceState(null, '', now);
     }, LISTEN_MS);
     return () => {
       stop();

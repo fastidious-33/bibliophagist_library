@@ -7,7 +7,7 @@ import JoinOrInvite, { InviteText } from '@/components/JoinOrInvite';
 import PageIndex from '@/components/PageIndex';
 import { DEPOSIT_AMOUNT, SUBSCRIPTION_AMOUNT } from '@/lib/account';
 import { DEFAULT_BORROW_LIMIT } from '@/lib/requests';
-import { CONTACT, JOIN_FORM_URL } from '@/lib/site';
+import { CONTACT, JOIN_FORM_URL, LIBRARY_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'How to borrow',
@@ -131,7 +131,7 @@ export default function BorrowPage() {
             <a href={CONTACT.instagram} target="_blank" rel="noopener noreferrer">
               Instagram
             </a>{' '}
-            or by <a href={`mailto:${CONTACT.email}`}>email</a>.
+            or by <a href={`mailto:${LIBRARY_EMAIL}`}>email</a>.
           </p>
         </div>
       </div>

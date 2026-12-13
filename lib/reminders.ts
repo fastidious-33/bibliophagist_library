@@ -4,7 +4,15 @@ import { getInbox, type InboxKind } from '@/lib/desk-inbox';
 import { syncPauses } from '@/lib/desk-loans';
 import { purgeDeclined } from '@/lib/desk-members';
 import { digestEmail, reminderEmail } from '@/lib/emails';
-import { eventBooks, eventDate, eventsEnabled, librarianEmail, sendEvent, type EventBook } from '@/lib/events';
+import {
+  deliverEvent,
+  eventBooks,
+  eventDate,
+  eventsEnabled,
+  librarianEmail,
+  sendEvent,
+  type EventBook,
+} from '@/lib/events';
 import { SITE_URL } from '@/lib/site';
 import { checkTypesense } from '@/lib/typesense/health';
 
@@ -21,6 +29,11 @@ export interface DailyRun {
   reminders: number;
   /** Reminder emails sent (one per member). */
   emails: number;
+  /**
+   * Reminder emails Activepieces didn't accept, even after retries. Their
+   * reminders are unmarked, so calling the run again today sends them.
+   */
+  failed: number;
   /** Whether the librarian's digest went (only when something waits). */
   digest: boolean;
   /** Set when nothing could be sent (no webhook set up): reminders stay unsent for tomorrow. */
@@ -44,13 +57,19 @@ const DIGEST_LABELS: [InboxKind, string][] = [
 /**
  * The morning run: the upkeep, then each member's reminders in one email,
  * then the digest to the librarian if the inbox isn't empty. Everything
- * goes out through Flow 1 (sendEvent). Without the webhook set up, only the
- * upkeep runs: reminders aren't marked sent, so they go once it is.
+ * goes out through Flow 1. Without the webhook set up, only the upkeep
+ * runs: reminders aren't marked sent, so they go once it is.
+ *
+ * Each reminder email waits for Activepieces to accept it (deliverEvent,
+ * with retries). One that still fails has its reminders unmarked, so
+ * calling the run again the same day sends just those; the digest says
+ * how many. (A reminder belongs to its day: "due in 3 days" isn't one
+ * tomorrow, so a failure that isn't re-run that day is missed.)
  */
 export async function runDaily(): Promise<DailyRun> {
   if (!eventsEnabled()) {
     await Promise.all([syncPauses(), purgeDeclined()]);
-    return { reminders: 0, emails: 0, digest: false, skipped: 'ACTIVEPIECES_WEBHOOK_URL is not set' };
+    return { reminders: 0, emails: 0, failed: 0, digest: false, skipped: 'ACTIVEPIECES_WEBHOOK_URL is not set' };
   }
 
   const reminders = await takeReminders();
@@ -59,10 +78,16 @@ export async function runDaily(): Promise<DailyRun> {
     byMember.set(reminder.to, [...(byMember.get(reminder.to) ?? []), reminder]);
   }
   const accountUrl = `${SITE_URL}/account`;
-  for (const [to, theirs] of byMember) {
-    const email = reminderEmail(theirs[0].name, theirs, accountUrl);
-    sendEvent('reminder', { to, name: theirs[0].name, ...email, books: theirs.map((r) => r.book) });
-  }
+  // Every member's email at once; each waits for its own answer.
+  const notSent = await Promise.all(
+    [...byMember].map(async ([to, theirs]) => {
+      const email = reminderEmail(theirs[0].name, theirs, accountUrl);
+      const sent = await deliverEvent('reminder', { to, name: theirs[0].name, ...email, books: theirs.map((r) => r.book) });
+      return sent ? [] : theirs;
+    }),
+  );
+  const failedEmails = notSent.filter((theirs) => theirs.length > 0).length;
+  if (failedEmails > 0) await unmarkReminders(notSent.flat());
 
   // The digest: the desk's own inbox, counted (takeReminders above already
   // ran the pauses and the declined clean-up, so the inbox skips those).
@@ -82,19 +107,43 @@ export async function runDaily(): Promise<DailyRun> {
   }));
   counts.push({ label: 'Book Map suggestions waiting (on your Map tab)', count: suggestions.length });
   const notes = search && !search.ok ? [search.problem] : [];
+  if (failedEmails > 0) {
+    notes.push(
+      `${failedEmails} reminder email${failedEmails === 1 ? '' : 's'} didn’t go out this morning (Activepieces didn’t accept ${failedEmails === 1 ? 'it' : 'them'}). Running the daily run again today sends ${failedEmails === 1 ? 'it' : 'them'}.`,
+    );
+  }
   const digest = (inbox.length > 0 || suggestions.length > 0 || notes.length > 0) && Boolean(librarianEmail());
   if (digest) {
     const email = digestEmail(counts, `${SITE_URL}/desk`, notes);
     sendEvent('desk.digest', { to: librarianEmail(), name: 'Librarian', ...email });
   }
 
-  return { reminders: reminders.length, emails: byMember.size, digest };
+  return { reminders: reminders.length, emails: byMember.size - failedEmails, failed: failedEmails, digest };
+}
+
+/**
+ * Take back today's "sent" marks for reminders whose email didn't go, so
+ * the next run today picks them again. If even this fails, it's logged:
+ * those reminders are then missed, as before this existed.
+ */
+async function unmarkReminders(reminders: Reminder[]): Promise<void> {
+  try {
+    await db()`
+      delete from reminders_sent r
+      using unnest(${reminders.map((x) => x.loanId)}::uuid[], ${reminders.map((x) => x.kind)}::text[]) as f(loan_id, kind)
+      where r.loan_id = f.loan_id and r.kind = f.kind
+        and r.sent_on = (now() at time zone 'Asia/Kolkata')::date`;
+  } catch (error) {
+    console.error('Daily run: could not unmark reminders that failed to send', error);
+  }
 }
 
 export type ReminderKind = 'due_soon' | 'due_today' | 'overdue';
 
 export interface Reminder {
   kind: ReminderKind;
+  /** The loan it's about (to unmark it if the email fails). */
+  loanId: string;
   to: string;
   name: string;
   book: EventBook;
@@ -118,10 +167,11 @@ export const OVERDUE_EVERY_DAYS = 7;
  * declined people past their 30 days).
  *
  * Each reminder is marked sent as the list is handed out (reminders_sent),
- * in the same statement that picks it, so a second call the same day
- * returns nothing. The trade-off (§12): if an email then fails, that
- * reminder waits for the next one due. Loans whose borrower has deleted
- * their account get none.
+ * in the same statement that picks it, so a second call running at the
+ * same time gets nothing and no one is emailed twice. If an email then
+ * fails, runDaily unmarks its reminders (unmarkReminders), so a later call
+ * the same day picks them again. Loans whose borrower has deleted their
+ * account get none.
  */
 export async function takeReminders(): Promise<Reminder[]> {
   await Promise.all([syncPauses(), purgeDeclined()]);
@@ -149,10 +199,11 @@ export async function takeReminders(): Promise<Reminder[]> {
       on conflict do nothing
       returning loan_id, kind
     )
-    select p.kind, p.book_id, p.book_title, p.name, p.email, p.due_on::text as due_on, p.late
+    select p.kind, p.loan_id, p.book_id, p.book_title, p.name, p.email, p.due_on::text as due_on, p.late
     from picked p join sent s on s.loan_id = p.loan_id and s.kind = p.kind
     order by p.late desc, p.name`) as {
     kind: ReminderKind;
+    loan_id: string;
     book_id: string;
     book_title: string;
     name: string;
@@ -164,6 +215,7 @@ export async function takeReminders(): Promise<Reminder[]> {
   const books = await eventBooks(rows.map((row) => ({ id: row.book_id, title: row.book_title })));
   return rows.map((row, index) => ({
     kind: row.kind,
+    loanId: row.loan_id,
     to: row.email,
     name: row.name,
     book: books[index],

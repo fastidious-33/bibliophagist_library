@@ -42,7 +42,7 @@ export default async function DeskLayout({ children }: { children: ReactNode }) 
         </form>
         <DeskNav />
         <div className="desk-side-foot">
-          <SignupsSwitch open={open} joinLinkSet={Boolean(JOIN_FORM_URL)} today={today} limit={SIGNUP_DAILY_LIMIT} />
+          <SignupsSwitch open={open} joinUrl={JOIN_FORM_URL} today={today} limit={SIGNUP_DAILY_LIMIT} />
           <DeskAccount email={me.email} hasAccount={hasAccount} className="desk-side-account" />
         </div>
       </aside>
