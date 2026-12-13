@@ -63,7 +63,17 @@ export default async function MapTab({
   ]);
   const byId = new Map(places.map((p) => [p.id, p]));
   const regionName = new Map(regions.map((r) => [r.slug, r.name]));
-  const regionOptions = regions.map((r) => ({ slug: r.slug, name: r.name }));
+  // Each region's areas already on the map, for the editor's Area dropdown:
+  // one spelling per area (the first, A–Z), so "Kothrud" and "kothrud" don't both show.
+  const areasOf = (slug: string) => {
+    const seen = new Map<string, string>();
+    for (const p of places) {
+      const area = p.region === slug ? p.area?.trim() : '';
+      if (area && !seen.has(area.toLowerCase())) seen.set(area.toLowerCase(), area);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+  };
+  const regionOptions = regions.map((r) => ({ slug: r.slug, name: r.name, areas: areasOf(r.slug) }));
   const orphans = isLibrarian ? places.filter((p) => !regionName.has(p.region)) : [];
 
   const needle = q.trim().toLowerCase();

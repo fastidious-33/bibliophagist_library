@@ -18,7 +18,9 @@ export async function generateMetadata(props: { params: Promise<{ region: string
   const region = await getRegion(slug).catch(() => null);
   if (!region) return { title: 'Not found' };
   return {
-    title: `Bookshops in ${region.name} · The Book Map`,
+    // Absolute: the site's " · Home of a Bibliophagist" would push the words
+    // people search for past what Google shows, so "HoB" stands in for it.
+    title: { absolute: `Bookshops, libraries and book clubs in ${region.name} · The Book Map · HoB` },
     description:
       region.intro ??
       `Bookstores, second-hand shops, libraries, raddiwalas and book clubs in ${region.name}, with the librarian’s notes.`,

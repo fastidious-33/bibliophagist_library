@@ -1,5 +1,52 @@
+const isDev = process.env.NODE_ENV === 'development';
+
+/**
+ * Where pages may load things from (Content-Security-Policy). Everything is
+ * this site's own, except: book covers (Open Library, which hands most of
+ * them to the Internet Archive, and Studio uploads on Sanity's CDN); the
+ * literary clock on the home page (ticktockquotes.com, in an iframe); and
+ * Vercel Analytics in dev (on Vercel it's served from this site). A cover
+ * from any other site shows blank until its host is added to img-src.
+ *
+ * 'unsafe-inline' scripts: Next's own page data and the theme script in
+ * app/layout.tsx. The stricter nonce version would make every page render
+ * per visit and undo the caching, so it's left out on purpose.
+ * 'unsafe-eval' in dev only (React's dev tools need it). No
+ * upgrade-insecure-requests off Vercel, so http://localhost still works.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://va.vercel-scripts.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://cdn.sanity.io",
+  "font-src 'self'",
+  "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  'frame-src https://www.ticktockquotes.com',
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  ...(process.env.VERCEL ? ['upgrade-insecure-requests'] : []),
+].join('; ');
+
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  // No other site may show these pages in a frame (clickjacking); older
+  // browsers read this one, newer ones frame-ancestors above.
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Don't announce "X-Powered-By: Next.js" on every response.
+  poweredByHeader: false,
+  // The security headers above, on every page and file.
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
   images: {
     // Keep each resized image (the paintings and photos; covers skip the
     // resizer) for 31 days, not 4 hours, so the free plan's monthly

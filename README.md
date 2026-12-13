@@ -399,9 +399,11 @@ in the **Anaconda Prompt**, from the `bibliophagist_library` folder:
 4. **Import** (from `library_dataset/`):
    `npx sanity dataset import ../data/goodreads-2027-01-15-enriched.ndjson --dataset production`.
    Never add `--replace`: it overwrites books edited in Studio.
-5. **Check search:** open `/api/health`. If the number under `"typesense"`
-   is lower than `"books"`, restart `library-typesense` on Northflank: it
-   rebuilds the index from Sanity as it starts.
+5. **Check search:** open `/api/health` (its answer can be up to a minute
+   old). If it says `"typesense": "problem"` (Vercel's logs say what), or
+   the number under `"typesense"` is lower than `"books"`, restart
+   `library-typesense` on Northflank: it rebuilds the index from Sanity as
+   it starts.
 6. **In Studio:** add tags, any missing covers, and extra copies.
 
 What comes in from Goodreads: title, author, additional authors, ISBN,
@@ -486,6 +488,12 @@ Things that look wrong but are deliberate:
   LF. After writing code, run `npm run format`, or turn on "Format on Save"
   in VS Code with the Prettier extension. `npm run format:check` lists files
   that have drifted. Formatting-only changes go in their own commit.
+- **Security headers** are set in `next.config.js` (`contentSecurityPolicy`).
+  Pages may load only from this site plus a short list: book covers from
+  Open Library (and the Internet Archive, where it keeps them) and Sanity's
+  CDN, and the literary clock from ticktockquotes.com. **Adding covers,
+  images, embeds or scripts from a new site?** Add its host there, or it
+  quietly won't load; the browser console names what was blocked.
 
 ---
 

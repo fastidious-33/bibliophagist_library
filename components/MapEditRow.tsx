@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import DeskForm from '@/app/desk/DeskForm';
 import { deletePlaceAction } from '@/app/map/edit-actions';
-import PlaceEditor from '@/components/PlaceEditor';
+import PlaceEditor, { type RegionOption } from '@/components/PlaceEditor';
 import { PLACE_KINDS, type EditablePlace } from '@/lib/places-shared';
 
 /**
@@ -22,7 +22,7 @@ export default function MapEditRow({
 }: {
   place: EditablePlace;
   regionName: string | null;
-  regions: { slug: string; name: string }[];
+  regions: RegionOption[];
   canCurate: boolean;
   canDelete: boolean;
 }) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { savePlaceAction, type EditState } from '@/app/map/edit-actions';
 import {
   CLUB_STYLES,
@@ -18,7 +18,18 @@ import {
  * note, Librarian's pick, the "My club" pin) only with `canCurate`; the
  * server refuses them for anyone else anyway. Club-only and shop-only
  * fields follow the kind, as in Studio before.
+ *
+ * Area offers the chosen region's existing areas as a dropdown (a new one
+ * can still be typed), so spellings stay the same. Languages is a dropdown
+ * of checkboxes: a place can have more than one.
  */
+export interface RegionOption {
+  slug: string;
+  name: string;
+  /** The region's areas already on the map, A–Z: the Area field's dropdown. */
+  areas?: string[];
+}
+
 export default function PlaceEditor({
   place,
   prefill,
@@ -32,7 +43,7 @@ export default function PlaceEditor({
   prefill?: Partial<EditablePlace>;
   /** The suggestion this new place comes from; closed as done once it's added. */
   suggestionId?: string;
-  regions: { slug: string; name: string }[];
+  regions: RegionOption[];
   canCurate: boolean;
   onCancel?: () => void;
 }) {
@@ -40,18 +51,35 @@ export default function PlaceEditor({
   const v: Partial<EditablePlace> | undefined = place ?? prefill;
   // A fresh, empty form after each place added: the form is keyed on this.
   const [round, setRound] = useState(0);
+  // Kept here so the Languages dropdown can show what's ticked while it's closed.
+  const [languages, setLanguages] = useState<string[]>(v?.languages ?? []);
   const [state, formAction, pending] = useActionState<EditState, FormData>(async (previous, form) => {
     const result = await savePlaceAction(previous, form);
-    if (!place && result.message === 'Added') setRound((r) => r + 1);
+    if (!place && result.message === 'Added') {
+      setRound((r) => r + 1);
+      setLanguages(v?.languages ?? []);
+    }
     return result;
   }, {});
   const [kind, setKind] = useState<PlaceKind>(v?.kind ?? 'bookstore');
   const [status, setStatus] = useState<PlaceStatus>(v?.status ?? 'active');
   const [online, setOnline] = useState(v?.online ?? false);
+  // Kept here so the Area dropdown follows the region.
+  const [regionSlug, setRegionSlug] = useState(v?.region || regions[0]?.slug || '');
+  const areaListId = useId();
 
   const club = kind === 'club';
   const regionGone = place && !regions.some((r) => r.slug === place.region);
   const id = (name: string) => `${place?.id ?? 'new'}-${name}`;
+  const areas = regions.find((r) => r.slug === regionSlug)?.areas ?? [];
+  const languagesShown = languages.length
+    ? Object.entries(LANGUAGE_LABELS)
+        .filter(([value]) => languages.includes(value))
+        .map(([, label]) => label)
+        .join(', ')
+    : 'None set';
+  const toggleLanguage = (value: string, on: boolean) =>
+    setLanguages((now) => (on ? [...now, value] : now.filter((l) => l !== value)));
 
   return (
     <form key={round} action={formAction} className="details-form place-editor">
@@ -86,7 +114,7 @@ export default function PlaceEditor({
         </label>
         <label>
           <span>Region</span>
-          <select name="region" defaultValue={v?.region || regions[0]?.slug} required>
+          <select name="region" value={regionSlug} onChange={(e) => setRegionSlug(e.target.value)} required>
             {regionGone && <option value={place.region}>{place.region} (gone from Studio)</option>}
             {regions.map((r) => (
               <option key={r.slug} value={r.slug}>
@@ -104,7 +132,12 @@ export default function PlaceEditor({
         {!(club && online) && (
           <label>
             <span>Area (neighbourhood or town)</span>
-            <input name="area" maxLength={80} defaultValue={v?.area} autoComplete="off" />
+            <input name="area" maxLength={80} defaultValue={v?.area} autoComplete="off" list={areaListId} />
+            <datalist id={areaListId}>
+              {areas.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
           </label>
         )}
       </div>
@@ -154,15 +187,33 @@ export default function PlaceEditor({
         </label>
       ) : (
         <>
-          <fieldset className="suggest-choices">
-            <legend>Languages</legend>
-            {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
-              <label key={value}>
-                <input type="checkbox" name="languages" value={value} defaultChecked={v?.languages?.includes(value)} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </fieldset>
+          <div className="place-languages">
+            <span className="place-languages-label" aria-hidden="true">
+              Languages
+            </span>
+            <details>
+              <summary>
+                <span className="visually-hidden">Languages: </span>
+                {languagesShown}
+              </summary>
+              {/* Ticked boxes are sent even while the dropdown is closed. */}
+              <fieldset className="suggest-choices">
+                <legend className="visually-hidden">Languages</legend>
+                {Object.entries(LANGUAGE_LABELS).map(([value, label]) => (
+                  <label key={value}>
+                    <input
+                      type="checkbox"
+                      name="languages"
+                      value={value}
+                      checked={languages.includes(value)}
+                      onChange={(e) => toggleLanguage(value, e.target.checked)}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </details>
+          </div>
           <div className="place-editor-grid">
             <label>
               <span>New or used</span>

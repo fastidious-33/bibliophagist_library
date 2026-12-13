@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import Painting from '@/components/Painting';
 import { getAuth, isAuthConfigured } from '@/lib/auth/server';
@@ -64,6 +65,9 @@ export default async function SignInPage({
               No password: I&rsquo;ll email you a link, or you can use Google. Use the email you joined with.
             </p>
             <SignInForm next={next} join={join} />
+            <p className="member-hint">
+              What I keep about you, and why: <Link href="/privacy">the privacy page</Link>.
+            </p>
           </>
         )}
       </div>

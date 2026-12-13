@@ -68,7 +68,10 @@ function toChoice(book: SearchBook): BookChoice {
 
 /** "b010", "B10" and "B0010" all become "B10", so leading zeros don't matter. */
 function callNumberKey(code: string): string {
-  return code.trim().toUpperCase().replace(/^([A-Z]+)0+(?=\d)/, '$1');
+  return code
+    .trim()
+    .toUpperCase()
+    .replace(/^([A-Z]+)0+(?=\d)/, '$1');
 }
 
 /**
