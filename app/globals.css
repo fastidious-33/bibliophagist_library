@@ -4449,6 +4449,42 @@ mark {
   gap: 0.2rem 0.6rem;
 }
 
+/* The desk's map check card: a tick box beside each line. */
+.map-check-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin: 0.4rem 0 0.2rem;
+  font-family: var(--font-label);
+  font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.map-check-list > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: start;
+}
+
+.map-check-list > li > input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+  accent-color: var(--stamp);
+}
+
+.map-check-list .is-undone {
+  opacity: 0.6;
+}
+
+.map-check-day {
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
 .map-log-changes {
   margin: 0.3rem 0 0.2rem;
   padding-left: 1.1rem;

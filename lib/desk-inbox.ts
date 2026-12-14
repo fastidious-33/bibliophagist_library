@@ -135,17 +135,15 @@ export interface TurnItem extends ItemBase {
 }
 
 /**
- * Map keepers (K4): keeper changes for the librarian to look over. Either
- * one keeper's edits on one day (`added` false), or one place a keeper
- * added (`added` true, with the place as it is now: null if it's gone).
+ * Map keepers (K4): everything one keeper changed that the librarian hasn't
+ * looked at yet, on one card: places added and edits alike, oldest first,
+ * each ticked off on its own or all at once.
  */
 export interface MapCheckItem extends ItemBase {
   kind: 'mapcheck';
-  added: boolean;
-  day: string;
   lines: ReviewLine[];
-  /** An added place as it is now (for Delete); null if it's gone. */
-  place: EditablePlace | null;
+  /** Places this keeper added, as they are now, by id (for Delete); a deleted one is missing. */
+  places: Record<string, EditablePlace>;
 }
 
 /** Map keepers (K2): a member offered to keep the map; make them a keeper, or decline. */
@@ -460,38 +458,26 @@ export async function getInbox({ dailyUpkeepDone = false } = {}): Promise<InboxI
     });
   }
 
-  // Keepers' changes: each added place on its own card; the rest grouped
-  // per keeper per day (India), so dozens of edits don't flood the inbox.
+  // Keepers' changes: one card per keeper, holding everything of theirs
+  // still waiting (oldest first), so a big batch is one card, not dozens.
   const groups = new Map<string, MapCheckItem>();
   for (const line of review) {
-    const person: InboxPerson = { id: line.memberId, name: line.who, email: line.changedBy, phone: null, status: null };
-    if (line.action === 'add') {
-      items.push({
-        kind: 'mapcheck',
-        key: `mapcheck:add:${line.id}`,
-        person,
-        since: line.at,
-        added: true,
-        day: line.day,
-        lines: [line],
-        place: editable.get(line.placeId) ?? null,
-      });
-      continue;
+    const key = `mapcheck:${line.changedBy.toLowerCase()}`;
+    let group = groups.get(key);
+    if (!group) {
+      const person: InboxPerson = {
+        id: line.memberId,
+        name: line.who,
+        email: line.changedBy,
+        phone: null,
+        status: null,
+      };
+      group = { kind: 'mapcheck', key, person, since: line.at, lines: [], places: {} };
+      groups.set(key, group);
     }
-    const key = `mapcheck:${line.changedBy.toLowerCase()}:${line.day}`;
-    const group = groups.get(key);
-    if (group) group.lines.push(line);
-    else
-      groups.set(key, {
-        kind: 'mapcheck',
-        key,
-        person,
-        since: line.at,
-        added: false,
-        day: line.day,
-        lines: [line],
-        place: null,
-      });
+    group.lines.push(line);
+    const place = line.action === 'add' ? editable.get(line.placeId) : undefined;
+    if (place) group.places[place.id] = place;
   }
   items.push(...groups.values());
 

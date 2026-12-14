@@ -109,14 +109,15 @@ function toRow(item: InboxItem): InboxRow {
       };
     case 'keeper':
       return { ...base, what: 'Offered to keep the map', when };
-    case 'mapcheck':
-      return item.added
-        ? { ...base, label: 'New place', who: item.lines[0].placeName, what: `added by ${item.person.name}`, when }
-        : {
-            ...base,
-            what: `${item.lines.length} map ${item.lines.length === 1 ? 'change' : 'changes'}`,
-            when,
-          };
+    case 'mapcheck': {
+      const added = item.lines.filter((line) => line.action === 'add').length;
+      const other = item.lines.length - added;
+      const parts = [
+        added && `${added} new ${added === 1 ? 'place' : 'places'}`,
+        other && `${other} map ${other === 1 ? 'change' : 'changes'}`,
+      ].filter(Boolean);
+      return { ...base, what: parts.join(', '), when };
+    }
   }
 }
 

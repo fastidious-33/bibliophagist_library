@@ -41,11 +41,12 @@ import {
 } from '../actions';
 import DeskForm from '../DeskForm';
 import ExtendChoices from '../ExtendChoices';
-import { deleteAddedPlaceAction, reviewChangesAction, undoChangeAction } from '@/app/map/edit-actions';
+import { deleteAddedPlaceAction, undoChangeAction } from '@/app/map/edit-actions';
 import type { ReviewLine } from '@/lib/place-edits';
 import DeclinePanel from './DeclinePanel';
 import { day } from './format';
 import InboxButton from './InboxButton';
+import MapCheckList from './MapCheckList';
 
 /** What each kind is called, on its row and its card. */
 export const KIND_LABEL: Record<InboxKind, string> = {
@@ -658,98 +659,81 @@ const MAP_ACTION_LABEL: Record<ReviewLine['action'], string> = {
 const mapTabFor = (name: string) => `/account?${new URLSearchParams({ tab: 'map', q: name })}`;
 
 /**
- * Keepers' changes are live at once; these cards are for looking them
- * over. One keeper's edits on one day share a card (Fine for all, Undo per
- * line); a place a keeper added gets its own (Fine, Edit, Delete).
+ * Keepers' changes are live at once; this card is for looking them over.
+ * One card per keeper, holding everything of theirs still waiting: each
+ * line has a tick box (MapCheckList), Edit, and Undo for an edit or Delete
+ * for a place they added. Fine marks the ticked ones looked at.
  */
 function MapCheckCard({ item }: { item: MapCheckItem }) {
-  const ids: [string, string][] = item.lines.map((line) => ['changeId', line.id]);
-  const fine = (
-    <InboxButton action={reviewChangesAction} fields={ids} label="Fine" busy="Saving…" stamp="Looked at" shortcut="a" />
-  );
-
-  if (item.added) {
-    const line = item.lines[0];
-    return (
-      <Card
-        kind="Map: new place"
-        title={line.placeName}
-        sub={`Added by ${item.person.name} on ${day(line.at)}`}
-        actions={
-          <>
-            {fine}
-            {item.place && (
-              <InboxButton
-                action={deleteAddedPlaceAction}
-                fields={[
-                  ['changeId', line.id],
-                  ['placeId', item.place.id],
-                  ['updatedAt', item.place.updatedAt],
-                ]}
-                label="Delete"
-                busy="Deleting…"
-                stamp="Deleted"
-                variant="secondary"
-                confirm={`Delete “${line.placeName}” from the map? You can undo it from the log.`}
-              />
-            )}
-          </>
-        }
-      >
-        {line.changes.length > 0 && (
-          <ul className="map-log-changes">
-            {line.changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
-        )}
-        {item.place ? (
-          <p className="inbox-note">
-            <Link href={mapTabFor(line.placeName)} prefetch={false}>
-              Edit it on your Map tab
-            </Link>
-          </p>
-        ) : (
-          <p className="inbox-note">It isn&rsquo;t on the map any more.</p>
-        )}
-      </Card>
-    );
-  }
-
   const count = item.lines.length;
+  const lines = item.lines.map((line) => {
+    const place = line.action === 'add' ? item.places[line.placeId] : undefined;
+    return {
+      id: line.id,
+      label: `${MAP_ACTION_LABEL[line.action]} ${line.placeName}`,
+      content: (
+        <div className={line.undone ? 'is-undone' : undefined}>
+          <div className="map-log-head">
+            <span>
+              {MAP_ACTION_LABEL[line.action]} <em>{line.placeName}</em>
+            </span>
+            <span className="map-check-day">{day(line.at)}</span>
+            {(line.action !== 'add' || place) && (
+              <Link href={mapTabFor(line.placeName)} className="desk-link" prefetch={false}>
+                Edit
+              </Link>
+            )}
+          </div>
+          {line.changes.length > 0 && (
+            <ul className="map-log-changes">
+              {line.changes.map((change) => (
+                <li key={change}>{change}</li>
+              ))}
+            </ul>
+          )}
+          {line.action === 'add' ? (
+            place ? (
+              <DeskForm
+                action={deleteAddedPlaceAction}
+                submit="Delete"
+                busy="Deleting…"
+                variant="text"
+                submitLabel={`Delete ${line.placeName}`}
+                confirm={`Delete “${line.placeName}” from the map? You can undo it from the log.`}
+              >
+                <input type="hidden" name="changeId" value={line.id} />
+                <input type="hidden" name="placeId" value={place.id} />
+                <input type="hidden" name="updatedAt" value={place.updatedAt} />
+              </DeskForm>
+            ) : (
+              <p className="inbox-note">It isn&rsquo;t on the map any more.</p>
+            )
+          ) : (
+            !line.undone && (
+              <DeskForm
+                action={undoChangeAction}
+                submit="Undo"
+                busy="Undoing…"
+                variant="text"
+                submitLabel={`Undo: ${MAP_ACTION_LABEL[line.action]} ${line.placeName}`}
+              >
+                <input type="hidden" name="changeId" value={line.id} />
+              </DeskForm>
+            )
+          )}
+        </div>
+      ),
+    };
+  });
+
   return (
     <Card
       kind="Map changes"
       title={item.person.name}
-      sub={`${count} ${count === 1 ? 'change' : 'changes'} on ${day(item.lines[0].at)}. Live already; Undo any that look wrong.`}
-      actions={fine}
+      sub={`${count} ${count === 1 ? 'change' : 'changes'} waiting, since ${day(item.lines[0].at)}. Live already: untick any you want to come back to, or Undo or Delete them.`}
+      actions={null}
     >
-      <ul className="map-log">
-        {item.lines.map((line) => (
-          <li key={line.id} className={line.undone ? 'is-undone' : undefined}>
-            <div className="map-log-head">
-              <span>
-                {MAP_ACTION_LABEL[line.action]} <em>{line.placeName}</em>
-              </span>
-              <Link href={mapTabFor(line.placeName)} className="desk-link" prefetch={false}>
-                Edit
-              </Link>
-            </div>
-            {line.changes.length > 0 && (
-              <ul className="map-log-changes">
-                {line.changes.map((change) => (
-                  <li key={change}>{change}</li>
-                ))}
-              </ul>
-            )}
-            {!line.undone && (
-              <DeskForm action={undoChangeAction} submit="Undo" busy="Undoing…" variant="text">
-                <input type="hidden" name="changeId" value={line.id} />
-              </DeskForm>
-            )}
-          </li>
-        ))}
-      </ul>
+      <MapCheckList lines={lines} />
     </Card>
   );
 }
