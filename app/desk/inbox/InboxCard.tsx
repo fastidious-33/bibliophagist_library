@@ -671,57 +671,63 @@ function MapCheckCard({ item }: { item: MapCheckItem }) {
     return {
       id: line.id,
       label: `${MAP_ACTION_LABEL[line.action]} ${line.placeName}`,
+      // Folded to one line, so a long batch reads as a list; the details,
+      // Edit and Delete or Undo open underneath.
       content: (
-        <div className={line.undone ? 'is-undone' : undefined}>
-          <div className="map-log-head">
+        <details className={`map-fold${line.undone ? ' is-undone' : ''}`}>
+          <summary>
             <span>
               {MAP_ACTION_LABEL[line.action]} <em>{line.placeName}</em>
             </span>
             <span className="map-check-day">{day(line.at)}</span>
-            {(line.action !== 'add' || place) && (
-              <Link href={mapTabFor(line.placeName)} className="desk-link" prefetch={false}>
-                Edit
-              </Link>
+          </summary>
+          <div className="map-fold-body">
+            {line.changes.length > 0 && (
+              <ul className="map-log-changes">
+                {line.changes.map((change) => (
+                  <li key={change}>{change}</li>
+                ))}
+              </ul>
             )}
+            <div className="map-fold-actions">
+              {(line.action !== 'add' || place) && (
+                <Link href={mapTabFor(line.placeName)} className="desk-link" prefetch={false}>
+                  Edit
+                </Link>
+              )}
+              {line.action === 'add' ? (
+                place ? (
+                  <DeskForm
+                    action={deleteAddedPlaceAction}
+                    submit="Delete"
+                    busy="Deleting…"
+                    variant="text"
+                    submitLabel={`Delete ${line.placeName}`}
+                    confirm={`Delete “${line.placeName}” from the map? You can undo it from the log.`}
+                  >
+                    <input type="hidden" name="changeId" value={line.id} />
+                    <input type="hidden" name="placeId" value={place.id} />
+                    <input type="hidden" name="updatedAt" value={place.updatedAt} />
+                  </DeskForm>
+                ) : (
+                  <p className="inbox-note">It isn&rsquo;t on the map any more.</p>
+                )
+              ) : (
+                !line.undone && (
+                  <DeskForm
+                    action={undoChangeAction}
+                    submit="Undo"
+                    busy="Undoing…"
+                    variant="text"
+                    submitLabel={`Undo: ${MAP_ACTION_LABEL[line.action]} ${line.placeName}`}
+                  >
+                    <input type="hidden" name="changeId" value={line.id} />
+                  </DeskForm>
+                )
+              )}
+            </div>
           </div>
-          {line.changes.length > 0 && (
-            <ul className="map-log-changes">
-              {line.changes.map((change) => (
-                <li key={change}>{change}</li>
-              ))}
-            </ul>
-          )}
-          {line.action === 'add' ? (
-            place ? (
-              <DeskForm
-                action={deleteAddedPlaceAction}
-                submit="Delete"
-                busy="Deleting…"
-                variant="text"
-                submitLabel={`Delete ${line.placeName}`}
-                confirm={`Delete “${line.placeName}” from the map? You can undo it from the log.`}
-              >
-                <input type="hidden" name="changeId" value={line.id} />
-                <input type="hidden" name="placeId" value={place.id} />
-                <input type="hidden" name="updatedAt" value={place.updatedAt} />
-              </DeskForm>
-            ) : (
-              <p className="inbox-note">It isn&rsquo;t on the map any more.</p>
-            )
-          ) : (
-            !line.undone && (
-              <DeskForm
-                action={undoChangeAction}
-                submit="Undo"
-                busy="Undoing…"
-                variant="text"
-                submitLabel={`Undo: ${MAP_ACTION_LABEL[line.action]} ${line.placeName}`}
-              >
-                <input type="hidden" name="changeId" value={line.id} />
-              </DeskForm>
-            )
-          )}
-        </div>
+        </details>
       ),
     };
   });

@@ -52,9 +52,11 @@ const PHONE = '(max-width: 719.98px)';
  */
 export default function PageIndex({ items, phoneOnly = false }: { items: PageIndexItem[]; phoneOnly?: boolean }) {
   const [active, setActive] = useState<string | null>(null);
-  // Phones only (wider screens ignore it): shown at first, for the
-  // moment after the page opens.
-  const [shown, setShown] = useState(true);
+  // Phones only (wider screens ignore it): hidden until the effect below
+  // has placed it, then shown for the moment after the page opens. Shown
+  // from the start, it flashed at its fallback spot over the site header
+  // before jumping down below it.
+  const [shown, setShown] = useState(false);
   const nav = useRef<HTMLElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   const held = useRef(false);
@@ -118,7 +120,11 @@ export default function PageIndex({ items, phoneOnly = false }: { items: PageInd
         if (!held.current) setShown(false);
       }, ms);
     };
-    hideIn(SHOW_ON_LOAD);
+    // Placed first (above), so it fades in where it belongs.
+    const reveal = window.requestAnimationFrame(() => {
+      setShown(true);
+      hideIn(SHOW_ON_LOAD);
+    });
 
     let lastY = window.scrollY;
     let travelled = 0;
@@ -148,6 +154,7 @@ export default function PageIndex({ items, phoneOnly = false }: { items: PageInd
       window.removeEventListener('resize', placeSoon);
       phone.removeEventListener('change', place);
       if (frame !== undefined) window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(reveal);
       window.clearTimeout(idle);
       window.clearTimeout(hideTimer.current);
     };

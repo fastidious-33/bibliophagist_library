@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import RoomPage from '@/components/RoomPage';
 import {
   BODY_ART_INTRO,

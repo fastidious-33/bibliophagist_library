@@ -32,6 +32,79 @@ const when = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
 });
 
+const dayOf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+/** "Added 40 places": a run of one person's changes, folded to one line. */
+function runLabel(action: LogLine['action'], n: number): string {
+  switch (action) {
+    case 'add':
+      return `Added ${n} places`;
+    case 'checked':
+      return `Checked ${n} places`;
+    case 'delete':
+      return `Deleted ${n} places`;
+    case 'edit':
+      return `${n} edits`;
+    case 'status':
+      return `${n} status changes`;
+    case 'undo':
+      return `${n} undos`;
+  }
+}
+
+/**
+ * The log in runs: lines next to each other by the same person, of the
+ * same kind, on the same day (India time) share a run. Only neighbours are
+ * joined, so the log keeps its true order.
+ */
+function runsOf(log: LogLine[]): LogLine[][] {
+  const runs: LogLine[][] = [];
+  for (const line of log) {
+    const run = runs.at(-1);
+    const first = run?.[0];
+    if (
+      run &&
+      first &&
+      first.changedBy === line.changedBy &&
+      first.action === line.action &&
+      dayOf.format(new Date(first.at)) === dayOf.format(new Date(line.at))
+    ) {
+      run.push(line);
+    } else {
+      runs.push([line]);
+    }
+  }
+  return runs;
+}
+
+/** One line of the log: when, who, what, before → after, and Undo. */
+function LogRow({ line, me }: { line: LogLine; me: string }) {
+  return (
+    <li className={line.undone ? 'is-undone' : undefined}>
+      <div className="map-log-head">
+        <span className="desk-meta">{when.format(new Date(line.at))}</span>
+        <strong>{line.changedBy === me ? 'You' : line.who}</strong>
+        <span>
+          {ACTION_LABEL[line.action]} <em>{line.placeName}</em>
+        </span>
+        {line.undone && <span className="inbox-tag">Undone</span>}
+      </div>
+      {line.changes.length > 0 && (
+        <ul className="map-log-changes">
+          {line.changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      )}
+      {!line.undone && line.action !== 'undo' && (
+        <DeskForm action={undoChangeAction} submit="Undo" busy="Undoing…" variant="text">
+          <input type="hidden" name="changeId" value={line.id} />
+        </DeskForm>
+      )}
+    </li>
+  );
+}
+
 /**
  * The desk's Map review (Map keepers K3; review only since K5): the full
  * map log, newest first, with Undo on any line, and who the keepers are.
@@ -60,30 +133,28 @@ export default async function DeskMapPage() {
           <p className="desk-empty">No changes yet.</p>
         ) : (
           <ul className="map-log">
-            {log.map((line) => (
-              <li key={line.id} className={line.undone ? 'is-undone' : undefined}>
-                <div className="map-log-head">
-                  <span className="desk-meta">{when.format(new Date(line.at))}</span>
-                  <strong>{line.changedBy === me.email ? 'You' : line.who}</strong>
-                  <span>
-                    {ACTION_LABEL[line.action]} <em>{line.placeName}</em>
-                  </span>
-                  {line.undone && <span className="inbox-tag">Undone</span>}
-                </div>
-                {line.changes.length > 0 && (
-                  <ul className="map-log-changes">
-                    {line.changes.map((change) => (
-                      <li key={change}>{change}</li>
-                    ))}
-                  </ul>
-                )}
-                {!line.undone && line.action !== 'undo' && (
-                  <DeskForm action={undoChangeAction} submit="Undo" busy="Undoing…" variant="text">
-                    <input type="hidden" name="changeId" value={line.id} />
-                  </DeskForm>
-                )}
-              </li>
-            ))}
+            {runsOf(log).map((run) =>
+              run.length === 1 ? (
+                <LogRow key={run[0].id} line={run[0]} me={me.email} />
+              ) : (
+                // A run (e.g. a batch of new places) folds to one line; each
+                // change inside keeps its own Undo.
+                <li key={run[0].id} className="map-log-run">
+                  <details className="map-fold">
+                    <summary>
+                      <span className="desk-meta">{dayOf.format(new Date(run[0].at))}</span>
+                      <strong>{run[0].changedBy === me.email ? 'You' : run[0].who}</strong>
+                      <span>{runLabel(run[0].action, run.length)}</span>
+                    </summary>
+                    <ul className="map-log map-fold-body">
+                      {run.map((line) => (
+                        <LogRow key={line.id} line={line} me={me.email} />
+                      ))}
+                    </ul>
+                  </details>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </section>

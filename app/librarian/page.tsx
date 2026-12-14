@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Painting from '@/components/Painting';
 import PaintedCard from '@/components/PaintedCard';
 import PageIndex from '@/components/PageIndex';

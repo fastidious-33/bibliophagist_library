@@ -49,6 +49,8 @@ export type PaintingSlot =
   | 'librarianSaved'
   | 'librarianBodyArt'
   | 'librarianMusic'
+  /** The Saturday Book Community room. */
+  | 'librarianClub'
   /** A strip across the top of the borrower's card on /account. */
   | 'account'
   /** A strip across the top of the sign-in card on /signin. */
@@ -217,6 +219,19 @@ export const PAINTINGS: Record<PaintingSlot, Painting | null> = {
     year: '1886',
     sourceUrl: 'https://www.nga.gov/collection/art-object-page.79531.html',
     alt: 'A violin and bow hanging on a green door with iron hinges, with a sheet of music behind it and a small card pinned below.',
+  },
+  // Public domain (Wikimedia Commons; Museo del Prado, one of the Black
+  // Paintings). Cropped to the group: the full canvas is twice as tall as it
+  // is wide, its top third empty wall.
+  librarianClub: {
+    src: '/paintings/goya-men-reading.jpg',
+    width: 1200,
+    height: 1600,
+    title: 'Men Reading',
+    artist: 'Francisco Goya',
+    year: 'c. 1820–1823',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Hombres_leyendo.jpg',
+    alt: 'Five men huddled together in the dark, lit from the centre, reading over the shoulder of a man holding a sheet of paper.',
   },
   // Public domain (Wikimedia Commons; private collection). The 1902
   // version, not the 1897 one. Described only as the Raja Ravi Varma

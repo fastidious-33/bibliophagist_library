@@ -4494,6 +4494,61 @@ mark {
   overflow-wrap: anywhere;
 }
 
+/* A map change folded to one line (each line of the inbox's check card,
+   and a run of changes in the desk's map log); the arrow turns as it
+   opens, and the details sit indented under it. */
+.map-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.map-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-fold > summary::before {
+  content: '▸';
+  flex: none;
+  font-size: 0.85rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  transition: transform 0.2s ease;
+}
+
+.map-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.map-fold > summary:hover em,
+.map-fold > summary:hover strong {
+  color: var(--stamp);
+}
+
+.map-fold > summary:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+.map-fold-body {
+  margin: 0.3rem 0 0 1.3rem;
+}
+
+.map-fold-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1.2rem;
+}
+
+/* The last change in an open run: the run's own line closes it. */
+.map-log-run .map-fold-body > li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
 /* ---------- Genres (/catalog/genres, /catalog/genres/[slug]) ---------- */
 
 /* Painting beside the title and intro; stacked on phones. */

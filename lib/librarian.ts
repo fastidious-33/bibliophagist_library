@@ -59,6 +59,12 @@ export const ROOMS: Room[] = [
     blurb: 'The playlists I’ve been banned from playing.',
     slot: 'librarianMusic',
   },
+  {
+    href: '/librarian/the-saturday-book-community',
+    title: 'The Saturday Book Community',
+    blurb: 'My book club, in Pune.',
+    slot: 'librarianClub',
+  },
 ];
 
 /* ---------- Body art and music links (the rooms’ lists and intros are in
@@ -102,3 +108,58 @@ export const DREAM_INKS: string[] = ['A little bookshelf on the ankle.'];
 export const BODY_ART_PS = 'P.S. If you have your own saved designs, do share them with me.';
 
 export const SPOTIFY_PROFILE = 'https://open.spotify.com/user/31yndornxbj5fn6ibhzxlgmslv2y';
+
+/* ---------- The Saturday Book Community (PLAN.md, "The Saturday Book
+   Community room"). An overview only: the TSBC site keeps the details, so
+   this text names no counts or dates that go stale. Update it here when
+   TSBC's meetups or initiatives change. As on the TSBC site, 2026-12-15. ---------- */
+
+const TSBC_SITE = 'https://tsbc-website-eta.vercel.app';
+
+/** The club's own links (not the librarian's: those are CONTACT in lib/site.ts). */
+export const TSBC = {
+  site: TSBC_SITE,
+  events: `${TSBC_SITE}/events`,
+  team: `${TSBC_SITE}/team`,
+  originStory: 'https://thesaturdaybookcommunity.substack.com/p/our-origin-story',
+  instagram: 'https://www.instagram.com/thesaturdaybookcommunity/',
+  instagramHandle: '@thesaturdaybookcommunity',
+  substack: 'https://thesaturdaybookcommunity.substack.com/',
+  email: 'thesaturdaybookcommunity@gmail.com',
+};
+
+export const TSBC_INTRO = [
+  'I co-founded it with Tanmay and Prathamesh in January 2024.',
+  'The Saturday Book Community is a reading group in Pune. We meet one theme at a time, and keep a catalog of the books we recommend.',
+];
+
+/** "How it started": a few lines, then a link to the full origin story. */
+export const TSBC_ORIGIN = [
+  'It began with silent reading on Saturdays in Kamla Nehru Park, and chai at the Irani Cafe afterwards. That’s where the name comes from.',
+  'Those afternoons made us want a meetup that was all about books, so we started one: the first Books’ Maska, named after bun maska.',
+];
+
+/** What we run: one line each, linking to the initiative's page on the TSBC site. */
+export const TSBC_INITIATIVES = [
+  {
+    title: 'Books’ Maska',
+    url: `${TSBC_SITE}/initiatives/books-maska`,
+    blurb:
+      'Our monthly meetup, usually on a Sunday, 4–6 PM: one theme to talk around, a book swap every couple of months, and a themed bookmark to take home.',
+  },
+  {
+    title: 'BOTQ: Book of the Quarter',
+    url: `${TSBC_SITE}/initiatives/botq`,
+    blurb: 'One book each quarter, picked by a poll.',
+  },
+  {
+    title: 'Misc Art',
+    url: `${TSBC_SITE}/initiatives/misc-art`,
+    blurb: 'Art swaps and crafts.',
+  },
+  {
+    title: 'Group Outings',
+    url: `${TSBC_SITE}/initiatives/group-outings`,
+    blurb: 'Galleries, museums and trips around the city.',
+  },
+];

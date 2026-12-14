@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { PAINTINGS, type Painting as PaintingData, type PaintingSlot } from '@/lib/paintings';
 
 /**

@@ -225,6 +225,7 @@ counts its own selection.
 | `/librarian` | The librarian: portrait, bio, and the rooms below |
 | `/librarian/writings`, `/featured`, `/saved`, `/music` | The rooms. Lists and intros from Sanity (Heading → Subheading → Entry, `lib/sanity/content.ts`) |
 | `/librarian/body-art` | Body art. Text and photos hardcoded in `lib/librarian.ts` |
+| `/librarian/the-saturday-book-community` | The book club in brief (how it started, what we run, how to join), linking to the TSBC site. Text and links hardcoded in `lib/librarian.ts` |
 | `/about` | Permanent redirect to `/librarian` (`next.config.js`) |
 | `/api/books/search` | JSON catalog search (Sanity or Typesense, see above) |
 | `/api/sanity-webhook` | On publish/delete: books refresh the search index (+ Typesense sync when configured); room documents refresh the rooms |
