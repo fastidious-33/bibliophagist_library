@@ -9351,3 +9351,263 @@ summary {
     min-height: 44px;
   }
 }
+
+/* ---------- Literary clock (components/literary-clock/) ----------
+   A strip under the header on most pages: the minute stamped in red, the
+   minute's quote typing in on two lines. No box: it sits on the page, with
+   a hairline under it like the header's rule. Its height is fixed, so the
+   page never moves when it loads or the quote changes. Clicking opens a
+   card with the whole quote. */
+.literary-clock {
+  position: relative;
+  min-height: calc(2 * 1.55rem + 1.1rem + 1px);
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), var(--rule));
+}
+
+.literary-clock-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.55rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.literary-clock-line:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+.literary-clock-stamp {
+  padding: 0.2rem 0.6rem;
+  border: 2px solid var(--stamp);
+  border-radius: 3px;
+  color: var(--stamp);
+  font-family: var(--font-stamp);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(-4deg);
+  animation: literary-clock-thud 0.35s ease-out;
+}
+
+/* Two lines tall; the gap after the text takes spare room, and flex-end
+   pushes overflow off the top, so it feeds up like a teleprinter. */
+.literary-clock-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(2 * 1.55rem);
+  overflow: hidden;
+  font-family: var(--font-label);
+  line-height: 1.55rem;
+}
+
+.literary-clock-typed {
+  flex: none;
+}
+
+.literary-clock-gap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.literary-clock-mark {
+  background: none;
+  color: var(--ledger);
+  font-weight: 700;
+}
+
+[data-theme='dark'] .literary-clock-mark {
+  color: var(--kind-raddiwala);
+}
+
+.literary-clock-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--stamp);
+  animation: literary-clock-caret 1.8s ease-in-out infinite;
+}
+
+.literary-clock-caret.is-typing {
+  animation: none;
+}
+
+/* Title over author, on the same two lines as the quote, set right. */
+.literary-clock-cite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 16rem;
+  font-size: var(--step--1);
+  line-height: 1.55rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  text-align: right;
+}
+
+.literary-clock-cite > span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.literary-clock-cite > span:first-child {
+  font-style: italic;
+}
+
+/* The whole quote, dropped below the strip over the page. */
+.literary-clock-card {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  cursor: pointer;
+  z-index: 35;
+  width: min(36rem, 100%);
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.35);
+  border-top: 4px solid var(--stamp);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  animation: literary-clock-drop 0.2s ease-out;
+}
+
+.literary-clock-card-quote {
+  margin: 0 0 0.5rem;
+  line-height: 1.6;
+}
+
+.literary-clock-card-cite {
+  margin: 0;
+  font-size: var(--step--1);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* For screen readers: one still quote, not the typing. */
+.literary-clock-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes literary-clock-thud {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.5);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes literary-clock-caret {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes literary-clock-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* The note under the strip's line. */
+.literary-clock-hint {
+  min-height: 1.2rem;
+  margin: 0.25rem 0 0;
+  font-size: var(--step--2);
+  line-height: 1.2rem;
+  font-style: italic;
+  text-align: right;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.literary-clock-hint-tap {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .literary-clock-hint-tap {
+    display: inline;
+  }
+
+  .literary-clock-hint-click {
+    display: none;
+  }
+}
+
+/* Phones: a smaller stamp and quote, so two lines hold more of it, and
+   the title and author side by side on a third line. */
+@media (max-width: 640px) {
+  .literary-clock {
+    min-height: calc(2 * 1.35rem + 0.15rem + 1.2rem + 1.1rem + 1px);
+  }
+
+  .literary-clock-line {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.15rem;
+    column-gap: 0.75rem;
+  }
+
+  .literary-clock-stamp {
+    grid-row: 1 / span 2;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+  }
+
+  .literary-clock-text {
+    height: calc(2 * 1.35rem);
+    font-size: var(--step--1);
+    line-height: 1.35rem;
+  }
+
+  .literary-clock-cite {
+    display: block;
+    max-width: none;
+    overflow: hidden;
+    line-height: 1.2rem;
+    white-space: nowrap;
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+
+  .literary-clock-cite > span {
+    display: inline;
+  }
+
+  .literary-clock-cite > span:first-child::after {
+    content: ', ';
+    font-style: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .literary-clock-stamp,
+  .literary-clock-caret,
+  .literary-clock-card {
+    animation: none;
+  }
+}

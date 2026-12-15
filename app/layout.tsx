@@ -14,6 +14,7 @@ import { BROWSE_LINKS } from '@/lib/browse';
 import { ROOMS } from '@/lib/librarian';
 import AccountLink from '@/components/AccountLink';
 import { isAuthConfigured } from '@/lib/auth/server';
+import { ClockStrip } from '@/components/literary-clock';
 
 // Runs before first paint (blocking, in <head>) so the correct theme is
 // applied immediately \u2014 no flash of light mode before dark mode kicks in.
@@ -91,6 +92,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 before launch. */}
             {isAuthConfigured && <AccountLink />}
           </header>
+          {/* The literary clock, under the header on most pages: not on the
+              home page (its clock section is bigger), the desk, account,
+              sign-in, or the Story (which has its own bar under the header). */}
+          <ClockStrip hideOn={['/', '/desk', '/account', '/signin', '/story']} />
           <main id="main-content" tabIndex={-1}>
             {children}
           </main>
