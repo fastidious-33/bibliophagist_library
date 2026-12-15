@@ -80,8 +80,8 @@ export const BODY_ART_INTRO = [
 export const FIRST_TATTOO = {
   image: {
     src: '/librarian/body-art/first-tattoo.jpg',
-    width: 2434,
-    height: 2594,
+    width: 1000,
+    height: 1066,
     alt: 'A tattoo on the leg: a stack of books wrapped in a ribbon reading “We’re all stories in the end”, with small stars around it.',
   } satisfies Ink,
   text: [
@@ -95,8 +95,8 @@ export const FIRST_TATTOO = {
 
 export const SECOND_TATTOO: Ink = {
   src: '/librarian/body-art/saxophone.jpg',
-  width: 2296,
-  height: 2823,
+  width: 1000,
+  height: 1230,
   alt: 'A tattoo on the leg: a saxophone player in black and grey, the bell of the saxophone filled in blue.',
 };
 

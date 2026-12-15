@@ -3,8 +3,7 @@ const isDev = process.env.NODE_ENV === 'development';
 /**
  * Where pages may load things from (Content-Security-Policy). Everything is
  * this site's own, except: book covers (Open Library, which hands most of
- * them to the Internet Archive, and Studio uploads on Sanity's CDN); the
- * literary clock on the home page (ticktockquotes.com, in an iframe); and
+ * them to the Internet Archive, and Studio uploads on Sanity's CDN); and
  * Vercel Analytics in dev (on Vercel it's served from this site). A cover
  * from any other site shows blank until its host is added to img-src.
  *
@@ -21,7 +20,6 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://cdn.sanity.io",
   "font-src 'self'",
   "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
-  'frame-src https://www.ticktockquotes.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

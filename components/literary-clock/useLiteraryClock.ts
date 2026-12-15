@@ -62,8 +62,9 @@ function hash(text: string): number {
 
 /**
  * The quote for a minute: one of that minute's, else the nearest earlier
- * minute's in the hour, else the last one before the hour. The same seed
- * and minute always give the same quote.
+ * minute's in the hour, else the last one before the hour. Quotes the
+ * librarian added come first: if the minute has any, it's one of those.
+ * The same seed and minute always give the same quote.
  */
 export function pickQuote(data: HourQuotes, time: string, seedValue: number): ClockQuote | null {
   let list = data.quotes.filter((q) => q.time === time);
@@ -73,12 +74,28 @@ export function pickQuote(data: HourQuotes, time: string, seedValue: number): Cl
     list = nearest ? earlier.filter((q) => q.time === nearest) : data.before;
   }
   if (list.length === 0) return null;
+  const mine = list.filter((q) => q.mine);
+  if (mine.length) list = mine;
   return list[hash(`${seedValue}|${time}`) % list.length];
 }
 
 /** The quote for now, once `ref` is near the screen; null until then. */
 export function useLiteraryClock(ref: RefObject<HTMLElement | null>, base = '/api/quotes'): ClockQuote | null {
+  return useLiteraryClockHour(ref, base).quote;
+}
+
+/** The quote for now and the whole hour it comes from (for a clock that
+ *  shows more than one line); all null until `ref` is near the screen.
+ *  `withNext`: also the next hour's quotes, for a clock that shows what's
+ *  coming (one more small file an hour). */
+export function useLiteraryClockHour(
+  ref: RefObject<HTMLElement | null>,
+  base = '/api/quotes',
+  { withNext = false }: { withNext?: boolean } = {},
+): { quote: ClockQuote | null; hour: HourQuotes | null; next: HourQuotes | null } {
   const [quote, setQuote] = useState<ClockQuote | null>(null);
+  const [hourData, setHourData] = useState<HourQuotes | null>(null);
+  const [nextData, setNextData] = useState<HourQuotes | null>(null);
   const [near, setNear] = useState(false);
 
   useEffect(() => {
@@ -110,9 +127,17 @@ export function useLiteraryClock(ref: RefObject<HTMLElement | null>, base = '/ap
       const hour = pad(now.getHours());
       const data = await loadHour(base, hour);
       if (stopped) return;
-      if (data) setQuote(pickQuote(data, `${hour}:${pad(now.getMinutes())}`, seedValue));
-      // The next hour's file, a little early.
-      if (now.getMinutes() >= 58) void loadHour(base, pad((now.getHours() + 1) % 24));
+      if (data) {
+        setHourData(data);
+        setQuote(pickQuote(data, `${hour}:${pad(now.getMinutes())}`, seedValue));
+      }
+      // The next hour's file: a little early, or now if it's wanted.
+      const nextHour = pad((now.getHours() + 1) % 24);
+      if (withNext) {
+        void loadHour(base, nextHour).then((next) => {
+          if (!stopped && next) setNextData(next);
+        });
+      } else if (now.getMinutes() >= 58) void loadHour(base, nextHour);
       // Just after the next minute starts, by the real clock.
       timer = window.setTimeout(tick, 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
     };
@@ -129,7 +154,7 @@ export function useLiteraryClock(ref: RefObject<HTMLElement | null>, base = '/ap
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [near, base]);
+  }, [near, base, withNext]);
 
-  return quote;
+  return { quote, hour: hourData, next: nextData };
 }

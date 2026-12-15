@@ -6,7 +6,7 @@ import { PAINTINGS, type Painting } from '@/lib/paintings';
 export const metadata: Metadata = {
   title: 'Sources',
   description:
-    'The paintings, textures, type, book data and open-source software this site borrows, and where each came from.',
+    'The paintings, textures, type, book data, clock quotes and open-source software this site borrows, and where each came from.',
 };
 
 /**
@@ -77,6 +77,30 @@ export default function SourcesPage() {
           </li>
         </ul>
 
+        <h2 className="subhead">The literary clock</h2>
+        <p>
+          The quotes that tell the time, on the home page and under the header, come from three open collections, merged
+          and checked here:
+        </p>
+        <ul>
+          <li>
+            <Out href="https://github.com/0plus1/ticktockquotes.com">Tick Tock Quotes</Out>: the first 1,444 quotes, and
+            the idea of a clock made of them.
+          </li>
+          <li>
+            <Out href="https://github.com/kapoorankush/litclock">litclock</Out>, adapted from{' '}
+            <Out href="https://github.com/JohannesNE/literature-clock">literature-clock</Out>.
+          </li>
+          <li>
+            <Out href="https://github.com/srosebattles/quoting_clock">quoting_clock</Out>.
+          </li>
+        </ul>
+        <p>
+          Most of the quotes were first gathered by readers of <i>The Guardian</i>. The collection is used under{' '}
+          <Out href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</Out>; each excerpt remains its
+          author&rsquo;s copyright.
+        </p>
+
         <h2 className="subhead">Type</h2>
         <ul>
           <li>
@@ -95,9 +119,6 @@ export default function SourcesPage() {
 
         <h2 className="subhead">Elsewhere on the site</h2>
         <ul>
-          <li>
-            The literary clock on the home page is <Out href="https://www.ticktockquotes.com/">Tick Tock Quotes</Out>.
-          </li>
           <li>
             The Book Map began from The Saturday Book Community&rsquo;s lists:{' '}
             <Out href="https://thesaturdaybookcommunity.substack.com/p/bookstores-in-pune">

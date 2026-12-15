@@ -16,6 +16,8 @@ export type ClockQuote = {
   author: string;
   /** The book's slug when it's on the shelves. */
   book?: string;
+  /** Added by the librarian: shown first at its minute. */
+  mine?: true;
 };
 
 /** One hour's file: its quotes, and the last quote shown before the hour

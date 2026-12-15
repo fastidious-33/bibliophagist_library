@@ -207,13 +207,46 @@ after a publish). On the server, `getStoryData()` (`lib/story-server.ts`)
 works out the base once per version per instance, so a view request only
 counts its own selection.
 
+### The literary clock
+
+The time, told in quotes from books: a strip under the header on most
+pages (not home, the desk, account, sign-in or the Story), and a page of a
+book in the home page's clock section. Its code is self-contained in
+`components/literary-clock/` (it imports nothing else from the site, so it
+can move to its own repo); its styles are the "Literary clock" blocks in
+`app/globals.css`.
+
+- **The data:** `lib/quotes/quotes.json`, about 5,000 quotes merged from
+  three open collections (credited on `/sources`, CC BY-NC-SA 4.0) by
+  `bibliophagist_library/tools/build_quotes.mjs` (see `tools/README.md`).
+  The 1,411 from Tick Tock Quotes start verified; the rest start "new"
+  and show only once verified. `lib/quotes/decisions.json` holds verify/hide decisions by quote
+  id, so re-running the converter keeps them; `lib/quotes/added.json` holds
+  quotes you added. All are read at build time: a change needs a deploy.
+- **Reviewing:** `/desk/quotes`, a desk page that exists only under
+  `npm run dev` (it writes those two files; on the live site it's a 404).
+  One hour at a time, one quote at a time: V verify, H hide, U undo, ← →
+  move, bulk verify by source or author, and a form to add a quote. Then
+  commit the files.
+- **Delivery:** `/api/quotes/[hour]` turns them into 24 static files, about
+  8 KB each compressed, served from the CDN with no function calls and
+  cached by the browser for a day. Nothing is fetched until the clock is
+  near the screen; then one file per hour (the home page also fetches the
+  next hour, for its "coming next" line).
+- **In the browser:** local time; the quote changes at the minute by the
+  real clock, hidden tabs do nothing and catch up when shown. Each visit
+  picks its own quote per minute (a seed in `sessionStorage`) and keeps it
+  across pages; an empty minute shows the nearest earlier quote. The strip
+  types the quote in (never more than 20 s) and opens a card with the whole
+  quote on a click; the home page settles each minute's words onto the page.
+
 ---
 
 ## Routes
 
 | Route | Notes |
 | --- | --- |
-| `/` | The vision: painting, intro with the live book count, the two doors ("Which way in?": a secret bookcase to the catalog, a castle door to the librarian), the librarian's desk shelf, the quotes clock |
+| `/` | The vision: painting, intro with the live book count, the two doors ("Which way in?": a secret bookcase to the catalog, a castle door to the librarian), the librarian's desk shelf, the Book Map, the literary clock as a page (see "The literary clock" above) |
 | `/browse` | Every way into the library: how to borrow, search, genres, Librarian's Picks, the story of the shelves |
 | `/catalog` | Searchable, filterable catalog, with a genre shelf that filters in place |
 | `/catalog/[slug]` | Book detail |
@@ -230,6 +263,7 @@ counts its own selection.
 | `/api/books/search` | JSON catalog search (Sanity or Typesense, see above) |
 | `/api/sanity-webhook` | On publish/delete: books refresh the search index (+ Typesense sync when configured); room documents refresh the rooms |
 | `/api/health` | Sanity reachability check, hit daily by Vercel Cron |
+| `/api/quotes/[hour]` | One hour of the literary clock's quotes (`00`–`23`), built as 24 static files at deploy (`lib/quotes/serve.ts`); any other hour is a 404 |
 
 ---
 
@@ -492,9 +526,9 @@ Things that look wrong but are deliberate:
 - **Security headers** are set in `next.config.js` (`contentSecurityPolicy`).
   Pages may load only from this site plus a short list: book covers from
   Open Library (and the Internet Archive, where it keeps them) and Sanity's
-  CDN, and the literary clock from ticktockquotes.com. **Adding covers,
-  images, embeds or scripts from a new site?** Add its host there, or it
-  quietly won't load; the browser console names what was blocked.
+  CDN. No other site may be shown in a frame. **Adding covers, images,
+  embeds or scripts from a new site?** Add its host there, or it quietly
+  won't load; the browser console names what was blocked.
 
 ---
 

@@ -1,13 +1,16 @@
 import type { ClockQuote, HourQuotes } from '@/components/literary-clock/types';
 import quotesFile from './quotes.json';
 import decisionsFile from './decisions.json';
+import addedFile from './added.json';
 
 /**
  * The literary clock's quotes, as served to the browser (PLAN.md, "The
  * literary clock"). quotes.json is built by tools/build_quotes.mjs;
  * decisions.json holds the librarian's verify/hide decisions, keyed by
- * quote id. Read at build time only: app/api/quotes/[hour] turns them
- * into 24 static files, so a change here needs a deploy.
+ * quote id; added.json, quotes the librarian added (they start verified).
+ * The last two are written by the review page, /desk/quotes. Read at
+ * build time only: app/api/quotes/[hour] turns them into 24 static files,
+ * so a change here needs a deploy.
  */
 
 type Status = 'verified' | 'new';
@@ -38,6 +41,7 @@ function shown(q: StoredQuote): boolean {
 function toClock(q: StoredQuote): ClockQuote {
   const out: ClockQuote = { id: q.id, time: q.time, phrase: q.phrase, text: q.text, title: q.title, author: q.author };
   if (q.book) out.book = q.book;
+  if (q.source === 'added') out.mine = true;
   return out;
 }
 
@@ -47,7 +51,7 @@ let byMinute: Map<string, ClockQuote[]> | null = null;
 function minutes(): Map<string, ClockQuote[]> {
   if (byMinute) return byMinute;
   byMinute = new Map();
-  for (const q of (quotesFile as { quotes: StoredQuote[] }).quotes) {
+  for (const q of [...(quotesFile as { quotes: StoredQuote[] }).quotes, ...(addedFile as StoredQuote[])]) {
     if (!shown(q)) continue;
     const list = byMinute.get(q.time) ?? [];
     list.push(toClock(q));

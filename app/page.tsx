@@ -6,6 +6,7 @@ import BookshelfWall from '@/components/BookshelfWall';
 import CastleDoor from '@/components/CastleDoor';
 import DoorInside from '@/components/DoorInside';
 import PageIndex from '@/components/PageIndex';
+import { ClockPage } from '@/components/literary-clock';
 
 const DOOR_SIZES = '(max-width: 760px) 300px, 340px';
 
@@ -136,18 +137,7 @@ export default async function HomePage() {
           Why see the time in such a mundane way?
         </h2>
         <p className="quotes-clock-label">The time, in literary quotes &mdash; a different line for every minute.</p>
-        <iframe
-          src="https://www.ticktockquotes.com/"
-          title="Literary clock"
-          loading="lazy"
-          className="quotes-clock-frame"
-          // Third-party page. sandbox drops it to minimum privileges —
-          // scripts only, no forms, no popups, no top-level navigation, and
-          // a separate origin so it can't reach our cookies or storage.
-          // referrerPolicy stops us leaking which page each visitor is on.
-          sandbox="allow-scripts"
-          referrerPolicy="no-referrer"
-        />
+        <ClockPage bookBase="/catalog" />
       </section>
     </>
   );

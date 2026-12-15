@@ -36,10 +36,6 @@
   --stamp-rgb: 140, 59, 34;
   --slate-rgb: 100, 80, 62;
 
-  /* Always-dark bezel for the embedded literary clock widget —
-     intentionally does not flip with the theme. Mahogany. */
-  --clock-bezel: #2b1d14;
-
   /* The Story's wheel: five shades of each wing's ink, dark to light
      (oxblood for Fiction's genres, the ledger blue for Non-fiction's), with
      evenly spaced steps and the palest still visible on this paper. The
@@ -578,19 +574,8 @@ mark {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
-.quotes-clock-frame {
-  display: block;
-  width: 100%;
-  height: 220px;
-  border: 1px solid rgba(var(--charcoal-rgb), var(--rule));
-  background: var(--clock-bezel);
-}
-
-@media (min-width: 720px) {
-  .quotes-clock-frame {
-    height: 280px;
-  }
-}
+/* The clock itself: the "Literary clock: the page" block near the end of
+   the file. */
 
 /* ---------- Buttons and links ---------- */
 
@@ -9610,4 +9595,314 @@ summary {
   .literary-clock-card {
     animation: none;
   }
+}
+
+/* ---------- Literary clock: the page (components/literary-clock/ClockPage.tsx) ----------
+   The home page's clock: the minute's quote as a page of a novel. A
+   running head (title, author), the quote with a drop capital and its time
+   phrase in red, the time as the page number; faint above and below it,
+   the end of the quote just gone and the start of the next. Each minute's
+   words settle onto the page one after another. The page's height is
+   reserved, so the section doesn't jump as quotes change length. */
+.clock-page {
+  display: flex;
+  justify-content: center;
+  min-height: 26rem;
+}
+
+.clock-page-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 100%);
+  min-height: 26rem;
+  padding: 2rem 2.4rem 1.4rem;
+  background: rgba(255, 252, 240, 0.45);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 10px 30px -12px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme='dark'] .clock-page-sheet {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+/* The running head: title left, author right, in small capitals. */
+.clock-page-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.4rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), var(--rule));
+  font-family: var(--font-label);
+  font-size: var(--step--2);
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.clock-page-head a {
+  color: inherit;
+}
+
+.clock-page-text {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--step-1);
+  line-height: 1.65;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.clock-page-text::first-letter {
+  float: left;
+  margin: 0.06em 0.1em 0 0;
+  font-family: var(--font-display);
+  font-size: 3.3em;
+  line-height: 0.85;
+  color: var(--stamp);
+}
+
+/* Each word settles in after the one before it (--w is its place). */
+.clock-page-text > span {
+  animation: clock-page-settle 0.6s ease-out both;
+  animation-delay: calc(min(var(--w), 120) * 28ms);
+}
+
+.clock-page-mark {
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+/* The quotes either side: two faint lines, fading away from the quote. */
+.clock-page-edge {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(2 * 1.6em);
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  text-align: justify;
+  color: rgba(var(--charcoal-rgb), 0.38);
+  animation: clock-page-settle 0.8s ease-out both;
+}
+
+.clock-page-edge--before {
+  justify-content: flex-end;
+  margin-bottom: 0.8rem;
+  -webkit-mask: linear-gradient(transparent, #000 85%);
+  mask: linear-gradient(transparent, #000 85%);
+}
+
+.clock-page-edge--after {
+  margin-top: 0.8rem;
+  -webkit-mask: linear-gradient(#000 15%, transparent);
+  mask: linear-gradient(#000 15%, transparent);
+}
+
+.clock-page-edge-text {
+  flex: none;
+}
+
+.clock-page-edge-time {
+  font-family: var(--font-label);
+  font-size: 0.75em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The time, where the page number goes. */
+.clock-page-folio {
+  margin-top: 1.2rem;
+  font-family: var(--font-label);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* For screen readers: the time and quote, whole and still. */
+.clock-page-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes clock-page-settle {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@media (max-width: 640px) {
+  .clock-page-sheet {
+    padding: 1.4rem 1.2rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-page-text > span,
+  .clock-page-edge {
+    animation: none;
+  }
+}
+
+/* ---------- Desk: quotes (app/desk/quotes/, development only) ----------
+   The literary clock's review: one hour at a time, one quote at a time. */
+.quote-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.quote-review-hours {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quote-review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.quote-review-filter {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.45);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.quote-review-filter[aria-pressed='true'] {
+  border-color: var(--stamp);
+  background: var(--stamp);
+  color: var(--paper);
+}
+
+.quote-review-filter span {
+  opacity: 0.75;
+}
+
+.quote-review-count {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-label);
+  font-size: var(--step--1);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.quote-review-card {
+  max-width: 44rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.45);
+  background: var(--paper);
+}
+
+.quote-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin: 0 0 0.9rem;
+  font-size: var(--step--1);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.quote-review-meta a {
+  color: var(--stamp);
+}
+
+.quote-review-time {
+  padding: 0 0.4rem;
+  border: 1.5px solid var(--stamp);
+  border-radius: 2px;
+  font-family: var(--font-stamp);
+  letter-spacing: 0.06em;
+  color: var(--stamp);
+}
+
+.quote-review-status {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  background: rgba(var(--charcoal-rgb), 0.12);
+  color: var(--ink);
+}
+
+.quote-review-status.is-verified {
+  background: var(--ledger);
+  color: var(--paper);
+}
+
+.quote-review-status.is-hidden {
+  background: var(--stamp);
+  color: var(--paper);
+}
+
+.quote-review-text {
+  margin: 0 0 0.6rem;
+  font-size: var(--step-1);
+  line-height: 1.6;
+}
+
+.quote-review-mark {
+  background: none;
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+.quote-review-cite {
+  margin: 0 0 1rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.quote-review-actions kbd {
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--font-label);
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+.quote-review-move {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.quote-review-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.quote-add {
+  max-width: 44rem;
+  margin-top: 2rem;
+}
+
+.quote-add > summary {
+  font-family: var(--font-heading);
+  cursor: pointer;
 }
