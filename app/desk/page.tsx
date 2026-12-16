@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Painting from '@/components/Painting';
-import EmailLinkTab from '@/app/account/EmailLinkTab';
 import { librarian } from '@/lib/desk';
 import { getInbox, type InboxItem, type InboxKind } from '@/lib/desk-inbox';
 import { daysLate } from '@/lib/desk-loans';
@@ -157,7 +156,6 @@ export default async function InboxPage({
 
   return (
     <section className="section section--flush desk">
-      <EmailLinkTab />
       <InboxHeader count={all.length} />
 
       {all.length > 0 && (

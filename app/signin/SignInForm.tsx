@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { InviteText } from '@/components/JoinOrInvite';
 import { authClient } from '@/lib/auth/client';
-import { answerTakingOver, listenForSignIn } from '@/lib/auth/signin-signal';
+import { listenForSignIn } from '@/lib/auth/signin-signal';
 import type { SignupsStatus } from '@/lib/settings';
 import type { SignInDestination } from './page';
 
@@ -43,7 +43,8 @@ const WATCH_MS = 15 * 60_000;
  * when this tab is looked at again, and every few seconds while it's
  * visible, for up to 15 minutes. A full page load, so the header and
  * everything else arrive signed in. (A link opened in Gmail's own browser
- * on a phone has separate cookies; there this tab can't see the sign-in.)
+ * on a phone has separate cookies; there this tab can't see the sign-in.) * The link's own tab lands on /account/signed-in, which says it can be
+ * closed.
  */
 function WaitForSignIn({ next }: { next: SignInDestination }) {
   useEffect(() => {
@@ -75,12 +76,8 @@ function WaitForSignIn({ next }: { next: SignInDestination }) {
       if (document.visibilityState === 'visible') void check();
     };
     const timer = window.setInterval(whenVisible, POLL_MS);
-    // Heard a sign-in: say this tab is taking over (so the link's tab can
-    // offer to close), then move on.
-    const stopListening = listenForSignIn(() => {
-      if (!done) answerTakingOver();
-      void check();
-    });
+    // Heard a sign-in: check at once, even if this tab is out of sight.
+    const stopListening = listenForSignIn(() => void check());
     document.addEventListener('visibilitychange', whenVisible);
     window.addEventListener('focus', whenVisible);
 
@@ -97,10 +94,11 @@ function WaitForSignIn({ next }: { next: SignInDestination }) {
 }
 
 /**
- * The two ways in: a sign-in link by email, or Google. Both come back to
- * `next` (/account, or /desk for the librarian's sign-in), which must stay
- * a path proxy.ts runs on: that's where the return trip becomes the login
- * cookie. The address is absolute because the link is opened from Neon
+ * The two ways in: a sign-in link by email, or Google. Google comes back
+ * to `next` (/account, or /desk for the librarian's sign-in); the email
+ * link to /account/signed-in (in its own tab, while this one moves on to
+ * `next`). Both must stay paths proxy.ts runs on: that's where the return
+ * trip becomes the login cookie. The address is absolute because the link is opened from Neon
  * Auth's own site. `join` is the "New here?" line: the Join form link while
  * sign-ups are open, how to ask for an invite while they're closed (or to
  * try again tomorrow once the day is full), or
@@ -125,9 +123,14 @@ export default function SignInForm({
     setState({ kind: 'busy' });
     try {
       const result = await withinTimeout(
-        // ?via=email: the link opens in a new tab, which offers to close
-        // itself once this one takes over (app/account/EmailLinkTab.tsx).
-        authClient.signIn.magicLink({ email: address, callbackURL: `${returnTo()}?via=email` }),
+        // The link opens in a new tab, while this one moves on by itself:
+        // that tab lands on a page saying it can be closed. ?via=email
+        // keeps it so when the sign-in is finished on /signin instead
+        // (FinishSignIn.tsx): Neon Auth carries the link's extras there.
+        authClient.signIn.magicLink({
+          email: address,
+          callbackURL: `${window.location.origin}/account/signed-in?via=email`,
+        }),
       );
       if (result === 'timeout') {
         setState({ kind: 'error', message: UNREACHABLE });

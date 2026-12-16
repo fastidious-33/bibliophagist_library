@@ -46,6 +46,9 @@ export default async function SignInPage({
   // An email link or Google whose return trip proxy.ts couldn't finish
   // arrives here with this one-time code: finish it in the browser.
   const finishing = Boolean(params.neon_auth_session_verifier);
+  // ...from an email link (SignInForm's callbackURL): it ends on the
+  // "You're signed in" page, as when proxy.ts finishes it.
+  const fromEmail = params.via === 'email';
   // "New here?": the Join form while sign-ups are open, the invite line
   // while they're closed (the desk's switch), or try again tomorrow once
   // the day's sign-ups are full.
@@ -57,7 +60,7 @@ export default async function SignInPage({
         <Painting slot="signin" className="signin-card-painting" priority sizes="(max-width: 560px) 100vw, 480px" />
         <span className="stamp-label">Members</span>
         {finishing ? (
-          <FinishSignIn next={next} join={join} />
+          <FinishSignIn next={next} fromEmail={fromEmail} join={join} />
         ) : (
           <>
             <h1 className="member-title">Sign in</h1>

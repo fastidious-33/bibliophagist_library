@@ -32,7 +32,6 @@ import { getAllBooks } from '@/lib/search/sanity';
 import { joinFormUrl } from '@/lib/site';
 import { MAX_WAITLISTS, type WaitlistPlace } from '@/lib/waitlist';
 import AccountTabs from './AccountTabs';
-import EmailLinkTab from './EmailLinkTab';
 import AskMoreTime from './AskMoreTime';
 import CancelRequest from './CancelRequest';
 import CopyText from './CopyText';
@@ -106,7 +105,6 @@ export default async function AccountPage({
     return (
       <section className="section section--flush account-page">
         <div className="account">
-          <EmailLinkTab />
           <NotJoined email={login.email} status={await signupsStatus()} />
         </div>
       </section>
@@ -180,7 +178,6 @@ export default async function AccountPage({
   return (
     <section className="section section--flush account-page">
       <AccountCard>
-        <EmailLinkTab />
         <HeaderCard member={member} isLibrarian={isLibrarian} />
         <WhatsNext member={member} records={records} />
         {tab ? (

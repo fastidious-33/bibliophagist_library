@@ -14,13 +14,16 @@ import SignInForm from './SignInForm';
  * code for the login when it first asks for the session, and this page
  * is the only one that asks (the header's account link uses the sign-in
  * hint and /api/me instead), so the code is only spent once. Signed in: on to /account or /desk. Not (the link expired or
- * was already used): the form, to send a new one.
+ * was already used): the form, to send a new one. An email link goes on to
+ * /account/signed-in instead, the page saying this tab can be closed.
  */
 export default function FinishSignIn({
   next,
+  fromEmail,
   join,
 }: {
   next: SignInDestination;
+  fromEmail: boolean;
   join: { status: SignupsStatus; url: string } | null;
 }) {
   const router = useRouter();
@@ -29,9 +32,9 @@ export default function FinishSignIn({
 
   useEffect(() => {
     if (!signedIn) return;
-    router.replace(next);
+    router.replace(fromEmail ? '/account/signed-in' : next);
     router.refresh();
-  }, [signedIn, next, router]);
+  }, [signedIn, next, fromEmail, router]);
 
   if (isPending || signedIn) {
     return (
