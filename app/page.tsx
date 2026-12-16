@@ -7,6 +7,9 @@ import CastleDoor from '@/components/CastleDoor';
 import DoorInside from '@/components/DoorInside';
 import PageIndex from '@/components/PageIndex';
 import { ClockPage } from '@/components/literary-clock';
+import { HomeMap } from '@/components/HomeMap';
+import type { MapPin } from '@/lib/home-map';
+import { getAllPlaces, getRegions } from '@/lib/places';
 
 const DOOR_SIZES = '(max-width: 760px) 300px, 340px';
 
@@ -16,10 +19,31 @@ export const revalidate = 60;
 
 const DESK_SIZE = 6;
 
+/**
+ * A pin for each region of The Book Map, with how many of its places are
+ * open (both cached for a day: lib/places.ts). If the places can't be
+ * read, the pins still show, without a count.
+ */
+async function mapPins(): Promise<MapPin[]> {
+  const regions = await getRegions();
+  let counts: Map<string, number> | null = null;
+  try {
+    counts = new Map();
+    for (const place of await getAllPlaces()) {
+      if (place.closed || !place.region) continue;
+      counts.set(place.region.slug, (counts.get(place.region.slug) ?? 0) + 1);
+    }
+  } catch (err) {
+    console.error('Places fetch failed for the home map:', err);
+    counts = null;
+  }
+  return regions.map((r) => ({ slug: r.slug, name: r.name, count: counts ? (counts.get(r.slug) ?? 0) : null }));
+}
+
 // The vision page (M1-DESIGN.md). Copy is hardcoded for M1 and moves to a
 // Sanity `page` document in M2.
 export default async function HomePage() {
-  const [picks, bookCount] = await Promise.all([getLibrariansPicks(DESK_SIZE), getBookCount()]);
+  const [picks, bookCount, pins] = await Promise.all([getLibrariansPicks(DESK_SIZE), getBookCount(), mapPins()]);
 
   // Until any book carries the Librarian's Pick tag, the desk shows the
   // newest additions instead — and says so — so the page is never bookless.
@@ -32,12 +56,12 @@ export default async function HomePage() {
       <PageIndex
         phoneOnly
         items={[
+          { id: 'clock-heading', label: 'The quotes clock' },
           { id: 'doors-heading', label: 'Which way in?' },
+          { id: 'map-heading', label: 'The Book Map' },
           ...(deskBooks.length > 0
             ? [{ id: 'desk-heading', label: hasPicks ? 'On the librarian’s desk' : 'Recently shelved' }]
             : []),
-          { id: 'map-heading', label: 'The Book Map' },
-          { id: 'clock-heading', label: 'The quotes clock' },
         ]}
       />
 
@@ -68,11 +92,21 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="section quotes-clock">
+        <h2 id="clock-heading" className="home-title">
+          The quotes clock
+        </h2>
+        <p className="home-line">
+          Why see the time in such a mundane way? A different line from a book for every minute.
+        </p>
+        <ClockPage bookBase="/catalog" />
+      </section>
+
       <section className="section doors-room" aria-labelledby="doors-heading">
-        <h2 id="doors-heading" className="doors-heading">
+        <h2 id="doors-heading" className="home-title">
           Which way in?
         </h2>
-        <p className="doors-hint">Pick a door and step through.</p>
+        <p className="home-line">Pick a door and step through.</p>
         <div className="doors">
           <BookshelfWall href="/catalog" title="The Catalog" blurb="Every book on the shelves, searchable.">
             <DoorInside slot="catalogDoorInside" sizes={DOOR_SIZES} />
@@ -87,14 +121,32 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* The Book Map: reached from here, the Librarian page and the
+          footer, not the header. */}
+      <section className="section" aria-labelledby="map-heading">
+        <h2 id="map-heading" className="home-title">
+          The Book Map
+        </h2>
+        <p className="home-line">
+          Bookshops, libraries, raddiwalas and book clubs, with my notes.
+          <br />
+          <Link href="/map" className="read-link">
+            Open the map &rarr;
+          </Link>
+        </p>
+        <HomeMap pins={pins} />
+      </section>
+
       {deskBooks.length > 0 && (
         <section className="section">
-          <div className="section-heading">
-            <h2 id="desk-heading">{hasPicks ? 'On the librarian’s desk' : 'Recently shelved'}</h2>
+          <h2 id="desk-heading" className="home-title">
+            {hasPicks ? 'On the librarian’s desk' : 'Recently shelved'}
+          </h2>
+          <p className="home-line">
             <Link href="/catalog" className="read-link">
               See the full catalog &rarr;
             </Link>
-          </div>
+          </p>
           <div className="catalog-strip">
             {deskBooks.map((book) => (
               <BookCard
@@ -110,35 +162,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {/* The Book Map: reached from here, the Librarian page and the
-          footer, not the header. */}
-      <section className="section" aria-labelledby="map-heading">
-        <div className="section-heading">
-          <h2 id="map-heading">The Book Map</h2>
-        </div>
-        <div className="genre-hero home-map">
-          <Link href="/map" className="home-map-picture" tabIndex={-1} aria-hidden="true">
-            <Painting slot="map" decorative showLabel={false} sizes="(max-width: 760px) 100vw, 420px" />
-          </Link>
-          <div>
-            <p className="prose prose-lg">
-              Bookshops, libraries, raddiwalas and book clubs in Pune and Goa, with my notes.
-            </p>
-            <Link href="/map" className="read-link">
-              Open the map &rarr;
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section quotes-clock">
-        <h2 id="clock-heading" className="subhead">
-          Why see the time in such a mundane way?
-        </h2>
-        <p className="quotes-clock-label">The time, in literary quotes &mdash; a different line for every minute.</p>
-        <ClockPage bookBase="/catalog" />
-      </section>
     </>
   );
 }

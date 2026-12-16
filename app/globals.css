@@ -566,16 +566,185 @@ mark {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
-/* ---------- Home: the quotes clock ---------- */
+/* ---------- Home: section titles ----------
+   Every home section opens the same way, centred: a title (.home-title)
+   and one line under it (.home-line). The clock itself: the "Literary
+   clock: the page" block near the end of the file. */
 
-.quotes-clock-label {
-  margin: 0 0 0.75rem;
+.home-title {
+  margin: 0 0 0.6rem;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: var(--step-2);
+  color: var(--ink);
+  letter-spacing: 0.005em;
+  font-feature-settings: 'ss01';
+}
+
+.home-line {
+  max-width: 38rem;
+  margin: 0 auto 2rem;
+  text-align: center;
   font-style: italic;
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
-/* The clock itself: the "Literary clock: the page" block near the end of
-   the file. */
+/* A link in the line wraps whole, never mid-phrase. */
+.home-line .read-link {
+  white-space: nowrap;
+}
+
+.doors-room .home-line {
+  margin-bottom: 2.5rem;
+}
+
+/* ---------- Home: the Book Map, pins on an old map ----------
+   components/HomeMap.tsx. The map is as wide as the column allows but
+   never taller than most of the screen (--ar is its width / height). Each
+   city's pin drops in as the map scrolls into view, one after another,
+   then its tag; the ink is fixed (it's on the map, in either theme). */
+.home-old-map {
+  width: min(100%, 60rem, calc(80vh * var(--ar)));
+  margin: 0 auto;
+}
+
+.home-old-map-frame {
+  position: relative;
+  border: 1px solid rgba(var(--charcoal-rgb), 0.35);
+  padding: 0.5rem;
+  background: var(--kraft);
+  box-shadow: 0 1px 0 rgba(var(--charcoal-rgb), 0.08);
+}
+
+.home-old-map-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A zero-size anchor on the city; the pin's point and the tag hang off it. */
+.map-pin {
+  --ink: #7a2e1a;
+  --paper: #f6edd6;
+  position: absolute;
+  width: 0;
+  height: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.map-pin-head {
+  position: absolute;
+  left: -0.6rem;
+  bottom: 0;
+  width: 1.2rem;
+  height: 1.7rem;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1px 1px rgba(40, 20, 10, 0.45));
+  transition: transform 0.15s ease;
+}
+
+.map-pin-head path {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+.map-pin-head circle {
+  fill: var(--paper);
+}
+
+/* The tag: a slip of paper beside the pin, level with its head. */
+.map-pin-tag {
+  position: absolute;
+  left: 0.85rem;
+  top: -1.45rem;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(40, 20, 10, 0.25);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.map-pin[data-side='left'] .map-pin-tag {
+  left: auto;
+  right: 0.85rem;
+}
+
+.map-pin-count {
+  font-weight: 400;
+}
+
+.map-pin:hover .map-pin-head,
+.map-pin:focus-visible .map-pin-head {
+  transform: translateY(-0.2rem);
+}
+
+.map-pin:hover .map-pin-tag,
+.map-pin:focus-visible .map-pin-tag {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.map-pin:focus-visible {
+  outline: none;
+}
+
+.map-pin:focus-visible .map-pin-tag {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Hidden only once the script is there to show them. */
+.home-old-map-frame[data-armed]:not([data-shown]) .map-pin-head,
+.home-old-map-frame[data-armed]:not([data-shown]) .map-pin-tag {
+  opacity: 0;
+}
+
+.home-old-map-frame[data-shown] .map-pin-head {
+  animation: map-pin-drop 0.45s cubic-bezier(0.3, 0.7, 0.4, 1.3) both;
+  animation-delay: calc(var(--i) * 0.2s + 0.2s);
+}
+
+.home-old-map-frame[data-shown] .map-pin-tag {
+  animation: map-pin-tag 0.3s ease-out both;
+  animation-delay: calc(var(--i) * 0.2s + 0.55s);
+}
+
+@keyframes map-pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes map-pin-tag {
+  from {
+    opacity: 0;
+    transform: translateX(-0.3rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-old-map-frame[data-shown] .map-pin-head,
+  .home-old-map-frame[data-shown] .map-pin-tag {
+    animation: none;
+  }
+}
 
 /* ---------- Buttons and links ---------- */
 
@@ -762,23 +931,6 @@ mark {
      faded to nothing anyway. `clip`, not `hidden`: no scroll box, so the
      doors' animations are untouched. */
   overflow-x: clip;
-}
-
-.doors-heading {
-  margin: 0 0 2.5rem;
-  text-align: center;
-  font-family: var(--font-display);
-  font-weight: 300;
-  font-size: var(--step-2);
-  color: rgba(var(--charcoal-rgb), var(--dim-soft));
-}
-
-/* "Pick a door and step through." (Q2), tucked under the heading. */
-.doors-hint {
-  margin: -1.9rem 0 2.5rem;
-  text-align: center;
-  font-style: italic;
-  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 .doors {
@@ -3676,22 +3828,6 @@ mark {
 }
 
 /* ---------- The Book Map (/map/[region]) ---------- */
-
-/* The home page's Book Map section: the map, cropped to the city, beside
-   one line and the link. Laid out like .genre-hero. */
-.home-map {
-  align-items: center;
-}
-
-.home-map-picture {
-  display: block;
-}
-
-.home-map .painting-frame img {
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  object-position: 45% 40%;
-}
 
 /* The Linschoten map as a wide strip, cropped to the city and river. */
 .map-banner {

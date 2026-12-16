@@ -58,7 +58,10 @@ export type PaintingSlot =
   /** The desk's one painting: the Inbox when nothing is waiting. */
   | 'deskEmpty'
   /** The banner across every region of The Book Map (/map/[region]). */
-  | 'map';
+  | 'map'
+  /** The old map of India on the home page, pinned with each city
+      (components/HomeMap.tsx; the pins are in lib/home-map.ts). */
+  | 'homeMap';
 
 // All CC0 / public domain: NGA and Met open access, Art Institute of
 // Chicago CC0, Nationalmuseum Stockholm public domain. Resized to ≤1600px.
@@ -283,5 +286,19 @@ export const PAINTINGS: Record<PaintingSlot, Painting | null> = {
     sourceUrl:
       'https://commons.wikimedia.org/wiki/File:A_Ilha_e_Cidade_de_Goa_Metropolitana_da_India_E_Partes_Orientais_que_esta_en_15_Graos_da_Banda_da_Norte.jpg',
     alt: 'An engraved bird’s-eye map of the island of Goa: the city’s streets, churches and a lake packed along a river crowded with sailing ships, fields and hills around it, coats of arms and Latin verses in ornate frames at the edges.',
+  },
+  // Public domain; Wikimedia Commons, scan by the Bibliothèque nationale de
+  // France. Cropped to the main map (its separate Coromandel sheet and
+  // Malaya off the right), resized from a 3,840px copy.
+  homeMap: {
+    src: '/paintings/old-map-danville-1752.jpg',
+    width: 1575,
+    height: 1800,
+    title: "Carte de l'Inde, dressée pour la Compagnie des Indes",
+    artist: "Jean-Baptiste Bourguignon d'Anville",
+    year: '1752',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Carte_de_l%27Inde_dress%C3%A9e_pour_la_Compagnie_des_Indes_-_Par_le_Sr_d%27Anville,_secretaire_-_btv1b53179309x_(1_of_2).jpg',
+    alt: 'A finely engraved French map of India and Ceylon in brown ink on foxed cream paper, with an ornate rococo title cartouche, an inset of the surroundings of Goa, and an inset of the mouths of the Ganges.',
   },
 };

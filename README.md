@@ -246,7 +246,7 @@ can move to its own repo); its styles are the "Literary clock" blocks in
 
 | Route | Notes |
 | --- | --- |
-| `/` | The vision: painting, intro with the live book count, the two doors ("Which way in?": a secret bookcase to the catalog, a castle door to the librarian), the librarian's desk shelf, the Book Map, the literary clock as a page (see "The literary clock" above) |
+| `/` | The vision: painting, intro with the live book count, the two doors ("Which way in?": a secret bookcase to the catalog, a castle door to the librarian), the librarian's desk shelf, the Book Map (d'Anville's 1752 map of India with a pin per city; to add a city, put its spot in `lib/home-map.ts`), the literary clock as a page (see "The literary clock" above) |
 | `/browse` | Every way into the library: how to borrow, search, genres, Librarian's Picks, the story of the shelves |
 | `/catalog` | Searchable, filterable catalog, with a genre shelf that filters in place |
 | `/catalog/[slug]` | Book detail |
