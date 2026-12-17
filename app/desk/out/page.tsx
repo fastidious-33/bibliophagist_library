@@ -143,7 +143,7 @@ function MemberLink({ id, name }: { id: string | null; name: string }) {
   );
 }
 
-/** A book set aside for someone: until when (red once the window has ended); Lend it, +7 days, Release. */
+/** A book set aside for someone: until when (red once the window has ended); Picked up, +7 days, Release. */
 function SetAsideRow({ request }: { request: SetAside }) {
   const ended = request.set_aside_until ? isOverdue(request.set_aside_until) : false;
   const fields: [string, string][] = [['requestId', request.id]];
@@ -166,7 +166,7 @@ function SetAsideRow({ request }: { request: SetAside }) {
       <td className="desk-table-actions-cell">
         <div className="desk-table-actions">
           <Link href={`/desk/lend?request=${request.id}`} className="btn btn-primary">
-            Lend it
+            Picked up &rarr;
           </Link>
           <InboxButton
             action={extendSetAsideAction}

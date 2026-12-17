@@ -3,8 +3,9 @@
 //
 // Makes sure the website's search-only key exists with the value in
 // TYPESENSE_SEARCH_KEY (the same value set in Vercel). Typesense keeps keys
-// on its disk, and on Railway that disk lasts between boots, so simply
-// creating the key again would clash with the one already there. Instead:
+// in its data dir. On Northflank that starts empty every boot, but if a
+// disk is ever attached it would last between boots, and simply creating
+// the key again would clash with the one already there. Instead:
 // delete any earlier copy (found by its description), then create it fresh.
 // That also makes a changed TYPESENSE_SEARCH_KEY take effect on the next boot.
 //

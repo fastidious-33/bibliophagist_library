@@ -148,7 +148,7 @@ create table if not exists requests (
   created_at      timestamptz not null default now(),
   decided_at      timestamptz,
   -- The pickup window: 14 days from accepting, to the end of that day in
-  -- India. The desk flags day 7 and day 14; nothing happens on its own.
+  -- India. The desk flags day 1 and the last day; nothing happens on its own.
   set_aside_until timestamptz
 );
 

@@ -391,7 +391,7 @@ function SetAsideCard({ item }: { item: SetAsideItem }) {
       href={`/desk/lend?request=${r.id}`}
       className={`btn ${item.stage === 'release' ? 'btn-secondary' : 'btn-primary'}`}
     >
-      Lend it
+      Picked up &rarr;
     </Link>
   );
   const more = (
@@ -413,7 +413,7 @@ function SetAsideCard({ item }: { item: SetAsideItem }) {
       sub={
         item.stage === 'release'
           ? `For ${item.person.name}. The pickup window ends ${day(r.set_aside_until)}. Release it?`
-          : `For ${item.person.name}, until ${day(r.set_aside_until)}. A week on and not collected: nudge them?`
+          : `For ${item.person.name}, until ${day(r.set_aside_until)}. Set aside yesterday and not collected yet: nudge them?`
       }
       contact={
         <Contact

@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { sanityClient, isSanityConfigured } from '@/lib/sanity/client';
 import { PLACEHOLDER_BOOKS } from '@/lib/sanity/placeholder-books';
+import { COVER_URL_GROQ } from '@/lib/covers';
 import { FAMILIES } from '@/lib/genres/families';
 import { BAND_BY_ID, YEAR_BANDS, bandForYear, cleanSeries } from './catalog-facets';
 import {
@@ -54,9 +55,10 @@ const INDEX_QUERY = `*[_type == "book" && defined(slug.current) && _id > $after]
   publishingDate,
   originalPublicationYear,
   "slug": slug.current,
-  // A copied cover (the image field, served from Sanity's CDN) wins over
-  // the Open Library link it was copied from (tools/copy_covers.mjs).
-  "coverUrl": coalesce(cover.asset->url, coverUrl)
+  // A copied cover (the image field, served from Sanity's CDN, cropped if
+  // cropped in the Studio) wins over the Open Library link it was copied
+  // from (tools/copy_covers.mjs).
+  "coverUrl": ${COVER_URL_GROQ}
 }`;
 
 interface RawBook {

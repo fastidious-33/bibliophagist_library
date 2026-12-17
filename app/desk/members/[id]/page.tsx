@@ -281,7 +281,7 @@ export default async function MemberPage({
                   <span className="desk-row-actions desk-wide">
                     {r.status === 'accepted' ? (
                       <Link href={`/desk/lend?request=${r.id}`} className="desk-link">
-                        Lend it
+                        Picked up &rarr;
                       </Link>
                     ) : (
                       <Link href={`/desk?type=requests&item=requests:${member.id}`} className="desk-link">

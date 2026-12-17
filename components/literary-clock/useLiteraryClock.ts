@@ -21,7 +21,9 @@ function loadHour(base: string, hour: string): Promise<HourQuotes | null> {
   const key = `${base}/${hour}`;
   let request = hours.get(key);
   if (!request) {
-    request = fetch(key)
+    // Give up after 10 s, so a stalled request can't freeze the clock;
+    // the next minute tries again.
+    request = fetch(key, { signal: AbortSignal.timeout(10_000) })
       .then((res) => (res.ok ? (res.json() as Promise<HourQuotes>) : null))
       .catch(() => null);
     hours.set(key, request);

@@ -31,9 +31,22 @@ const BOOK_FIELDS = `
   publishingDate,
   originalPublicationYear,
   "slug": slug.current,
-  // A copied cover (the image field, served from Sanity's CDN) wins over
-  // the Open Library link it was copied from (tools/copy_covers.mjs).
-  "coverUrl": coalesce(cover.asset->url, coverUrl)`;
+  // A copied cover (the image field, served from Sanity's CDN, cropped if
+  // cropped in the Studio) wins over the Open Library link it was copied
+  // from (tools/copy_covers.mjs). Twin of COVER_URL_GROQ in lib/covers.ts
+  // (keep the two the same).
+  "coverUrl": coalesce(
+    select(
+      defined(cover.crop) && defined(cover.asset->metadata.dimensions.width) =>
+        cover.asset->url + "?rect="
+          + string(round(cover.crop.left * cover.asset->metadata.dimensions.width)) + ","
+          + string(round(cover.crop.top * cover.asset->metadata.dimensions.height)) + ","
+          + string(round((1 - cover.crop.left - cover.crop.right) * cover.asset->metadata.dimensions.width)) + ","
+          + string(round((1 - cover.crop.top - cover.crop.bottom) * cover.asset->metadata.dimensions.height)),
+      cover.asset->url
+    ),
+    coverUrl
+  )`;
 
 const SANITY_QUERY = `*[_type == "book" && !(_id in path("drafts.**"))]{${BOOK_FIELDS}}`;
 

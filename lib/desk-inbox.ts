@@ -12,12 +12,13 @@ import type { EditablePlace } from '@/lib/places-shared';
 /**
  * The desk's inbox (PLAN.md "Account and desk rework", B3): only what waits
  * on the librarian. Sign-ups, payments due, book requests (grouped by
- * person), books set aside and not yet collected (from day 7: "nudge?"; on
- * the last day: "release?"), overdue books, change requests, "more time"
- * asks, and waited-for books back on the shelf ("first in line", B4).
- * Overdue first, then whatever has waited longest.
+ * person), books set aside and not yet collected (on day 1, the day after:
+ * "nudge?"; then from the last day: "release?"; not in between), overdue
+ * books, change requests, "more time" asks, and waited-for books back on
+ * the shelf ("first in line", B4). Overdue first, then whatever has waited
+ * longest.
  *
- * The day-7, last-day and first-in-line items are worked out as the inbox
+ * The day-1, last-day and first-in-line items are worked out as the inbox
  * is read; nothing is stored for them. Server code only; every caller has
  * already checked librarian().
  */
@@ -78,7 +79,8 @@ export interface RequestsItem extends ItemBase {
 export interface SetAsideItem extends ItemBase {
   kind: 'set_aside';
   request: InboxRequest & { set_aside_until: string };
-  /** `nudge` from day 7; `release` on the window's last day and after. */
+  /** `nudge` on day 1 (the day after it was set aside) only; `release` on
+   *  the window's last day and after. */
   stage: 'nudge' | 'release';
 }
 
@@ -223,10 +225,14 @@ export async function getInbox({ dailyUpkeepDone = false } = {}): Promise<InboxI
         select r.id, r.book_id, r.book_title, r.handover, r.courier_address, r.member_note, r.created_at,
                r.set_aside_until,
                m.id as member_id, m.name as member_name, m.email, m.phone, m.status as member_status,
-               (now() >= r.set_aside_until - interval '1 day') as last_day
+               (now() >= r.set_aside_until - interval '1 day') as last_day,
+               ((coalesce(r.decided_at, r.created_at) at time zone 'Asia/Kolkata')::date + 1)::timestamp
+                 at time zone 'Asia/Kolkata' as day_one
         from requests r join members m on m.id = r.member_id
         where r.status = 'accepted' and r.set_aside_until is not null
-          and now() >= r.set_aside_until - interval '7 days'
+          and (now() >= r.set_aside_until - interval '1 day'
+               or (now() at time zone 'Asia/Kolkata')::date
+                  = (coalesce(r.decided_at, r.created_at) at time zone 'Asia/Kolkata')::date + 1)
         order by r.set_aside_until asc`,
       sql`
         select l.id, l.book_id, l.book_title, l.lent_at, l.due_at, l.extended_count, l.handover,
@@ -362,7 +368,7 @@ export async function getInbox({ dailyUpkeepDone = false } = {}): Promise<InboxI
       kind: 'set_aside',
       key: `set_aside:${row.id}`,
       person: person(row),
-      since: new Date(new Date(until).getTime() - (lastDay ? 1 : 7) * DAY).toISOString(),
+      since: lastDay ? new Date(new Date(until).getTime() - DAY).toISOString() : iso(row.day_one),
       stage: lastDay ? 'release' : 'nudge',
       request: {
         id: row.id as string,

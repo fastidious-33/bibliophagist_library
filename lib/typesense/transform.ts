@@ -1,3 +1,4 @@
+import { COVER_URL_GROQ } from '@/lib/covers';
 import { FAMILIES } from '@/lib/genres/families';
 import { cleanSeries } from '@/lib/search/catalog-facets';
 
@@ -26,9 +27,10 @@ export const BOOK_INDEX_FIELDS = `
   publishingDate,
   originalPublicationYear,
   "slug": slug.current,
-  // A copied cover (the image field, served from Sanity's CDN) wins over
-  // the Open Library link it was copied from (tools/copy_covers.mjs).
-  "coverUrl": coalesce(cover.asset->url, coverUrl)`;
+  // A copied cover (the image field, served from Sanity's CDN, cropped if
+  // cropped in the Studio) wins over the Open Library link it was copied
+  // from (tools/copy_covers.mjs).
+  "coverUrl": ${COVER_URL_GROQ}`;
 
 /** A document in the Typesense index (scripts/typesense/schema.mjs). */
 export interface IndexedBook {

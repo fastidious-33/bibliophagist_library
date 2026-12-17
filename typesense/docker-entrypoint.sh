@@ -1,15 +1,17 @@
 #!/bin/sh
 set -e
 
-# The index lives on Railway's volume, mounted at $TYPESENSE_DATA_DIR (/data),
-# so it lasts between sleeps and restarts. A full rebuild from Sanity (the
-# real source of truth) runs about once a day; between rebuilds the site's
-# Sanity webhook keeps the index current, one book per publish.
+# Runs on Northflank, which gives this service no disk: $TYPESENSE_DATA_DIR
+# (/data) is empty on every start, so each start finds no saved index and
+# builds it from Sanity (the real source of truth). If a disk is ever
+# attached at /data, the saved index is reused instead and rebuilt about
+# once a day. Between rebuilds the site's Sanity webhook keeps the index
+# current, one book per publish.
 LAST_SYNC_FILE="$TYPESENSE_DATA_DIR/.last-full-sync"
 REBUILD_EVERY_SECONDS=86400
 TYPESENSE_URL="http://localhost:${TYPESENSE_INTERNAL_PORT}"
 
-echo "Starting Typesense (data dir: $TYPESENSE_DATA_DIR, kept between boots)..."
+echo "Starting Typesense (data dir: $TYPESENSE_DATA_DIR)..."
 mkdir -p "$TYPESENSE_DATA_DIR"
 
 /opt/typesense-server \
@@ -18,8 +20,8 @@ mkdir -p "$TYPESENSE_DATA_DIR"
   --listen-port "$TYPESENSE_INTERNAL_PORT" &
 TYPESENSE_PID=$!
 
-# Pass a stop (Railway putting the service to sleep, or a redeploy) on to
-# Typesense, so it shuts down cleanly and its data on the disk stays sound.
+# Pass a stop (Northflank pausing or redeploying the service) on to
+# Typesense, so it shuts down cleanly and any data on a disk stays sound.
 stop_typesense() {
   echo "Stopping Typesense..."
   kill -INT "$TYPESENSE_PID" 2>/dev/null || true
@@ -44,7 +46,7 @@ node /app/scripts/typesense/ensure-search-key.mjs || true
 # the old collection until the switch. A failure is logged, not fatal:
 # Typesense stays up with what it has, and the next check tries again.
 full_rebuild() {
-  # One rebuild at a time. The lock is in /tmp, not on the volume, so a
+  # One rebuild at a time. The lock is in /tmp, not in the data dir, so a
   # rebuild cut short by a stop can't leave it stuck.
   if ! mkdir /tmp/typesense-rebuild.lock 2> /dev/null; then
     echo "A rebuild is already running."
@@ -83,9 +85,8 @@ else
   full_rebuild
 fi
 
-# While awake, check hourly, so a service that stays up for days still
-# rebuilds about once a day. (Usually the morning health check wakes the
-# service and the rebuild above runs then.)
+# While running, check hourly, so a service that stays up for days still
+# rebuilds about once a day.
 (
   while true; do
     sleep 3600

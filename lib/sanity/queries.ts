@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { sanityClient, isSanityConfigured } from './client';
 import { PLACEHOLDER_BOOKS } from './placeholder-books';
 import type { Book } from './types';
+import { COVER_URL_GROQ } from '@/lib/covers';
 import { LIBRARIANS_PICK_TAG } from '@/lib/genres/shared';
 import { BOOKS_TAG, getAllBooks } from '@/lib/search/sanity';
 import type { SearchBook } from '@/lib/search/types';
@@ -39,9 +40,10 @@ const BOOK_BY_SLUG_QUERY = `*[_type == "book" && slug.current == $slug][0]{
   publisher,
   description,
   link,
-  // A copied cover (the image field, served from Sanity's CDN) wins over
-  // the Open Library link it was copied from (tools/copy_covers.mjs).
-  "coverUrl": coalesce(cover.asset->url, coverUrl),
+  // A copied cover (the image field, served from Sanity's CDN, cropped if
+  // cropped in the Studio) wins over the Open Library link it was copied
+  // from (tools/copy_covers.mjs).
+  "coverUrl": ${COVER_URL_GROQ},
   notes
 }`;
 
