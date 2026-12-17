@@ -197,7 +197,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
         />
 
         <MultiSelectFilter
-          label="Language"
+          label="Languages"
           searchable={false}
           options={languageOptions}
           selected={state.language}

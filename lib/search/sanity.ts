@@ -241,6 +241,7 @@ interface FoldedBook {
   author: string;
   series: string;
   tags: string;
+  language: string;
   families: string;
 }
 
@@ -254,7 +255,7 @@ interface FoldedBook {
 const folded = new Map<string, { stamp: string; text: FoldedBook }>();
 
 function foldedText(book: SearchBook, catalogSize: number): FoldedBook {
-  const stamp = `${book.editedAt ?? ''}|${book.title}|${book.author}`;
+  const stamp = `${book.editedAt ?? ''}|${book.title}|${book.author}|${book.language ?? ''}`;
   const kept = folded.get(book.id);
   if (kept?.stamp === stamp) return kept.text;
   if (folded.size > catalogSize * 2 + 100) folded.clear();
@@ -263,6 +264,7 @@ function foldedText(book: SearchBook, catalogSize: number): FoldedBook {
     author: fold([book.author, ...(book.additionalAuthors ?? [])].join(' | ')),
     series: fold(book.series ?? ''),
     tags: fold(book.tags.join(' | ')),
+    language: fold(book.language ?? ''),
     families: fold((book.families ?? []).join(' | ')),
   };
   folded.set(book.id, { stamp, text });
@@ -271,7 +273,7 @@ function foldedText(book: SearchBook, catalogSize: number): FoldedBook {
 
 function scoreBook(book: SearchBook, words: Token[], catalogSize: number): Scored | null {
   const tokens = words.map((w) => w.text);
-  const { title, author, series, tags, families } = foldedText(book, catalogSize);
+  const { title, author, series, tags, language, families } = foldedText(book, catalogSize);
 
   // An ISBN matches only exactly (digits; dashes and spaces ignored).
   const asIsbn = tokens.join('').replace(/-/g, '');
@@ -302,6 +304,11 @@ function scoreBook(book: SearchBook, words: Token[], catalogSize: number): Score
     // Genres and families match only at the start of one of their words
     // (a hyphenated genre is one word), as Typesense does.
     if (genreStart.test(tags)) {
+      score += 3;
+      hit = true;
+    }
+    // The book's language, like a genre ("marathi" finds Marathi books).
+    if (genreStart.test(language)) {
       score += 3;
       hit = true;
     }

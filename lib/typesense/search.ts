@@ -16,17 +16,17 @@ import {
  * this is slow, fails, or the index is empty (mid-rebuild after a restart).
  *
  * The text is searched in this order of weight: title > author (with
- * co-authors) > series > genres (tags) > genre families. Tags are matched
+ * co-authors) > series > genres (tags) and language > genre families. Tags are matched
  * as whole words, so "fiction" no longer finds Non-Fiction ("Non-Fiction"
  * is indexed as one word). An ISBN matches exactly: no typos, no prefixes.
  */
 
-const QUERY_BY = 'title,author,additionalAuthors,series,tags,families,isbn';
-const QUERY_BY_WEIGHTS = '10,7,7,5,3,2,10';
+const QUERY_BY = 'title,author,additionalAuthors,series,tags,language,families,isbn';
+const QUERY_BY_WEIGHTS = '10,7,7,5,3,3,2,10';
 /** Typos allowed per field: none in ISBNs. */
-const NUM_TYPOS = '2,2,2,2,1,1,0';
+const NUM_TYPOS = '2,2,2,2,1,1,1,0';
 /** Prefix matching per field ("harr" finds Harry): not in ISBNs. */
-const PREFIX = 'true,true,true,true,true,true,false';
+const PREFIX = 'true,true,true,true,true,true,true,false';
 
 // The year facet is per distinct year; a catalog spanning 1656–2025 can
 // easily exceed 50 years, and truncating would drop sparse older years.
