@@ -8,9 +8,9 @@ import type { ClockQuote } from './types';
 const TYPE_MS = 45;
 
 /** No quote takes longer than this to type: a long one types faster
- *  (only quotes over 444 letters, about 1 in 16; the longest, 686, at
- *  29 ms a letter), so there's always most of the minute left to read. */
-const MAX_TYPING_MS = 20_000;
+ *  (only quotes over 333 letters, about 1 in 9; the longest, 760, at
+ *  about 20 ms a letter), so there are always 45 seconds left to read. */
+const MAX_TYPING_MS = 15_000;
 
 /**
  * A quote typing in, its time phrase marked, with a cursor line after it:

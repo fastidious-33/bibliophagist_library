@@ -8,6 +8,7 @@ export interface CatalogState {
   q: string;
   tags: string[];
   series: string[];
+  language: string[];
   band: string[];
   sort: string;
   page: number;
@@ -48,6 +49,7 @@ export function useCatalogUrl() {
       q: sp.get('q') || '',
       tags: sp.getAll('tags'),
       series: sp.getAll('series'),
+      language: sp.getAll('language'),
       band: sp.getAll('band'),
       sort: sp.get('sort') || 'relevance',
       page: Math.max(1, Number(sp.get('page')) || 1),
@@ -130,7 +132,12 @@ export function useCatalogUrl() {
     }, 'replace');
   }, [write]);
 
-  const hasActiveFilters = state.q !== '' || state.tags.length > 0 || state.series.length > 0 || state.band.length > 0;
+  const hasActiveFilters =
+    state.q !== '' ||
+    state.tags.length > 0 ||
+    state.series.length > 0 ||
+    state.language.length > 0 ||
+    state.band.length > 0;
 
   return { state, search, setPage, setQuery, setMulti, setSort, clearAll, hasActiveFilters };
 }

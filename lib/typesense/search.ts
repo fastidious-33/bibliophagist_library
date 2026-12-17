@@ -38,10 +38,10 @@ const MAX_FACET_VALUES = 250;
  * starts showing another field, add it here too.
  */
 const INCLUDE_FIELDS =
-  'id,title,author,tags,slug,coverUrl,bookId,series,publishingYear,originalYear,year,rating,pages,addedAt';
+  'id,title,author,tags,slug,coverUrl,bookId,series,language,publishingYear,originalYear,year,rating,pages,addedAt';
 
 /** Multi-select filters. Years are filtered through bands instead. */
-const SELECTABLE_FIELDS = ['tags', 'series'] as const;
+const SELECTABLE_FIELDS = ['tags', 'series', 'language'] as const;
 type SelectableField = (typeof SELECTABLE_FIELDS)[number];
 
 /** Sorts. "Best match" with no search text lists A–Z (see below). Missing years and ratings go last. */
@@ -131,6 +131,7 @@ function toSearchBook(doc: IndexedBook): SearchBook {
   };
   if (doc.bookId) book.bookId = doc.bookId;
   if (doc.series) book.series = doc.series;
+  if (doc.language) book.language = doc.language;
   if (doc.publishingYear !== undefined) book.publishingYear = doc.publishingYear;
   if (doc.originalYear !== undefined) book.originalYear = doc.originalYear;
   if (doc.year !== undefined) book.year = doc.year;
@@ -224,6 +225,7 @@ export async function searchBooksWithTypesense(searchParams: URLSearchParams): P
   const options = {
     tags: facetValues(main, 'tags').map((f) => f.value),
     series: facetValues(main, 'series').map((f) => f.value),
+    language: facetValues(main, 'language').map((f) => f.value),
     bands: bandsFromYearFacets(facetValues(main, 'year')),
   };
   extras.forEach((key, i) => {

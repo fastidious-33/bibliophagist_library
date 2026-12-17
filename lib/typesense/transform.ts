@@ -19,6 +19,7 @@ export const BOOK_INDEX_FIELDS = `
   additionalAuthors,
   series,
   tags,
+  language,
   rating,
   pages,
   isbn,
@@ -38,6 +39,7 @@ export interface IndexedBook {
   additionalAuthors?: string[];
   series?: string;
   tags: string[];
+  language?: string;
   families?: string[];
   year?: number;
   publishingYear?: number;
@@ -60,6 +62,7 @@ interface SanityBookForIndex {
   additionalAuthors?: unknown;
   series?: unknown;
   tags?: unknown;
+  language?: unknown;
   rating?: number;
   pages?: number;
   isbn?: string;
@@ -114,6 +117,7 @@ export function bookToTypesenseDoc(book: SanityBookForIndex): IndexedBook | null
   if (series) doc.series = series;
   const families = familiesOf(tags);
   if (families.length) doc.families = families;
+  if (typeof book.language === 'string' && book.language.trim()) doc.language = book.language.trim();
   if (book.bookId) doc.bookId = book.bookId;
   const edition = parseYear(book.publishingDate);
   const original = parseYear(book.originalPublicationYear);

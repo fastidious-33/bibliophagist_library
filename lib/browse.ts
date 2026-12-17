@@ -22,16 +22,16 @@ export const BROWSE_LINKS: BrowseLink[] = [
     slot: 'story',
   },
   {
-    href: '/borrow',
-    title: 'How to borrow',
-    blurb: 'Three steps, seven rules, ten rights.',
-    slot: 'borrow',
-  },
-  {
     href: '/catalog',
     title: 'Search the catalog',
     blurb: 'Every book on the shelves, by title, author or tag.',
     slot: 'catalog',
+  },
+  {
+    href: '/borrow',
+    title: 'How to borrow',
+    blurb: 'Three steps, seven rules, ten rights.',
+    slot: 'borrow',
   },
   {
     href: `/catalog?${new URLSearchParams({ tags: LIBRARIANS_PICK_TAG })}`,

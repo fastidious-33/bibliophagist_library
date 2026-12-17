@@ -24,6 +24,7 @@ const BOOK_FIELDS = `
   additionalAuthors,
   series,
   tags,
+  language,
   rating,
   pages,
   isbn,
@@ -114,6 +115,7 @@ export function bookToTypesenseDoc(book) {
   if (series) doc.series = series;
   const families = familiesOf(tags);
   if (families.length) doc.families = families;
+  if (typeof book.language === 'string' && book.language.trim()) doc.language = book.language.trim();
   if (book.bookId) doc.bookId = book.bookId;
   const edition = parseYear(book.publishingDate);
   const original = parseYear(book.originalPublicationYear);

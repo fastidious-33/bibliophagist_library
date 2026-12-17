@@ -48,6 +48,7 @@ const INDEX_QUERY = `*[_type == "book" && defined(slug.current) && _id > $after]
   author,
   tags,
   series,
+  language,
   rating,
   pages,
   publishingDate,
@@ -69,6 +70,7 @@ interface RawBook {
   author?: string;
   tags?: unknown;
   series?: unknown;
+  language?: unknown;
   rating?: number;
   pages?: number;
   publishingDate?: string;
@@ -103,6 +105,7 @@ function toSearchBook(raw: RawBook): SearchBook | null {
   if (raw.bookId) book.bookId = raw.bookId;
   const series = cleanSeries(raw.series);
   if (series) book.series = series;
+  if (typeof raw.language === 'string' && raw.language.trim()) book.language = raw.language.trim();
   const year = parseYear(raw.publishingDate);
   if (year !== undefined) book.publishingYear = year;
   const originalYear = parseYear(raw.originalPublicationYear);
@@ -325,6 +328,7 @@ function scoreBook(book: SearchBook, words: Token[], catalogSize: number): Score
 interface Filters {
   tags: Set<string>;
   series: Set<string>;
+  language: Set<string>;
   bands: string[];
 }
 
@@ -337,6 +341,7 @@ function readFilters(searchParams: URLSearchParams): Filters {
         .map(cleanSeries)
         .filter((s): s is string => s !== undefined),
     ),
+    language: new Set(searchParams.getAll('language')),
     bands: searchParams.getAll('band').filter((id) => BAND_BY_ID.has(id)),
   };
 }
@@ -348,6 +353,10 @@ function passesTags(book: SearchBook, f: Filters): boolean {
 
 function passesSeries(book: SearchBook, f: Filters): boolean {
   return f.series.size === 0 || (book.series !== undefined && f.series.has(book.series));
+}
+
+function passesLanguage(book: SearchBook, f: Filters): boolean {
+  return f.language.size === 0 || (book.language !== undefined && f.language.has(book.language));
 }
 
 function passesBands(book: SearchBook, f: Filters): boolean {
@@ -372,6 +381,8 @@ function facetValues(books: SearchBook[], field: FacetField): FacetCount[] {
       return countValues(books.flatMap((b) => b.tags));
     case 'series':
       return countValues(books.map((b) => b.series).filter((s): s is string => Boolean(s)));
+    case 'language':
+      return countValues(books.map((b) => b.language).filter((l): l is string => Boolean(l)));
     case 'year':
       return countValues(books.filter((b) => b.year !== undefined).map((b) => String(b.year)));
   }
@@ -442,7 +453,11 @@ export async function searchBooksInSanity(searchParams: URLSearchParams): Promis
       : index.map((book) => scoreBook(book, tokens, index.length)).filter((s): s is Scored => s !== null);
 
   const results = queried.filter(
-    (s) => passesTags(s.book, filters) && passesSeries(s.book, filters) && passesBands(s.book, filters),
+    (s) =>
+      passesTags(s.book, filters) &&
+      passesSeries(s.book, filters) &&
+      passesLanguage(s.book, filters) &&
+      passesBands(s.book, filters),
   );
   sortResults(results, searchParams.get('sort') || 'relevance', tokens.length > 0);
 
@@ -453,20 +468,21 @@ export async function searchBooksInSanity(searchParams: URLSearchParams): Promis
     .map(({ book, matched }) => (matched && Object.keys(matched).length > 0 ? { ...book, matched } : { ...book }));
 
   // Disjunctive options: each filter's list ignores its own selection.
+  const passingAllBut = (skip: 'tags' | 'series' | 'language' | 'bands') =>
+    queried
+      .filter(
+        (s) =>
+          (skip === 'tags' || passesTags(s.book, filters)) &&
+          (skip === 'series' || passesSeries(s.book, filters)) &&
+          (skip === 'language' || passesLanguage(s.book, filters)) &&
+          (skip === 'bands' || passesBands(s.book, filters)),
+      )
+      .map((s) => s.book);
   const options = {
-    tags: facetValues(
-      queried.filter((s) => passesSeries(s.book, filters) && passesBands(s.book, filters)).map((s) => s.book),
-      'tags',
-    ).map((f) => f.value),
-    series: countValues(
-      queried
-        .filter((s) => passesTags(s.book, filters) && passesBands(s.book, filters))
-        .map((s) => s.book.series)
-        .filter((s): s is string => s !== undefined),
-    ).map((f) => f.value),
-    bands: bandsPresent(
-      queried.filter((s) => passesTags(s.book, filters) && passesSeries(s.book, filters)).map((s) => s.book),
-    ),
+    tags: facetValues(passingAllBut('tags'), 'tags').map((f) => f.value),
+    series: facetValues(passingAllBut('series'), 'series').map((f) => f.value),
+    language: facetValues(passingAllBut('language'), 'language').map((f) => f.value),
+    bands: bandsPresent(passingAllBut('bands')),
   };
 
   return { books, found, page, totalPages, options };

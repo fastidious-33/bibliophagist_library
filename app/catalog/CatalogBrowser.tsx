@@ -116,13 +116,14 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
   // their most-common-first order — the sort is stable.
   // Worked out once per answer from the search, not on every keystroke in
   // the search box; with steady handlers, the filters (memo) skip redrawing.
-  const { tagOptions, seriesOptions, bandOptions } = useMemo(() => {
+  const { tagOptions, seriesOptions, languageOptions, bandOptions } = useMemo(() => {
     const bands = new Set(data.options.bands);
     return {
       tagOptions: [...data.options.tags]
         .sort((a, b) => Number(b === LIBRARIANS_PICK_TAG) - Number(a === LIBRARIANS_PICK_TAG))
         .map((v): FilterOption => ({ value: v, label: v })),
       seriesOptions: data.options.series.map((v): FilterOption => ({ value: v, label: v })),
+      languageOptions: data.options.language.map((v): FilterOption => ({ value: v, label: v })),
       bandOptions: YEAR_BANDS.filter((b) => bands.has(b.id)).map((b): FilterOption => ({
         value: b.id,
         label: b.label,
@@ -131,6 +132,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
   }, [data.options]);
   const setTags = useCallback((next: string[]) => setMulti('tags', next), [setMulti]);
   const setSeries = useCallback((next: string[]) => setMulti('series', next), [setMulti]);
+  const setLanguage = useCallback((next: string[]) => setMulti('language', next), [setMulti]);
   const setBands = useCallback((next: string[]) => setMulti('band', next), [setMulti]);
 
   // The page of cards, rebuilt only when the books change: typing (before
@@ -192,6 +194,14 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           options={seriesOptions}
           selected={state.series}
           onChange={setSeries}
+        />
+
+        <MultiSelectFilter
+          label="Language"
+          searchable={false}
+          options={languageOptions}
+          selected={state.language}
+          onChange={setLanguage}
         />
 
         <MultiSelectFilter

@@ -116,6 +116,14 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
               </Link>
             </p>
           )}
+          {book.language && (
+            <p className="book-detail-imprint">
+              Language:{' '}
+              <Link href={`/catalog?${new URLSearchParams({ language: book.language })}`} className="read-link">
+                {book.language} &rarr;
+              </Link>
+            </p>
+          )}
           {imprint && <p className="book-detail-imprint">{imprint}</p>}
           {isPick && <p className="book-detail-pick">A librarian&rsquo;s pick</p>}
 

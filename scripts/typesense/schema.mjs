@@ -28,6 +28,8 @@ export function booksSchema(name) {
       { name: 'additionalAuthors', type: 'string[]', optional: true },
       { name: 'series', type: 'string', facet: true, optional: true },
       { name: 'tags', type: 'string[]', facet: true, optional: true },
+      // The language of the copy on the shelf (English, Marathi): a filter.
+      { name: 'language', type: 'string', facet: true, optional: true },
       // The genre families a book's tags belong to (lib/genres/families.ts),
       // so "mystery" also finds books whose genres sit in that family.
       { name: 'families', type: 'string[]', facet: true, optional: true },

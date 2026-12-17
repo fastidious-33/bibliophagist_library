@@ -9,7 +9,7 @@ const CARDS = [...BROWSE_LINKS, BOOK_MAP_LINK];
 export const metadata: Metadata = {
   title: 'Browse',
   description:
-    'The story of the shelves, how to borrow, the catalog, the librarian’s picks, the genres, and The Book Map.',
+    'The story of the shelves, the catalog, how to borrow, the librarian’s picks, the genres, and The Book Map.',
 };
 
 export default function BrowsePage() {
