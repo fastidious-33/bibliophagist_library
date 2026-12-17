@@ -1,9 +1,19 @@
+import Form from 'next/form';
 import Link from 'next/link';
 import MapEditRow from '@/components/MapEditRow';
 import PlaceEditor from '@/components/PlaceEditor';
 import DeskForm from '@/app/desk/DeskForm';
 import { closeForKeeperAction } from '@/app/map/edit-actions';
-import { mapLog, placesForEditing, type LogLine } from '@/lib/place-edits';
+import {
+  MAP_LOG_CAP,
+  MAP_LOG_OLDEST,
+  MAP_LOG_RECENT,
+  mapLog,
+  olderMapChanges,
+  placesForEditing,
+  type LogLine,
+} from '@/lib/place-edits';
+import { LIBRARY_EMAIL } from '@/lib/site';
 import { getRegions } from '@/lib/places';
 import { PROBLEM_LABELS, suggestionPrefill, suggestionsForKeepers, waitingSuggestions } from '@/lib/place-suggestions';
 
@@ -37,7 +47,9 @@ const MAX_RESULTS = 40;
  * - "Find a place": a search (name or area) with a region filter, showing
  *   only the matches, so it works the same at 47 places or 500. Nothing
  *   is listed until you search.
- * - "Add a place", and your own recent changes.
+ * - "Add a place", and your own recent changes: the last 30 days, or the
+ *   last six months with "Show older changes" (mine=older); nothing older
+ *   on the site (MAP_LOG_OLDEST), but the librarian can email a copy.
  *
  * The librarian also gets their own fields (note, pick, pin), Delete, and a
  * warning for places whose region is gone from Studio. The desk keeps only
@@ -49,16 +61,20 @@ export default async function MapTab({
   isLibrarian,
   q,
   region,
+  older,
 }: {
   email: string;
   isLibrarian: boolean;
   q: string;
   region: string;
+  /** Show the last six months of their changes, not just the last 30 days. */
+  older: boolean;
 }) {
-  const [places, regions, mine, suggestions] = await Promise.all([
+  const [places, regions, mine, olderCount, suggestions] = await Promise.all([
     placesForEditing(),
     getRegions(),
-    mapLog({ by: email, limit: 15 }),
+    mapLog({ by: email, within: older ? MAP_LOG_OLDEST : MAP_LOG_RECENT, limit: MAP_LOG_CAP }),
+    older ? Promise.resolve(0) : olderMapChanges({ by: email }),
     isLibrarian ? waitingSuggestions() : suggestionsForKeepers(),
   ]);
   const byId = new Map(places.map((p) => [p.id, p]));
@@ -75,6 +91,15 @@ export default async function MapTab({
   };
   const regionOptions = regions.map((r) => ({ slug: r.slug, name: r.name, areas: areasOf(r.slug) }));
   const orphans = isLibrarian ? places.filter((p) => !regionName.has(p.region)) : [];
+
+  // "Show older changes" and back, keeping whatever was searched.
+  const mineHref = (showOlder: boolean) => {
+    const params = new URLSearchParams({ tab: 'map' });
+    if (q) params.set('q', q);
+    if (region) params.set('region', region);
+    if (showOlder) params.set('mine', 'older');
+    return `/account?${params}#your-changes`;
+  };
 
   const needle = q.trim().toLowerCase();
   const searching = Boolean(needle || region);
@@ -189,7 +214,10 @@ export default async function MapTab({
       )}
 
       <h3 className="account-heading map-tab-find">Find a place</h3>
-      <form className="desk-search map-tab-search" role="search" action="/account">
+      {/* In-page navigation that keeps the scroll position, so the results
+          show under the search box instead of the page jumping to the top
+          (like the account's tab links). */}
+      <Form className="desk-search map-tab-search" role="search" action="/account" scroll={false}>
         <input type="hidden" name="tab" value="map" />
         <label>
           <span className="visually-hidden">Name or area</span>
@@ -209,7 +237,7 @@ export default async function MapTab({
         <button type="submit" className="btn btn-secondary">
           Find
         </button>
-      </form>
+      </Form>
 
       {searching &&
         (matches.length === 0 ? (
@@ -241,9 +269,13 @@ export default async function MapTab({
         <PlaceEditor regions={regionOptions} canCurate={isLibrarian} />
       </details>
 
-      <h3 className="account-heading map-tab-mine">Your recent changes</h3>
+      <h3 id="your-changes" className="account-heading map-tab-mine">
+        Your recent changes
+      </h3>
       {mine.length === 0 ? (
-        <p className="account-empty">None yet.</p>
+        <p className="account-empty">
+          {older || olderCount > 0 ? `None in the last ${older ? '6 months' : '30 days'}.` : 'None yet.'}
+        </p>
       ) : (
         <ul className="map-log">
           {mine.map((line) => (
@@ -265,6 +297,27 @@ export default async function MapTab({
             </li>
           ))}
         </ul>
+      )}
+      {mine.length >= MAP_LOG_CAP && <p className="account-fine-print">Showing your latest {MAP_LOG_CAP}.</p>}
+      {older ? (
+        <>
+          <Link href={mineHref(false)} className="account-more-link" scroll={false}>
+            Only the last 30 days
+          </Link>
+          <p className="account-fine-print">
+            Changes older than 6 months aren&rsquo;t shown here.{' '}
+            <a href={`mailto:${LIBRARY_EMAIL}?subject=${encodeURIComponent('My Book Map changes')}`}>
+              Email the librarian
+            </a>{' '}
+            for a full copy.
+          </p>
+        </>
+      ) : (
+        olderCount > 0 && (
+          <Link href={mineHref(true)} className="account-more-link" scroll={false}>
+            Show older changes ({olderCount})
+          </Link>
+        )
       )}
     </section>
   );

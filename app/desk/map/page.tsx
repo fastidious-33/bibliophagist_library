@@ -2,7 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { librarian } from '@/lib/desk';
-import { keepersList, mapLog, type LogLine } from '@/lib/place-edits';
+import {
+  keepersList,
+  MAP_LOG_CAP,
+  MAP_LOG_OLDEST,
+  MAP_LOG_RECENT,
+  mapLog,
+  olderMapChanges,
+  type LogLine,
+} from '@/lib/place-edits';
 import DeskForm from '../DeskForm';
 import DeskHeader from '../DeskHeader';
 import { undoChangeAction } from '@/app/map/edit-actions';
@@ -106,22 +114,34 @@ function LogRow({ line, me }: { line: LogLine; me: string }) {
 }
 
 /**
- * The desk's Map review (Map keepers K3; review only since K5): the full
- * map log, newest first, with Undo on any line, and who the keepers are.
- * The map itself is kept from the Map tab on /account, by the keepers and
- * by the librarian, who has their own fields and Delete there.
+ * The desk's Map review (Map keepers K3; review only since K5): the map log,
+ * newest first, with Undo on any line, and who the keepers are. The log
+ * shows the last 30 days; "Show older changes" (?log=older) the last six
+ * months; older changes are only in Neon (MAP_LOG_OLDEST). The map itself
+ * is kept from the Map tab on /account, by the keepers and by the
+ * librarian, who has their own fields and Delete there.
  */
-export default async function DeskMapPage() {
+export default async function DeskMapPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const me = await librarian();
   if (!me) notFound();
 
-  const [log, keepers] = await Promise.all([mapLog({ limit: 120 }), keepersList()]);
+  const older = (await searchParams).log === 'older';
+  const [log, olderCount, keepers] = await Promise.all([
+    mapLog({ within: older ? MAP_LOG_OLDEST : MAP_LOG_RECENT, limit: MAP_LOG_CAP }),
+    older ? Promise.resolve(0) : olderMapChanges(),
+    keepersList(),
+  ]);
+  const period = older ? 'the last 6 months' : 'the last 30 days';
 
   return (
     <section className="section section--flush desk">
       <DeskHeader title="Map review" />
       <p className="desk-empty">
-        Every change to The Book Map, newest first, with Undo. To change a place yourself, use the{' '}
+        Every change to The Book Map in {period}, newest first, with Undo. To change a place yourself, use the{' '}
         <Link href="/account?tab=map">Map tab on your account</Link>.
       </p>
 
@@ -130,7 +150,7 @@ export default async function DeskMapPage() {
           Map log
         </h2>
         {log.length === 0 ? (
-          <p className="desk-empty">No changes yet.</p>
+          <p className="desk-empty">No changes in {period}.</p>
         ) : (
           <ul className="map-log">
             {runsOf(log).map((run) =>
@@ -156,6 +176,23 @@ export default async function DeskMapPage() {
               ),
             )}
           </ul>
+        )}
+        {log.length >= MAP_LOG_CAP && <p className="desk-empty">Showing the latest {MAP_LOG_CAP}.</p>}
+        {older ? (
+          <>
+            <Link href="/desk/map" className="account-more-link" scroll={false}>
+              Only the last 30 days
+            </Link>
+            <p className="desk-empty">
+              Older changes are kept in the database (Neon, <code>place_changes</code>).
+            </p>
+          </>
+        ) : (
+          olderCount > 0 && (
+            <Link href="/desk/map?log=older" className="account-more-link" scroll={false}>
+              Show older changes ({olderCount})
+            </Link>
+          )
         )}
       </section>
 

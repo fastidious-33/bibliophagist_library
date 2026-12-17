@@ -440,17 +440,34 @@ function describe(before: Row | null, after: Row | null): string[] {
 }
 
 /**
- * The map log, newest first. `by` limits it to one person's changes (the
- * keepers' "Your recent changes"); `limit` caps it.
+ * How far back the map logs reach (the desk's Map page, the keepers' "Your
+ * recent changes"): the last month by default, the last six months on
+ * "Show older changes", never further on the site. Older changes stay in
+ * place_changes (Neon); keepers can ask the librarian for a copy.
  */
-export async function mapLog({ by, limit = 60 }: { by?: string; limit?: number } = {}): Promise<LogLine[]> {
+export const MAP_LOG_RECENT = '30 days';
+export const MAP_LOG_OLDEST = '6 months';
+/** At most this many lines, so a busy six months can't make the page huge. */
+export const MAP_LOG_CAP = 500;
+
+/**
+ * The map log, newest first. `by` limits it to one person's changes (the
+ * keepers' "Your recent changes"); `within` to a Postgres interval back
+ * from now (MAP_LOG_RECENT, MAP_LOG_OLDEST); `limit` caps it.
+ */
+export async function mapLog({
+  by,
+  within,
+  limit = 60,
+}: { by?: string; within?: string; limit?: number } = {}): Promise<LogLine[]> {
   const rows = await db()`
     select c.id, c.place_id, c.action, c.changed_by, c.before, c.after, to_json(c.created_at)#>>'{}' as at,
            coalesce(c.after->>'name', c.before->>'name', '(unnamed)') as place_name,
            exists (select 1 from place_changes u where u.undo_of = c.id) as undone,
            (select m.name from members m where lower(m.email) = lower(c.changed_by) limit 1) as member_name
     from place_changes c
-    where ${by ?? null}::text is null or lower(c.changed_by) = lower(${by ?? null})
+    where (${by ?? null}::text is null or lower(c.changed_by) = lower(${by ?? null}))
+      and (${within ?? null}::interval is null or c.created_at > now() - ${within ?? null}::interval)
     order by c.created_at desc
     limit ${limit}`;
   return (rows as Row[]).map((r) => ({
@@ -464,6 +481,21 @@ export async function mapLog({ by, limit = 60 }: { by?: string; limit?: number }
     changes: describe(r.before as Row | null, r.after as Row | null),
     undone: Boolean(r.undone),
   }));
+}
+
+/**
+ * How many changes are older than MAP_LOG_RECENT but within MAP_LOG_OLDEST
+ * (one person's, with `by`): the number on "Show older changes", which only
+ * shows when it's above 0.
+ */
+export async function olderMapChanges({ by }: { by?: string } = {}): Promise<number> {
+  const [row] = await db()`
+    select count(*)::int as n
+    from place_changes c
+    where (${by ?? null}::text is null or lower(c.changed_by) = lower(${by ?? null}))
+      and c.created_at <= now() - ${MAP_LOG_RECENT}::interval
+      and c.created_at > now() - ${MAP_LOG_OLDEST}::interval`;
+  return (row?.n as number) ?? 0;
 }
 
 /** The keepers, for the desk's Map page. */

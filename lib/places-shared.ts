@@ -24,6 +24,9 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   konkani: 'Konkani',
   portuguese: 'Portuguese',
   kannada: 'Kannada',
+  bengali: 'Bengali',
+  urdu: 'Urdu',
+  french: 'French',
   other: 'Other languages',
 };
 

@@ -160,6 +160,7 @@ export default async function AccountPage({
           isLibrarian={isLibrarian}
           q={first(params.q).slice(0, 80)}
           region={first(params.region).slice(0, 40)}
+          older={first(params.mine) === 'older'}
         />
       );
     }
