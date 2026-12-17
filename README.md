@@ -94,7 +94,7 @@ librarian's digest. `/api/health` reports it too.
   selected values of one filter are OR'd; different filters are AND'd.
   Years use the **first-published year**, falling back to the edition year
   (as `/story` does).
-- **Sorts:** Best match (A–Z with no search text) · Recently added ·
+- **Sorts:** Best match (recently added first when nothing is typed or filtered; A–Z with filters only) · Recently added ·
   Highest rated on Goodreads · Newest first · Oldest first.
 - **Filter options are disjunctive.** Each filter's options reflect every
   *other* active filter but ignore its own — so selecting one tag never

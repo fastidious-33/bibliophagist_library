@@ -425,7 +425,7 @@ function byNumber(pick: (b: SearchBook) => number | undefined, dir: 1 | -1) {
   };
 }
 
-function sortResults(results: Scored[], sortId: string, hasQuery: boolean): void {
+function sortResults(results: Scored[], sortId: string, hasQuery: boolean, hasFilters: boolean): void {
   switch (sortId) {
     case 'rating':
       results.sort(byNumber((b) => b.rating, -1));
@@ -440,7 +440,12 @@ function sortResults(results: Scored[], sortId: string, hasQuery: boolean): void
       results.sort(byNumber((b) => b.year, 1));
       return;
     default:
-      results.sort(hasQuery ? (a, b) => b.score - a.score || byTitle(a, b) : byTitle);
+      // "Best match": by score when searching; with nothing typed, the bare
+      // catalog (no filters either) opens on the newest books, and filtered
+      // lists go A–Z (as Typesense does).
+      results.sort(
+        hasQuery ? (a, b) => b.score - a.score || byTitle(a, b) : hasFilters ? byTitle : byNumber((b) => b.addedAt, -1),
+      );
   }
 }
 
@@ -468,7 +473,8 @@ export async function searchBooksInSanity(searchParams: URLSearchParams): Promis
       passesLanguage(s.book, filters) &&
       passesBands(s.book, filters),
   );
-  sortResults(results, searchParams.get('sort') || 'relevance', tokens.length > 0);
+  const hasFilters = filters.tags.size + filters.series.size + filters.language.size + filters.bands.length > 0;
+  sortResults(results, searchParams.get('sort') || 'relevance', tokens.length > 0, hasFilters);
 
   const found = results.length;
   const totalPages = Math.max(1, Math.ceil(found / PAGE_SIZE));

@@ -44,7 +44,10 @@ const INCLUDE_FIELDS =
 const SELECTABLE_FIELDS = ['tags', 'series', 'language'] as const;
 type SelectableField = (typeof SELECTABLE_FIELDS)[number];
 
-/** Sorts. "Best match" with no search text lists A–Z (see below). Missing years and ratings go last. */
+/**
+ * Sorts. "Best match" with no search text lists recently added first, or A–Z
+ * once filters are chosen (see below). Missing years and ratings go last.
+ */
 const SORT_BY: Record<string, string | undefined> = {
   relevance: undefined,
   added: 'addedAt:desc',
@@ -155,8 +158,10 @@ export async function searchBooksWithTypesense(searchParams: URLSearchParams): P
   const q = text || '*';
   const clauses = collectClauses(searchParams);
   const sortId = searchParams.get('sort') || 'relevance';
-  // "Best match" with no search text has nothing to rank by: A–Z, as the Sanity search does.
-  const sortBy = SORT_BY[sortId] ?? (text ? undefined : 'titleSort:asc');
+  // "Best match" with no search text has nothing to rank by: the bare
+  // catalog (no filters either) opens on the newest books; with filters,
+  // A–Z. The Sanity search does the same.
+  const sortBy = SORT_BY[sortId] ?? (text ? undefined : clauses.size === 0 ? SORT_BY.added : 'titleSort:asc');
 
   const base = {
     collection: BOOKS_COLLECTION_NAME,
