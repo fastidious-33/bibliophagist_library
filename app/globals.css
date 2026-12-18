@@ -566,6 +566,82 @@ mark {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
+/* "Share the library" at the end of the fine print: a button that reads
+   like the links beside it. */
+.footer-share {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--stamp);
+  cursor: pointer;
+}
+
+.footer-share:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Its card (components/ShareQr.tsx): a big QR code to hold up on a phone.
+   The code sits on white in both themes, since inverted codes don't scan
+   on some phones; the card around it follows the theme. */
+.share-qr {
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.share-qr::backdrop {
+  background: rgba(20, 14, 10, 0.6);
+}
+
+.share-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+  text-align: center;
+}
+
+.share-qr-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--step-1);
+}
+
+.share-qr-code {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 3px;
+  background: #fff;
+  line-height: 0;
+}
+
+.share-qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-qr-url {
+  margin: 0;
+  font-size: var(--step--1);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  overflow-wrap: anywhere;
+}
+
+.share-qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
 /* ---------- Home: section titles ----------
    Every home section opens the same way, centred: a title (.home-title)
    and one line under it (.home-line). The clock itself: the "Literary

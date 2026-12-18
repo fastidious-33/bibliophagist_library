@@ -15,6 +15,8 @@ import { ROOMS } from '@/lib/librarian';
 import AccountLink from '@/components/AccountLink';
 import { isAuthConfigured } from '@/lib/auth/server';
 import { ClockStrip } from '@/components/literary-clock';
+import ShareQr from '@/components/ShareQr';
+import QRCode from 'qrcode';
 
 // Runs before first paint (blocking, in <head>) so the correct theme is
 // applied immediately \u2014 no flash of light mode before dark mode kicks in.
@@ -55,7 +57,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+// The footer's "Share the library" QR code, drawn once on the server.
+// Margin 2 is the quiet zone the card's white padding tops up; level M
+// still scans from a slightly smudged or dim phone screen.
+const shareQrSvg = QRCode.toString(SITE_URL, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' });
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -150,14 +157,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </ul>
               </nav>
             </div>
-            {/* The fine print, under a hairline. */}
-            <p className="footer-fine">
+            {/* The fine print, under a hairline. A div, not a <p>: the Share card
+                inside it has a heading, which a paragraph can't hold. */}
+            <div className="footer-fine">
               <Link href="/privacy">Privacy</Link>
               <span className="footer-fine-sep" aria-hidden="true">
                 &middot;
               </span>
               <Link href="/sources">Sources</Link>
-            </p>
+              <span className="footer-fine-sep" aria-hidden="true">
+                &middot;
+              </span>
+              <ShareQr url={SITE_URL} svg={await shareQrSvg} />
+            </div>
           </footer>
         </div>
         <Analytics />
