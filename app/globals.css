@@ -3318,54 +3318,56 @@ mark {
   color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
-.bookmark-topic {
-  margin-top: 1.25rem;
-  scroll-margin-top: 1.5rem;
-}
+/* ---------- Music room (app/librarian/music/) ----------
+   Playlists as records displayed face-out on picture ledges
+   (RecordShelf.tsx): a ledge per Studio subheading, its name on a label in
+   a holder on the lip. Each record stands in its sleeve with cover art (a
+   public-domain painting, lib/music-covers.ts, its name on a printed
+   strip; or a designed cover in the shelf's colour). The record itself
+   (grooved shellac, a sheen that stays put, the label from RecordLabel.tsx)
+   waits behind the cover: hover or focus slides it a little way out, a
+   click slides it all the way out, then it opens playing on a gramophone
    (RecordPlayer.tsx). Sizes inside a record are in cqi (the link and the
+   disc are size containers), so the lettering scales. */
 
-/* Lists that open from their heading (bookmark topics, newsletters): a
-   small arrow that turns as it opens, and the number of links beside the
-   title. */
-:is(.bookmark-topic, .entry-fold) summary {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  cursor: pointer;
-  list-style: none;
 .crate--oxblood {
   --label: #6b2226;
 }
 
-:is(.bookmark-topic, .entry-fold) summary::-webkit-details-marker {
 .crate--blue {
   --label: #1f3b63;
 }
 
-:is(.bookmark-topic, .entry-fold) summary::before {
 .crate--green {
   --label: #2e4a3b;
 }
 
-.bookmark-topic[open] summary {
 .crate--black {
   --label: #1c1916;
 }
 
-.entry-fold[open] summary {
 .record-case {
   --rec: clamp(9.5rem, 22vw, 12rem);
   display: flex;
+  flex-direction: column;
+  margin-top: 3rem;
 }
 
-:is(.bookmark-topic, .entry-fold)[open] summary::before {
 /* The ringtone: one smaller record (a 7-inch single) beside the painting,
+   under the intro (RecordSingle), its name above and a line below. */
+.record-single {
+  --rec: clamp(7rem, 14vw, 8.5rem);
+  margin-top: 1.5rem;
 }
 
-  font-size: 1.05rem;
+.record-single-heading {
+  margin: 0 0 0.6rem;
   font-family: var(--font-label);
+  font-size: 0.72rem;
   font-weight: 700;
-  margin: 0;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
 }
 
 .record-single-row {
