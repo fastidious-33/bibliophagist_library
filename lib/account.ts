@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { changeRequestsClosed, recentChangeDecisions, type DetailValues } from '@/lib/members';
 import { waitlistPlacesQuery, type WaitlistPlace } from '@/lib/waitlist';
+import { wishlistQuery, type WishlistBook } from '@/lib/wishlist';
 
 /**
  * What /account shows under a member's card (M3 A1c-2): their payments,
@@ -100,6 +101,8 @@ export interface AccountRecords {
   history: Loan[];
   /** Their places in line, oldest first. */
   waitlist: WaitlistPlace[];
+  /** Books saved for later, most recently added first. */
+  wishlist: WishlistBook[];
   /** Every loan they've had, out or returned, and when the first began. */
   stats: { borrowed: number; since: string | null };
 }
@@ -107,7 +110,7 @@ export interface AccountRecords {
 /** One round trip to the database: the reads run as one read-only transaction. */
 export async function getAccountRecords(memberId: string): Promise<AccountRecords> {
   const sql = db();
-  const [payments, requests, ended, loans, changes, decisions, waitlist] = await sql.transaction(
+  const [payments, requests, ended, loans, changes, decisions, waitlist, wishlist] = await sql.transaction(
     [
       // A member can have refunded deposits on record plus one current
       // payment of each kind (db/schema.sql): take the current one, or the
@@ -146,6 +149,7 @@ export async function getAccountRecords(memberId: string): Promise<AccountRecord
         limit 1`,
       recentChangeDecisions(memberId),
       waitlistPlacesQuery(memberId),
+      wishlistQuery(memberId),
     ],
     { readOnly: true },
   );
@@ -165,6 +169,7 @@ export async function getAccountRecords(memberId: string): Promise<AccountRecord
     loansOut: allLoans.filter((loan) => !loan.returned_at),
     history: allLoans.filter((loan) => loan.returned_at),
     waitlist: waitlist as WaitlistPlace[],
+    wishlist: wishlist as WishlistBook[],
     stats: { borrowed: allLoans.length, since: firstLent },
   };
 }

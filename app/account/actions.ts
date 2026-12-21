@@ -14,6 +14,7 @@ import { allowed, currentActor } from '@/lib/access';
 import { offerToKeep } from '@/lib/keepers';
 import { isUuid } from '@/lib/validate';
 import { joinWaitlist as addToWaitlist, leaveWaitlist as removeFromWaitlist, MAX_WAITLISTS } from '@/lib/waitlist';
+import { addToWishlist as saveToWishlist, MAX_WISHLIST, removeFromWishlist as unsave } from '@/lib/wishlist';
 
 /**
  * Members' actions (M3 A1c-2, A3): on /account, and "Request this book" on
@@ -159,6 +160,8 @@ export async function requestBook(_previous: RequestState, form: FormData): Prom
   if (result === 'already') {
     return { status: 'error', message: 'You’ve already asked for this one.' };
   }
+  // Asked for: off their wishlist, if it was there.
+  await unsave(member.id, book._id);
   // The librarian hears about it in the morning digest (lib/reminders.ts).
   revalidatePath('/account');
   revalidatePath('/desk');
@@ -250,6 +253,8 @@ export async function joinWaitlist(bookId: string): Promise<WaitlistState> {
   if (result === 'full') {
     return { status: 'error', message: `You’re on ${MAX_WAITLISTS} waitlists, the most at once. Leave one first.` };
   }
+  // In line for it: off their wishlist, if it was there.
+  await unsave(member.id, book._id);
   revalidatePath('/account');
   revalidatePath('/desk');
   return { status: 'joined' };
@@ -262,6 +267,42 @@ export async function leaveWaitlist(bookId: string): Promise<void> {
   await removeFromWaitlist(member.id, bookId.slice(0, 100));
   revalidatePath('/account');
   revalidatePath('/desk');
+}
+
+export interface WishlistState {
+  status: 'idle' | 'added' | 'error';
+  message?: string;
+}
+
+/**
+ * "Add to wishlist" on a book page: approved, active and paused members,
+ * any book in the catalog, up to MAX_WISHLIST. The title is read from the
+ * catalog, not taken from the caller.
+ */
+export async function addToWishlist(bookId: string): Promise<WishlistState> {
+  const member = await signedInMember();
+  if (!member) return { status: 'error', message: 'Sign in to keep a wishlist.' };
+  if (member.status !== 'approved' && member.status !== 'active' && member.status !== 'paused') {
+    return { status: 'error', message: 'Wishlists open once your membership is approved.' };
+  }
+
+  const book = bookId ? await getBook(bookId.slice(0, 100)) : null;
+  if (!book) return { status: 'error', message: 'That book isn’t in the catalog.' };
+
+  const result = await saveToWishlist(member.id, { id: book._id, title: book.title });
+  if (result === 'full') {
+    return { status: 'error', message: `Your wishlist has ${MAX_WISHLIST} books, the most. Remove one first.` };
+  }
+  revalidatePath('/account');
+  return { status: 'added' };
+}
+
+/** Take a book off your wishlist. */
+export async function removeFromWishlist(bookId: string): Promise<void> {
+  const member = await signedInMember();
+  if (!member || !bookId) return;
+  await unsave(member.id, bookId.slice(0, 100));
+  revalidatePath('/account');
 }
 
 export interface DeleteState {

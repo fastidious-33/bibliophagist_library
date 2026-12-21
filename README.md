@@ -254,6 +254,7 @@ can move to its own repo); its styles are the "Literary clock" blocks in
 | `/catalog/genres/[slug]` | One genre: its books, picks and related genres. ISR, static params from the tags |
 | `/catalog/random` | Redirects to a random book. Always dynamic |
 | `/borrow` | How to borrow, the rules, the rights of the reader |
+| `/account` | A member's card and tabs: Books · Wishlist · Waitlist · Payments · Details (+ Map for keepers). The wishlist (books saved from their pages, up to 50, `lib/wishlist.ts`) offers Request it now or Join the waitlist, either of which takes the book off; the librarian sees only "On N wishlists" on a book's page. Never cached |
 | `/story` | The Story of the Shelves: what the catalog is made of, in chapters with charts. The server draws the whole shelf; `?genre=` / `?family=` / `?wing=` selections are read in the browser, which fetches each selection's view from `/api/story/view` (see "The Story of the Shelves: counted on the server" above). `/ledger` redirects here |
 | `/librarian` | The librarian: portrait, bio, and the rooms below |
 | `/librarian/writings`, `/featured`, `/saved`, `/music` | The rooms. Lists and intros from Sanity (Heading → Subheading → Entry, `lib/sanity/content.ts`) |

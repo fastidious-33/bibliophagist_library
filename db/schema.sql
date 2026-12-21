@@ -184,6 +184,22 @@ create table if not exists waitlist (
 create index if not exists waitlist_book_idx on waitlist (book_id, place);
 create index if not exists waitlist_member_idx on waitlist (member_id);
 
+-- Wishlists (added 2026-12-21): books a member has saved for later, on the
+-- shelf or not, from the book's page; up to 50 each (checked by the site).
+-- Private: the librarian sees only how many wishlists a book is on.
+-- Requesting a book or joining its waitlist takes it off the list.
+create table if not exists wishlist (
+  id         uuid primary key default gen_random_uuid(),
+  member_id  uuid not null references members (id) on delete cascade,
+  book_id    text not null,
+  book_title text not null,
+  created_at timestamptz not null default now(),
+  unique (member_id, book_id)
+);
+
+-- "On 3 wishlists" on a book's page, for the librarian.
+create index if not exists wishlist_book_idx on wishlist (book_id);
+
 -- Books out, and the history of every loan.
 create table if not exists loans (
   id              uuid primary key default gen_random_uuid(),

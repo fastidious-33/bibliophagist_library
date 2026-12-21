@@ -43,6 +43,10 @@ export default function PrivacyPage() {
             (deposit and membership); and any changes to your details you ask for.
           </li>
           <li>
+            <strong>Your wishlist:</strong> the books you save for later. Only you see which; I see only how many
+            wishlists a book is on, never whose.
+          </li>
+          <li>
             <strong>A courier address,</strong> only if a book goes by courier, and only until it&rsquo;s back.
           </li>
           <li>
@@ -103,7 +107,7 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>See what I have:</strong> <Link href="/account">your account</Link> shows your details, payments,
-            books and waitlist.
+            books, wishlist and waitlist.
           </li>
           <li>
             <strong>Change your details:</strong> &ldquo;Edit details&rdquo; on your account. I look it over and update

@@ -31,6 +31,8 @@ import { isSanityConfigured } from '@/lib/sanity/client';
 import { getAllBooks } from '@/lib/search/sanity';
 import { joinFormUrl } from '@/lib/site';
 import { MAX_WAITLISTS, type WaitlistPlace } from '@/lib/waitlist';
+import { getAvailability } from '@/lib/availability';
+import { MAX_WISHLIST, type WishlistBook } from '@/lib/wishlist';
 import AccountTabs from './AccountTabs';
 import AskMoreTime from './AskMoreTime';
 import CancelRequest from './CancelRequest';
@@ -41,6 +43,7 @@ import MapTab from './MapTab';
 import DetailsCard from './DetailsCard';
 import { books, formatDate, formatDay, formatMonth, ordinal, yearOf } from './format';
 import LeaveWaitlist from './LeaveWaitlist';
+import WishlistRow, { type WishAction } from './WishlistRow';
 
 export const metadata: Metadata = {
   title: 'Your account',
@@ -53,13 +56,13 @@ export const dynamic = 'force-dynamic';
 /**
  * Your account (M3, reworked in PLAN.md "Account and desk rework", B2):
  * the borrower's card (name, stage, card number, Sign out), one "What's
- * next" line, then tabs: Books · Waitlist · Payments · Details. The tab is
+ * next" line, then tabs: Books · Wishlist · Waitlist · Payments · Details. The tab is
  * in the address (?tab=payments) so emails can link to one. All tabs but
  * Map come with the page, so switching between them is instant.
  *
  * Pending, declined and closed accounts get no tabs, just their details.
  * Approved members open on Payments; active and paused ones on Books;
- * only they see Waitlist.
+ * only they see Waitlist. All three keep a Wishlist.
  *
  * proxy.ts sends signed-out visitors to /signin before this runs; the check
  * below is the page's own guard, so it never shows anyone else's card.
@@ -67,6 +70,7 @@ export const dynamic = 'force-dynamic';
 
 const TAB_LABEL = {
   books: 'Books',
+  wishlist: 'Wishlist',
   waitlist: 'Waitlist',
   payments: 'Payments',
   details: 'Details',
@@ -78,9 +82,9 @@ type Tab = keyof typeof TAB_LABEL;
 function tabsFor(status: MemberStatus, mapKeeper: boolean): Tab[] {
   const tabs: Tab[] =
     status === 'active' || status === 'paused'
-      ? ['books', 'waitlist', 'payments', 'details']
+      ? ['books', 'wishlist', 'waitlist', 'payments', 'details']
       : status === 'approved'
-        ? ['books', 'payments', 'details']
+        ? ['books', 'wishlist', 'payments', 'details']
         : [];
   return mapKeeper && tabs.length > 0 ? [...tabs, 'map'] : tabs;
 }
@@ -147,6 +151,8 @@ export default async function AccountPage({
       panels.books = (
         <BooksTab member={member} records={records} catalog={catalog} allHistory={first(params.history) === 'all'} />
       );
+    } else if (t === 'wishlist') {
+      panels.wishlist = <WishlistTab member={member} records={records} catalog={catalog} />;
     } else if (t === 'waitlist') {
       panels.waitlist = <WaitlistTab places={records.waitlist} limit={member.borrow_limit} catalog={catalog} />;
     } else if (t === 'payments') {
@@ -173,7 +179,9 @@ export default async function AccountPage({
         ? records.loansOut.length + records.requests.length
         : t === 'waitlist'
           ? records.waitlist.length
-          : 0,
+          : t === 'wishlist'
+            ? records.wishlist.length
+            : 0,
   }));
 
   return (
@@ -612,6 +620,86 @@ function HistoryList({ loans, catalog }: { loans: Loan[]; catalog: Map<string, C
         </li>
       ))}
     </ul>
+  );
+}
+
+// ---------- Wishlist ----------
+
+/**
+ * Books saved for later (from their pages), newest first: on the shelf or
+ * on loan, with what they can do about each right now. "Request it now"
+ * and "Join the waitlist" follow the book page's rules (BorrowPanel); the
+ * server checks again, and either takes the book off the list.
+ */
+async function WishlistTab({
+  member,
+  records,
+  catalog,
+}: {
+  member: Member;
+  records: AccountRecords;
+  catalog: Map<string, CatalogEntry>;
+}) {
+  const list = records.wishlist;
+  const availability = list.length > 0 ? await getAvailability(list.map((w) => w.book_id)) : {};
+  const open = records.requests.length + records.loansOut.length;
+  const held = new Set([...records.requests, ...records.loansOut].map((r) => r.book_id));
+  const waiting = new Set(records.waitlist.map((w) => w.book_id));
+
+  /** What this member can do about one book now, or why not. */
+  const actionFor = (w: WishlistBook, available: boolean): { action: WishAction; note: string } => {
+    if (held.has(w.book_id)) return { action: null, note: 'You’ve asked for it or have it.' };
+    if (waiting.has(w.book_id)) return { action: null, note: 'You’re in line for it.' };
+    if (member.status === 'approved') return { action: null, note: 'You can request once your membership is active.' };
+    if (member.status === 'paused') return { action: null, note: 'Return your overdue book first.' };
+    if (available) {
+      return open >= member.borrow_limit
+        ? { action: null, note: `You have ${books(member.borrow_limit)} out or requested, the most at once.` }
+        : { action: 'request', note: '' };
+    }
+    return records.waitlist.length >= MAX_WAITLISTS
+      ? { action: null, note: `You’re on ${MAX_WAITLISTS} waitlists, the most at once.` }
+      : { action: 'waitlist', note: '' };
+  };
+
+  return (
+    <section className="account-section" aria-labelledby="account-wishlist">
+      <h2 id="account-wishlist" className="account-heading">
+        Wishlist
+      </h2>
+      {list.length === 0 ? (
+        <p className="account-empty">Nothing saved yet. &ldquo;Add to wishlist&rdquo; on any book&rsquo;s page.</p>
+      ) : (
+        <ul className="account-list wishlist">
+          {list.map((w) => {
+            const available = Boolean(availability[w.book_id]?.available);
+            const entry = catalog.get(w.book_id);
+            const { action, note } = actionFor(w, available);
+            return (
+              <li key={w.book_id} className="wishlist-row">
+                <div className="wishlist-cover">
+                  {entry?.coverUrl ? (
+                    // Not through Vercel's resizer (see BookCard).
+                    <Image src={coverSrc(entry.coverUrl, COVER_WIDTH.slip)} alt="" fill sizes="48px" unoptimized />
+                  ) : (
+                    <ClothPlate title={w.book_title} bookId={w.book_id} />
+                  )}
+                </div>
+                <div className="wishlist-body">
+                  <BookName id={w.book_id} title={w.book_title} catalog={catalog} />
+                  <span className="account-meta">{available ? 'On the shelf' : 'On loan'}</span>
+                  {note && <span className="account-meta">{note}</span>}
+                  <WishlistRow bookId={w.book_id} title={w.book_title} action={action} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="account-fine-print">
+        Up to {MAX_WISHLIST} books. Only you see your wishlist. Requesting a book or joining its waitlist takes it off.
+      </p>
+    </section>
   );
 }
 

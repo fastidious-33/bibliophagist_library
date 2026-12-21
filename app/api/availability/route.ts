@@ -5,6 +5,7 @@ import { librarian } from '@/lib/desk';
 import { findMemberForLogin, type MemberStatus } from '@/lib/members';
 import { getHoldings } from '@/lib/requests';
 import { MAX_WAITLISTS } from '@/lib/waitlist';
+import { MAX_WISHLIST, wishlistCounts, wishlistFor } from '@/lib/wishlist';
 
 /**
  * GET /api/availability?ids=B001,B002 (M3 A3, M3-BORROWING.md §7, §14).
@@ -12,7 +13,8 @@ import { MAX_WAITLISTS } from '@/lib/waitlist';
  * nothing. What each viewer gets:
  *   - anyone signed in: available or not;
  *   - active and paused members: also when it's due back;
- *   - the librarian: also who has it (or has it set aside).
+ *   - the librarian: also who has it (or has it set aside), and how many
+ *     wishlists each book is on (never whose).
  * Plus `viewer`, so "Request this book" can say what they can do: the
  * librarian; someone who hasn't joined; or a member's stage, how many
  * books they hold against the limit, and which of these books are theirs.
@@ -20,7 +22,11 @@ import { MAX_WAITLISTS } from '@/lib/waitlist';
  */
 
 export type Viewer =
-  | { kind: 'librarian' }
+  | {
+      kind: 'librarian';
+      /** Of the asked-about books, how many wishlists each is on (books on none left out). */
+      wishes: Record<string, number>;
+    }
   | { kind: 'not_joined' }
   | {
       kind: 'member';
@@ -34,6 +40,11 @@ export type Viewer =
       /** How many waitlists they're on, and the most allowed. */
       waitlists: number;
       waitlistLimit: number;
+      /** Of the asked-about books, the ones on their wishlist. */
+      wished: Record<string, true>;
+      /** How many books are on their wishlist, and the most allowed. */
+      wishlistCount: number;
+      wishlistLimit: number;
     };
 export const dynamic = 'force-dynamic';
 
@@ -60,17 +71,18 @@ export async function GET(request: Request) {
   // A member's books are looked up as soon as their record is found, not
   // after the other two (unused for the librarian; small).
   const memberLookup = findMemberForLogin(login);
-  const [isLibrarian, member, holdingsOrNull, availability] = await Promise.all([
+  const [isLibrarian, member, holdingsOrNull, wishlist, availability] = await Promise.all([
     librarian().then(Boolean),
     memberLookup,
     memberLookup.then((found) => (found ? getHoldings(found.id) : null)),
+    memberLookup.then((found) => (found ? wishlistFor(found.id, ids) : null)),
     getAvailability(ids),
   ]);
   const seesDates = isLibrarian || member?.status === 'active' || member?.status === 'paused';
 
   let viewer: Viewer;
   if (isLibrarian) {
-    viewer = { kind: 'librarian' };
+    viewer = { kind: 'librarian', wishes: await wishlistCounts(ids) };
   } else if (!member || !holdingsOrNull) {
     viewer = { kind: 'not_joined' };
   } else {
@@ -88,6 +100,9 @@ export async function GET(request: Request) {
       ),
       waitlists: holdings.waiting.length,
       waitlistLimit: MAX_WAITLISTS,
+      wished: Object.fromEntries((wishlist?.saved ?? []).map((id) => [id, true as const])),
+      wishlistCount: wishlist?.count ?? 0,
+      wishlistLimit: MAX_WISHLIST,
     };
   }
 
