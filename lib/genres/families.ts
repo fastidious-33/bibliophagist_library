@@ -62,6 +62,32 @@ export const FAMILIES: Family[] = [
   { name: 'Words', wing: 'non-fiction', genres: ['Literature', 'Grammar', 'Hindi'] },
 ];
 
+/**
+ * The rooms of the library, as the genres index draws it (its floor plan,
+ * app/catalog/genres): families grouped by mood, Fiction's rooms on one
+ * side of the Hall and Non-Fiction's on the other, in this order. Edit
+ * freely: rename a room, move a family, add a room. Names must match the
+ * families above.
+ *
+ * Not listed here, on purpose: the `audience` families (Young Readers,
+ * Comics) go up on the balcony; genres on both sides stand in the Hall; and
+ * a genre in no family, or in a family no room lists, waits on the
+ * returns cart until it's placed.
+ */
+export type Room = { name: string; wing: Wing; families: string[] };
+
+export const ROOMS: Room[] = [
+  // Fiction
+  { name: 'Other Worlds', wing: 'fiction', families: ['Fantasy', 'Myth', 'Speculative'] },
+  { name: 'The Night Wing', wing: 'fiction', families: ['Crime & Thrillers', 'Dark & Uncanny'] },
+  { name: 'The Literary Wing', wing: 'fiction', families: ['Literary', 'Light & Lovely'] },
+
+  // Non-fiction
+  { name: 'The History Wing', wing: 'non-fiction', families: ['Lives & History', 'World & Society'] },
+  { name: 'The Study', wing: 'non-fiction', families: ['Ideas & Belief', 'Words'] },
+  { name: 'The Laboratory', wing: 'non-fiction', families: ['Money, Maths & Science'] },
+];
+
 /** Where an unplaced genre goes, per wing. Not selectable. */
 export const OTHER_FAMILY = 'Other';
 

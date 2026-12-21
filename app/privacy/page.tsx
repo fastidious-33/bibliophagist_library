@@ -92,6 +92,12 @@ export default function PrivacyPage() {
           Book covers load from Open Library (openlibrary.org): your browser fetches each cover from there, so, like any
           website, it sees your IP address. Nothing else about you is sent.
         </p>
+        <p>
+          On the Music page, opening a record plays a short song preview from Apple Music, and &ldquo;Hear the whole
+          playlist&rdquo; loads Apple Music&rsquo;s player. Either way your browser fetches it from Apple, which sees
+          your IP address, and Apple&rsquo;s player may set its own cookies. Nothing loads from Apple until you open a
+          record.
+        </p>
 
         <h2 className="subhead">How long</h2>
         <ul>
@@ -126,10 +132,10 @@ export default function PrivacyPage() {
         <p>
           The one that keeps you signed in, and a small one that only notes you&rsquo;ve signed in on this browser, so
           pages know to check. Neither tracks you. Your light or dark reading lamp is remembered in your own browser,
-          not by me.
+          not by me. Apple&rsquo;s player, if you open it on the Music page, may set Apple&rsquo;s own.
         </p>
 
-        <p className="privacy-updated">Last updated 14 December 2026.</p>
+        <p className="privacy-updated">Last updated 22 December 2026.</p>
       </div>
     </section>
   );

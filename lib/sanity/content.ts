@@ -16,6 +16,8 @@ export type Entry = {
   /** ISO date, 'YYYY-MM-DD'. */
   date?: string;
   blurb?: string;
+  /** Music room only: Apple Music song links, one played as a preview when the record opens. */
+  songs?: string[];
 };
 
 /** A subheading and its entries. `id` is its anchor, the #… on the page. */
@@ -48,7 +50,8 @@ const ROOM_QUERY = `*[_type == "heading" && key == $key][0]{
       "url": link,
       source,
       date,
-      "blurb": comment
+      "blurb": comment,
+      "songs": previewSongs
     }
   }
 }`;
@@ -68,6 +71,7 @@ type RawRoom = {
       source?: Maybe<string>;
       date?: Maybe<string>;
       blurb?: Maybe<string>;
+      songs?: Maybe<string[]>;
     }[];
   }[];
 };
@@ -92,6 +96,7 @@ function toRoom(raw: RawRoom): RoomContent {
         source: e.source ?? undefined,
         date: e.date ?? undefined,
         blurb: e.blurb ?? undefined,
+        songs: e.songs?.filter(Boolean).length ? e.songs.filter(Boolean) : undefined,
       })),
     })),
   };
@@ -106,7 +111,9 @@ const loadRoom = unstable_cache(
     const raw = await sanityClient!.fetch<RawRoom | null>(ROOM_QUERY, { key });
     return raw ? toRoom(raw) : null;
   },
-  ['librarian-room'],
+  // Bump the key when the shape changes (v2: songs), so a stored copy
+  // without the new field isn't served until it expires.
+  ['librarian-room-v2'],
   { tags: [CONTENT_TAG], revalidate: 3600 },
 );
 

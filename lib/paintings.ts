@@ -21,6 +21,11 @@ export type Painting = {
   sourceUrl?: string;
   /** Describes the scene for screen readers; the caption names the work. */
   alt: string;
+  /**
+   * Who made the copy used, when its licence asks for credit (the painting
+   * is public domain; a scan of it may not be). Shown on the Sources page.
+   */
+  credit?: { text: string; url?: string; licence: string; licenceUrl: string };
 };
 
 /**
@@ -59,6 +64,8 @@ export type PaintingSlot =
   | 'deskEmpty'
   /** The banner across every region of The Book Map (/map/[region]). */
   | 'map'
+  /** The banner across The Book Map's "All" page (/map). */
+  | 'mapAll'
   /** The old map of India on the home page, pinned with each city
       (components/HomeMap.tsx; the pins are in lib/home-map.ts). */
   | 'homeMap';
@@ -274,8 +281,28 @@ export const PAINTINGS: Record<PaintingSlot, Painting | null> = {
     sourceUrl: 'https://www.musee-orsay.fr/en/artworks/la-meridienne-750',
     alt: 'Two farm workers asleep in the shade of a golden haystack at midday, their shoes and sickles set aside, with a cart and two oxen resting in the field behind.',
   },
+  // Public domain (Menpes died in 1938); Wikimedia Commons. The scan, of a
+  // c. 1908 postcard, is Paper Jewels', shared under CC BY 4.0, so it's
+  // credited on the Sources page. Re-encoded at its own size (1200px); the
+  // banner's crop leaves out the card's printed caption.
+  mapAll: {
+    src: '/paintings/menpes-fruit-stall.jpg',
+    width: 1200,
+    height: 755,
+    title: 'A Fruit Stall, Northern India',
+    artist: 'Mortimer Menpes',
+    year: 'c. 1908',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:A_Fruit_Stall,_Northern_India.jpg',
+    alt: 'A street fruit stall in northern India under a canvas awning: baskets heaped with fruit, a turbaned man in a long blue coat and a customer in white and pink at the counter, a seller seated beside a stack of red pots.',
+    credit: {
+      text: 'scan: Paper Jewels',
+      url: 'https://www.paperjewels.org/postcard/fruit-stall-northern-india',
+      licence: 'CC BY 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+  },
   // Public domain; Wikimedia Commons (scan via Barry Lawrence Ruderman
-  // Antique Maps), resized from 18,856px. One banner for every region.
+  // Antique Maps), resized from 18,856px. The banner for each region.
   map: {
     src: '/paintings/linschoten-goa-1596.jpg',
     width: 1600,

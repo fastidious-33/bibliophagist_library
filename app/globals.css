@@ -3322,6 +3322,1003 @@ mark {
   margin-top: 1.25rem;
   scroll-margin-top: 1.5rem;
 }
+   (RecordPlayer.tsx). Sizes inside a record are in cqi (the link and the
+
+/* Lists that open from their heading (bookmark topics, newsletters): a
+   small arrow that turns as it opens, and the number of links beside the
+   title. */
+:is(.bookmark-topic, .entry-fold) summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+.crate--oxblood {
+  --label: #6b2226;
+}
+
+:is(.bookmark-topic, .entry-fold) summary::-webkit-details-marker {
+.crate--blue {
+  --label: #1f3b63;
+}
+
+:is(.bookmark-topic, .entry-fold) summary::before {
+.crate--green {
+  --label: #2e4a3b;
+}
+
+.bookmark-topic[open] summary {
+.crate--black {
+  --label: #1c1916;
+}
+
+.entry-fold[open] summary {
+.record-case {
+  --rec: clamp(9.5rem, 22vw, 12rem);
+  display: flex;
+}
+
+:is(.bookmark-topic, .entry-fold)[open] summary::before {
+/* The ringtone: one smaller record (a 7-inch single) beside the painting,
+}
+
+  font-size: 1.05rem;
+  font-family: var(--font-label);
+  font-weight: 700;
+  margin: 0;
+}
+
+.record-single-row {
+  display: flex;
+  margin: 0;
+  /* Room on the right for the record to slide out. */
+  padding: 0 3.5rem 0 0;
+  list-style: none;
+}
+
+.record-single-note {
+  margin: 0.8rem 0 0;
+  font-size: 0.95rem;
+  font-style: italic;
+}
+
+/* The ledge: the records stand on it, its lip in front hides their feet,
+   and the label hangs on the lip (first in the page's order, drawn last). */
+.record-ledge {
+  position: relative;
+  order: 1;
+}
+
+.record-ledge-row {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0;
+  /* Room on the right for the last record to slide out. */
+  padding: 0.75rem 5rem 0 1.25rem;
+  overflow-x: auto;
+  /* Scrolls sideways only: the leaning sleeves and their shadows poke out
+     a little at the top, which would otherwise add a vertical scrollbar. */
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.record-ledge-lip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  height: 0.9rem;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.record-shelf-label {
+  position: relative;
+  z-index: 4;
+  order: 2;
+  align-self: center;
+  margin: -0.6rem 0 0;
+  padding: 0.25rem 1rem 0.3rem;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  /* The holder round the card. */
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 4.5px rgba(var(--ink-rgb), 0.6);
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+/* A record: leaning back a touch against the wall, alternately. */
+.record {
+  position: relative;
+  flex: none;
+  width: var(--rec);
+  aspect-ratio: 1;
+  transform: rotate(-0.8deg);
+  transform-origin: 50% 100%;
+}
+
+.record:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+
+.record:hover,
+.record:focus-within,
+.record.is-pulled {
+  z-index: 2;
+}
+
+.record-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  container-type: inline-size;
+  color: inherit;
+  text-decoration: none;
+}
+
+.record-link:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 4px;
+}
+
+/* The record behind its cover: peeks out on hover, rolls out on a click. */
+.record-vinyl {
+  position: absolute;
+  top: 3%;
+  left: 3%;
+  width: 94%;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.record-vinyl .record-source {
+  display: none;
+}
+
+.record-link:hover .record-vinyl,
+.record-link:focus-visible .record-vinyl {
+  transform: translateX(24%) rotate(25deg);
+}
+
+.record.is-pulled .record-vinyl {
+  transform: translateX(62%) rotate(90deg);
+}
+
+.record-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--kraft);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 8px 14px rgba(0, 0, 0, 0.28);
+}
+
+.record-cover-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The name, printed on a cream strip across the top of the cover. */
+.record-cover-title {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0.35em 0.6em 0.4em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  background: rgba(241, 228, 195, 0.95);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  color: #2b1d14;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(0.72rem, 8cqi, 1rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* No painting yet: a designed cover in the shelf's colour, the name large
+   inside a printed double rule. */
+.record-cover--plain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12%;
+  background: var(--label);
+}
+
+.record-cover--plain::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 3px double rgba(241, 228, 195, 0.7);
+}
+
+.record-cover-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow-wrap: anywhere;
+  color: #f1e4c3;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(0.9rem, 12cqi, 1.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* The record: grooved shellac. Its ::after is the light on it. */
+.record-disc {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 58%, rgba(0, 0, 0, 0.35) 70%),
+    repeating-radial-gradient(circle, #1c1916 0 1px, #2c2724 1px 2.2px);
+}
+
+.record-disc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0 8%,
+    rgba(255, 255, 255, 0.13) 13%,
+    transparent 19% 58%,
+    rgba(255, 255, 255, 0.09) 63%,
+    transparent 69%
+  );
+  pointer-events: none;
+}
+
+.record-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--label-size, 58%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--label);
+}
+
+.record-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #b8954a;
+}
+
+.record-rim circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+
+/* SVG text: sizes are in the label's 100-unit viewBox. */
+.record-rim text {
+  fill: #f1e4c3;
+  font-family: var(--font-label);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+
+.record-source {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  max-width: 60%;
+  overflow: hidden;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-label);
+  font-size: clamp(0.45rem, 3cqi, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b8954a;
+}
+
+.record-spindle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.record-name {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  display: -webkit-box;
+  width: 66%;
+  overflow: hidden;
+  transform: translateX(-50%);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(0.5rem, 3.6cqi, 0.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #f1e4c3;
+}
+
+/* The record playing (RecordPlayer.tsx). */
+.record-player {
+  position: fixed;
+  inset: 0;
+  width: min(46rem, calc(100vw - 2rem));
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.record-player::backdrop {
+  background: rgba(20, 14, 8, 0.55);
+}
+
+.record-player[open] {
+  animation: record-player-in 0.25s ease-out;
+}
+
+@keyframes record-player-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+.record-player-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  max-height: calc(100dvh - 2rem);
+  padding: 1.75rem;
+  overflow: auto;
+  background: var(--paper);
+  border: 1.5px solid rgba(var(--ink-rgb), 0.5);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.record-player-close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  z-index: 2;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.record-player-close:hover {
+  color: var(--stamp);
+}
+
+/* The gramophone (Gramophone.tsx): an ink-outlined illustration in fixed
+   colours (so the same in dark mode): a sheesham cabinet with bone inlay,
+   and a horn painted in the shelf's colour (--label), a gold pinstripe
+   inside its rim. */
+
+.gramo {
+  --gold: #b8933f;
+  --bone: #efe3c8;
+  --horn-out: color-mix(in srgb, var(--label) 72%, #000);
+  position: relative;
+  justify-self: center;
+  width: min(100%, 23rem);
+  aspect-ratio: 4 / 5;
+  color: #2b1d14;
+}
+
+.gramo-back,
+.gramo-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gramo-line {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* An outline with nothing to fill. */
+.gramo-stroke {
+  fill: none;
+}
+
+.gramo-thin {
+  stroke-width: 1.2;
+}
+
+/* The wood, lightest where the light falls. */
+.gramo-wood-top {
+  fill: #85563a;
+}
+
+.gramo-wood {
+  fill: #6e4428;
+}
+
+.gramo-wood-dark {
+  fill: #5a361f;
+}
+
+.gramo-wood-side {
+  fill: #4a2d19;
+}
+
+.gramo-wood-deep {
+  fill: #3a2213;
+}
+
+.gramo-edge-shine,
+.gramo-column-shine {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1;
+  opacity: 0.3;
+}
+
+/* Bone inlay: a beaded band (cream, dotted with the wood), a fine line, the sprigs. */
+.gramo-bone {
+  fill: var(--bone);
+}
+
+.gramo-inlay-band {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 4.5;
+}
+
+.gramo-inlay-beads {
+  fill: none;
+  stroke: #6e4428;
+  stroke-width: 1.6;
+  stroke-dasharray: 1.2 3.2;
+}
+
+.gramo-inlay-fine {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+
+.gramo-inlay-line {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1.2;
+  opacity: 0.45;
+}
+
+.gramo-vine {
+  fill: var(--bone);
+}
+
+.gramo-vine-stem {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1.4;
+}
+
+.gramo-vine-eye {
+  fill: #6e4428;
+}
+
+.gramo-plate {
+  fill: #2b1d14;
+  font-family: var(--font-label);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+/* The heavier edges on the shadow side. */
+.gramo-shade {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.gramo-shadow {
+  fill: #000;
+  opacity: 0.22;
+  filter: blur(4px);
+}
+
+/* Metal: the neck's collars painted like the horn, the soundbox nickel. */
+.gramo-metal {
+  fill: var(--horn-out);
+}
+
+.gramo-nickel {
+  fill: #cfc8b8;
+}
+
+.gramo-nickel-dark {
+  fill: #a8a293;
+}
+
+.gramo-platter {
+  fill: #2b1d14;
+  stroke: #9a958a;
+  stroke-width: 1.2;
+}
+
+/* A round tube (the neck, the arm): edge, body, shade, highlight. */
+.gramo-tube-edge,
+.gramo-tube-body,
+.gramo-tube-shade,
+.gramo-tube-shine {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.gramo-tube-edge {
+  stroke: currentColor;
+  stroke-width: 10;
+}
+
+.gramo-tube-body {
+  stroke: var(--horn-out);
+  stroke-width: 6.5;
+}
+
+.gramo-tube-shade {
+  stroke: #000;
+  stroke-width: 2;
+  opacity: 0.35;
+}
+
+.gramo-tube-shine {
+  stroke: #fff;
+  stroke-width: 1.6;
+  opacity: 0.5;
+}
+
+/* The neck is thicker than the arm. */
+.gramo-neck .gramo-tube-edge {
+  stroke-width: 13;
+}
+
+.gramo-neck .gramo-tube-body {
+  stroke-width: 9.5;
+}
+
+.gramo-neck .gramo-tube-shine {
+  stroke-width: 2;
+}
+
+/* The horn: outside a darker shade of the shelf's colour, lit along its upper edge. */
+.gramo-horn-out {
+  fill: var(--horn-out);
+}
+
+.gramo-horn-light {
+  fill: url(#gramo-horn-light);
+}
+
+.gramo-light-0 {
+  stop-color: #fff;
+  stop-opacity: 0.4;
+}
+
+.gramo-light-1 {
+  stop-color: #fff;
+  stop-opacity: 0.08;
+}
+
+.gramo-light-2 {
+  stop-color: #000;
+  stop-opacity: 0.12;
+}
+
+.gramo-light-3 {
+  stop-color: #000;
+  stop-opacity: 0.45;
+}
+
+.gramo-seam {
+  fill: none;
+  stroke: #000;
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.gramo-inside {
+  fill: var(--label);
+}
+
+/* Every other petal a shade darker, so the inside reads as panels. */
+.gramo-facet {
+  fill: #000;
+  opacity: 0.14;
+}
+
+.gramo-deep {
+  fill: url(#gramo-deep);
+}
+
+.gramo-deep-0 {
+  stop-color: #000;
+  stop-opacity: 0.75;
+}
+
+.gramo-deep-1 {
+  stop-color: #000;
+  stop-opacity: 0.25;
+}
+
+.gramo-deep-2 {
+  stop-color: #000;
+  stop-opacity: 0;
+}
+
+.gramo-inner-seam {
+  fill: none;
+  stroke: #f1e4c3;
+  stroke-width: 0.8;
+  opacity: 0.25;
+}
+
+.gramo-pinstripe {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.4;
+}
+
+.gramo-rim {
+  stroke-width: 2.5;
+}
+
+/* Sound: the mouth's outline, drifting out and fading, only while the song plays. */
+.gramo-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gramo.is-sounding .gramo-ring {
+  animation: gramo-ring 2.4s ease-out infinite;
+}
+
+.gramo.is-sounding .gramo-ring--1 {
+  animation-delay: 0.8s;
+}
+
+.gramo.is-sounding .gramo-ring--2 {
+  animation-delay: 1.6s;
+}
+
+@keyframes gramo-ring {
+  from {
+    opacity: 0.45;
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-6%, -8%) scale(1.3);
+  }
+}
+
+/* The record on the gramophone, squashed into perspective: its centre at
+   (200, 302) in the drawing's 400 × 500 plan, 192 across. */
+.gramo-record {
+  position: absolute;
+  top: 41.2%;
+  left: 26%;
+  width: 48%;
+  aspect-ratio: 1;
+  transform: scaleY(0.25);
+}
+
+/* The crank on the cabinet's side, a paper tag tied to it: Start / Stop.
+   It takes a turn as the song starts. Its hub sits at (312, 356). */
+.gramo-crank {
+  position: absolute;
+  top: 65.2%;
+  left: 73.6%;
+  width: 21.9%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.gramo-crank svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.gramo-crank-shaft,
+.gramo-crank-arm path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gramo-crank-hub,
+.gramo-crank-arm rect {
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.gramo-crank-arm {
+  transform-box: view-box;
+  transform-origin: 28px 24px;
+  transition: transform 0.8s ease-in-out;
+}
+
+.gramo.is-sounding .gramo-crank-arm {
+  transform: rotate(360deg);
+}
+
+.gramo-tag-string {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+
+.gramo-tag path {
+  fill: #f3ead6;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.gramo-tag circle {
+  fill: var(--paper);
+  stroke: currentColor;
+  stroke-width: 0.8;
+}
+
+.gramo-tag text {
+  fill: #2b1d14;
+  font-family: var(--font-label);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.gramo-crank:hover {
+  color: var(--stamp);
+}
+
+.gramo-crank:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 3px;
+}
+
+/* The record playing: its label turns at 33⅓, once every 1.8 s. */
+.record-disc--playing {
+  --label-size: 42%;
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 0 0 2px #2b1d14;
+}
+
+.record-disc--playing .record-label {
+  animation: record-turn 1.8s linear infinite;
+}
+
+@keyframes record-turn {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.record-player-crate {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.record-player-name {
+  margin: 0.25rem 0 0.2rem;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+/* Focus is moved here on opening, for screen readers; no ring for that. */
+.record-player-name:focus {
+  outline: none;
+}
+
+.record-player-date {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.record-player-blurb {
+  margin: 0.8rem 0 0;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+/* The preview song: one quiet line, like a liner note. */
+.record-player-now {
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.record-player-now-label {
+  font-family: var(--font-label);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--stamp);
+}
+
+.record-player-now-note {
+  font-size: 0.82rem;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* The service's full player, folded away until asked for. */
+.record-player-more {
+  margin: 1.1rem 0 0;
+  border-top: 1px solid rgba(var(--ink-rgb), 0.25);
+  padding-top: 0.75rem;
+}
+
+.record-player-more summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.record-player-more summary:hover {
+  color: var(--stamp);
+}
+
+/* No sound yet, or paused: the record stops too. */
+.record-player-card.is-quiet .record-disc--playing .record-label {
+  animation-play-state: paused;
+}
+
+/* Shown while the service's player loads (it takes a couple of seconds). */
+.record-player-wait {
+  margin: 0.6rem 0 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* Apple Music's own player, at the heights its embeds are made for:
+   a list (playlist, album) or one song. */
+.record-player-embed {
+  display: block;
+  width: 100%;
+  height: 450px;
+  margin: 1.1rem 0 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.record-player-embed--song {
+  height: 150px;
+}
+
+.record-player-open {
+  margin: 1.1rem 0 0;
+}
+
+.record-player-open a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--stamp);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.record-player-open a:hover {
+  color: var(--stamp);
+}
+
+@media (max-width: 640px) {
+  .record-player-card {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+    padding: 1.4rem 1.2rem;
+  }
+
+  .gramo {
+    width: min(19rem, 92%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record-vinyl {
+    transition: none;
+  }
+
+  .record-player[open],
+  .record-disc--playing .record-label,
+  .gramo.is-sounding .gramo-ring {
+    animation: none;
+  }
+
+  .gramo-crank-arm {
+    transition: none;
+  }
+}
+
+.bookmark-topic {
+  margin-top: 1.25rem;
+  scroll-margin-top: 1.5rem;
+}
 
 /* Lists that open from their heading (bookmark topics, newsletters): a
    small arrow that turns as it opens, and the number of links beside the
@@ -3477,6 +4474,42 @@ mark {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Who inked it and when: small label-face facts above each tattoo's story. */
+.ink-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+  margin: 0 0 1.1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.2);
+}
+
+.ink-facts dt {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.ink-facts dd {
+  margin: 0.1rem 0 0;
+}
+
+/* The jazz playlist under the saxophone tattoo: a little sax before the link. */
+.ink-playlist {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ink-playlist-icon {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
 }
 
 .dream-inks {
@@ -3949,8 +4982,102 @@ mark {
   border-bottom-color: var(--stamp);
 }
 
+/* "Region: Pune ▾": the tabs become a dropdown past five regions
+   (MapFrame's MAX_TABS), like the catalog's filter buttons. Its list
+   opens in the page below it rather than over it, so left open it hides
+   nothing. */
+.map-regions-menu {
+  margin: 0 0 1.25rem;
+}
+
+.map-regions-menu summary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-family: var(--font-label);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--charcoal);
+  border-radius: 2px;
+  background: var(--paper);
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  cursor: pointer;
+  list-style: none;
+}
+
+.map-regions-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-regions-menu summary::after {
+  content: '▾';
+  font-size: 0.8rem;
+  transition: transform 150ms;
+}
+
+.map-regions-menu[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.map-regions-current {
+  color: var(--ink);
+}
+
+.map-regions-menu ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0.3rem 0;
+  width: max-content;
+  min-width: 12rem;
+  max-width: 100%;
+  background: var(--paper);
+  border: 1.5px solid var(--charcoal);
+  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.15);
+}
+
+.map-regions-link {
+  display: block;
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-label);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+
+.map-regions-link:hover,
+.map-regions-link:focus-visible {
+  color: var(--ink);
+  background: var(--kraft);
+}
+
+.map-regions-link.is-active {
+  color: var(--ink);
+  border-left-color: var(--stamp);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-regions-menu summary::after {
+    transition: none;
+  }
+}
+
 .map-toolbar {
   margin-top: 1.5rem;
+}
+
+/* The Area dropdown (2026-12-21): styled by .catalog-toolbar select; kept
+   inside a narrow phone's slip when an area's name is long. */
+.map-area-pick {
+  display: flex;
+  max-width: 100%;
+}
+
+.map-area-pick select {
+  max-width: 100%;
+  cursor: pointer;
 }
 
 .map-chips {
@@ -4167,6 +5294,348 @@ mark {
   align-items: center;
   gap: 0.3rem 0.6rem;
   margin-top: 0.45rem;
+}
+
+/* The name is the bookmark's button: stretched over the whole card, so a
+   tap anywhere opens the place's pop-up; Maps and the flag sit above it. */
+.bookmark-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bookmark-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.bookmark-open:focus-visible {
+  outline: none;
+}
+
+.bookmark:has(.bookmark-open:focus-visible) .bookmark-body {
+  outline: 2px solid var(--stamp);
+  outline-offset: 3px;
+}
+
+.bookmark-links a,
+.bookmark-links .place-fix {
+  position: relative;
+  z-index: 1;
+}
+
+.place-list .bookmark:hover .bookmark-name {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--kind) 65%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* "Read more": a quiet hint that the pop-up has the note and links. */
+.bookmark-more {
+  color: rgba(var(--ink-rgb), 0.7);
+  font-style: italic;
+}
+
+/* A place's page (PlacePopup): a page from an old printed guide, the same
+   for every kind, on a scan of real aged paper ("Old paper", public
+   domain, via Wikimedia Commons; see /sources). Old paper doesn't change
+   colour at night, so the page keeps the light theme's ink in both themes.
+   Centred, with its top kept below the map's search slip (--page-top,
+   set by PlacePopup); the kind lives in a thumb-index tab on its edge. */
+.place-page {
+  /* The light theme's inks, whatever the theme: the page is always paper. */
+  --ink: #2b1d14;
+  --ink-rgb: 43, 29, 20;
+  --charcoal-rgb: 59, 44, 34;
+  --stamp: #8c3b22;
+  --stamp-rgb: 140, 59, 34;
+  --dim: 0.72;
+  --rule: 0.35;
+  --kind-bookstore: #8c3b22;
+  --kind-library: #2e3a5c;
+  --kind-second-hand: #3d5a35;
+  --kind-raddiwala: #85570f;
+  --kind-club: #6a3460;
+  --page-ink: #33230f;
+
+  position: fixed;
+  inset: var(--page-top, 5rem) 0 1rem;
+  width: min(32rem, calc(100vw - 3.5rem));
+  height: fit-content;
+  max-height: calc(100dvh - var(--page-top, 5rem) - 1rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--page-ink);
+  overflow: visible;
+}
+
+.place-page::backdrop {
+  background: rgba(20, 14, 8, 0.4);
+}
+
+.place-page[open] {
+  animation: place-page-in 0.25s ease-out;
+}
+
+@keyframes place-page-in {
+  from {
+    transform: translateY(0.75rem);
+    opacity: 0;
+  }
+}
+
+.place-page-leaf {
+  max-height: inherit;
+  overflow-y: auto;
+  padding: 1.1rem 2.4rem 1.6rem;
+  background: #d8c09a url('/textures/old-page.webp') center / cover;
+  border-radius: 1px 3px 3px 1px;
+  /* The gutter: a soft shadow down the spine side, and the page's own
+     thickness as a hairline of darker paper. */
+  box-shadow:
+    inset 14px 0 18px -12px rgba(60, 36, 10, 0.45),
+    0 1px 0 rgba(60, 36, 10, 0.25),
+    0 18px 40px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-body);
+}
+
+.place-page-leaf.is-closed {
+  filter: grayscale(0.55);
+}
+
+/* The thumb-index tab, in the kind's colour, on the page's outer edge:
+   the kind read downwards, like a dictionary's tabs. */
+.place-page-tab {
+  position: absolute;
+  top: 3rem;
+  right: -1.6rem;
+  width: 1.6rem;
+  padding: 0.8rem 0;
+  writing-mode: vertical-rl;
+  text-align: center;
+  font-family: var(--font-label);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f6edd6;
+  background: var(--kind);
+  border-radius: 0 4px 4px 0;
+  box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* The running head: small caps over a printed rule, ✕ at the outer end. */
+.place-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(51, 35, 15, 0.55);
+}
+
+.place-page-running {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.place-page-close {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: -0.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--page-ink);
+  cursor: pointer;
+}
+
+.place-page-close:hover {
+  background: rgba(51, 35, 15, 0.1);
+}
+
+.place-page-name {
+  margin: 1.6rem 0 0;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 1.2rem + 1.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--page-ink);
+}
+
+.place-page-name:focus {
+  outline: none;
+}
+
+/* The printer's flower under the title, in the kind's ink. */
+.place-page-fleuron {
+  margin: 0.35rem 0 0;
+  text-align: center;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--kind);
+}
+
+.place-page-kind {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-family: var(--font-label);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.place-page-details {
+  margin: 0.25rem 0 0;
+  text-align: center;
+  font-size: 0.92rem;
+  font-style: italic;
+}
+
+.place-page-marks {
+  justify-content: center;
+  margin-top: 0.7rem;
+}
+
+.place-page-checked {
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* The librarian's note, as the page's text, opening on a drop cap. */
+.place-page-note {
+  margin: 1.4rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.place-page-note::first-letter {
+  float: left;
+  margin: 0.08em 0.1em 0 0;
+  font-family: var(--font-display);
+  font-size: 3.3em;
+  line-height: 0.85;
+  color: var(--kind);
+}
+
+.place-page-line {
+  margin: 0.8rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+/* The links, set as footnotes under a short rule. */
+.place-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  margin: 1.6rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(51, 35, 15, 0.55);
+  border-image: linear-gradient(to right, rgba(51, 35, 15, 0.55) 0 5rem, transparent 5rem) 1;
+  font-size: 1rem;
+}
+
+/* Upright, in the darkest ink, with a solid underline in the kind's colour,
+   so they read clearly on the aged paper. */
+.place-page-links a:not(.place-fix),
+.place-page-share {
+  color: #1f1408;
+  text-decoration: underline;
+  text-decoration-color: var(--kind);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.place-page-links a:not(.place-fix):hover,
+.place-page-share:hover {
+  color: var(--kind);
+}
+
+/* "Link copied", for a moment after Share. */
+.place-page-copied {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--kind);
+}
+
+.place-page-copied:empty {
+  display: none;
+}
+
+.place-page-share {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.place-page .place-fix {
+  color: #1f1408;
+}
+
+/* A heavier flag on the paper, to match the links' weight. */
+.place-page .place-fix .flag-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.place-page .place-fix .flag-icon path {
+  stroke-width: 2;
+}
+
+/* The cloth of the flag, filled in (the pole stays a line). */
+.place-page .place-fix .flag-icon path:last-child {
+  fill: currentColor;
+}
+
+/* The folio: the place's number in the list, at the foot of the page. */
+.place-page-folio {
+  margin: 1.8rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 600px) {
+  .place-page {
+    width: calc(100vw - 2.75rem);
+    margin-left: 0.9rem;
+  }
+
+  .place-page-leaf {
+    padding: 0.9rem 1.3rem 1.3rem;
+  }
+
+  .place-page-tab {
+    right: -1.4rem;
+    width: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-page[open] {
+    animation: none;
+  }
 }
 
 /* Two across on phones, a little smaller. */
@@ -4778,44 +6247,519 @@ mark {
   margin-bottom: 1rem;
 }
 
-.genre-related {
+/* A genre's page opens on its card from the library's card catalogue
+   (app/catalog/genres/[slug]): card stock with faint blue rules, the red
+   rule under the heading line, typed facts, "See also", and the hole the
+   drawer's rod runs through. Card stock stays card stock in both themes,
+   like the Book Map's old page. */
+.genre-card {
+  --card-ink: #2b1d14;
+  --card-red: #a8322a;
+  --card-rule: rgba(46, 58, 92, 0.16);
+  position: relative;
+  padding: 1.1rem 1.6rem 3.1rem;
+  background:
+    repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(1.75rem - 1px),
+        var(--card-rule) calc(1.75rem - 1px) 1.75rem
+      )
+      0 4.2rem / 100% calc(100% - 4.2rem) no-repeat,
+    #fbf6e9;
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.08),
+    0 10px 24px rgba(0, 0, 0, 0.14);
+  color: var(--card-ink);
+}
+
+.genre-card-head {
+  margin: 0;
+  padding-bottom: 0.45rem;
+  border-bottom: 2px solid var(--card-red);
+  font-family: var(--font-label);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+}
+
+.genre-card-name {
+  margin: 1rem 0 0.35rem;
+  font-family: var(--font-heading);
+  font-size: var(--step-3);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--card-ink);
+}
+
+.genre-card-line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.75rem;
+}
+
+/* "See also": the genres most often shelved with this one. */
+.genre-card-see {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin-top: 0.6rem;
+  line-height: 1.75rem;
+}
+
+.genre-card-see-label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--card-ink);
+}
+
+.genre-card-see-label::after {
+  content: ':';
+}
+
+.genre-card-see ul {
+  display: contents;
+  list-style: none;
+}
+
+.genre-card-see li + li::before {
+  content: '·';
+  margin-right: 0.5rem;
+}
+
+.genre-card-see a {
+  color: var(--card-red);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.genre-card-see a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The rod hole, punched through near the foot of the card. */
+.genre-card-hole {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 50%;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: -0.55rem;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.genre-intro {
   margin-top: 1.25rem;
 }
 
-/* The index: name on the left, book count on the right, ruled like a
-   contents page. Two or three columns where there's room. */
-.genre-index {
-  list-style: none;
+/* The shelf's order: Title, Author, Oldest, Newest. */
+.genre-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 1.25rem;
+}
+
+.genre-sort-label {
+  margin-right: 0.3rem;
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+@media (max-width: 600px) {
+  .genre-card {
+    padding: 1rem 1.15rem 2.9rem;
+  }
+}
+
+/* The library plan (/catalog/genres, LibraryPlan.tsx): the genres index
+   drawn like an engraved plan: thick ink walls, a doorway between rooms,
+   windows on the outer walls, a bay per family. The Hall joins the two
+   sides, with the balcony (dashed: a floor above), the stairs, the returns
+   cart and the entrance. */
+
+.plan {
+  --wall: 5px solid var(--ink);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem) minmax(0, 1fr);
+  grid-template-areas:
+    'title title title'
+    'west hall east';
+  align-items: center;
+  margin: 0.5rem 0 4rem;
+}
+
+.plan-title {
+  grid-area: title;
+  justify-self: center;
+  margin-bottom: 2.2rem;
+  padding: 0.55rem 1.8rem 0.6rem;
+  border: 3px double var(--ink);
+  text-align: center;
+}
+
+.plan-title-main {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.plan-title-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.plan-compass {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.8rem;
+  height: 2.8rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.plan-side {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-side--west {
+  grid-area: west;
+}
+
+.plan-side--east {
+  grid-area: east;
+}
+
+.plan-room {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 2rem 1rem 1.1rem;
+  border: var(--wall);
+}
+
+.plan-room + .plan-room {
+  margin-top: -5px;
+}
+
+/* The doorway between two rooms, cut through the wall they share. */
+.plan-room + .plan-room::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 2.5rem;
+  width: 3rem;
+  height: 11px;
+  background: var(--paper);
+}
+
+/* A window in the outer wall: the wall becomes two fine lines. */
+.plan-room::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 2.8rem;
+  margin-top: -1.4rem;
+  background: linear-gradient(to right, var(--ink) 0 1px, var(--paper) 1px 4px, var(--ink) 4px 5px);
+}
+
+.plan-side--west .plan-room::after {
+  left: -5px;
+}
+
+.plan-side--east .plan-room::after {
+  right: -5px;
+}
+
+.plan-room-name {
+  position: absolute;
+  top: -0.8rem;
+  left: 1rem;
+  margin: 0;
+  padding: 0 0.55rem;
+  background: var(--paper);
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.plan-bays {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.8rem;
+}
+
+.plan-bay {
+  padding: 0.55rem 0.75rem 0.6rem;
+  border: 3px double rgba(var(--ink-rgb), 0.7);
+  transition: border-color 0.15s ease;
+}
+
+.plan-bay:hover,
+.plan-bay:focus-within {
+  border-color: var(--stamp);
+}
+
+.plan-bay-name {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.plan-bay-list {
   margin: 0;
   padding: 0;
-  columns: 3 14rem;
-  column-gap: 2.5rem;
+  list-style: none;
 }
 
-.genre-index li {
+.plan-bay-list li {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px dotted rgba(var(--charcoal-rgb), var(--rule));
-  break-inside: avoid;
+  gap: 0.6rem;
+  padding: 0.12rem 0;
+  font-size: 0.95rem;
 }
 
-.genre-index a {
+.plan-bay-list--center li {
+  justify-content: center;
+}
+
+.plan-bay-list a {
   color: var(--ink);
   text-decoration: none;
 }
 
-.genre-index a:hover {
+.plan-bay-list a:hover {
   color: var(--stamp);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.genre-index-count {
+.plan-count {
   font-family: var(--font-label);
   font-variant-numeric: tabular-nums;
   color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.plan-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* The Hall: joins the two sides, with a doorway into each. */
+.plan-hall {
+  grid-area: hall;
+  position: relative;
+  z-index: 1;
+  margin: 0 -5px;
+  padding: 2rem 0.9rem 1.4rem;
+  border: var(--wall);
+  background: var(--paper);
+  text-align: center;
+}
+
+.plan-hall > .plan-room-name {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.plan-hall::before,
+.plan-hall::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 3rem;
+  margin-top: -1.5rem;
+  background: var(--paper);
+}
+
+.plan-hall::before {
+  left: -9px;
+}
+
+.plan-hall::after {
+  right: -9px;
+}
+
+/* The balcony: a floor above, so dashed, as plans draw it. */
+.plan-balcony {
+  position: relative;
+  margin: 1.2rem 0 0.4rem;
+  padding: 1.2rem 0.6rem 0.6rem;
+  border: 2px dashed rgba(var(--ink-rgb), 0.6);
+}
+
+.plan-balcony-name {
+  position: absolute;
+  top: -0.65rem;
+  left: 50%;
+  margin: 0;
+  padding: 0 0.45rem;
+  transform: translateX(-50%);
+  background: var(--paper);
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.plan-balcony-family + .plan-balcony-family {
+  margin-top: 0.5rem;
+}
+
+.plan-stairs {
+  display: block;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: 0.3rem auto 0.5rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.plan-cart {
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(var(--charcoal-rgb), 0.2);
+}
+
+.plan-cart-icon {
+  display: block;
+  width: 2.2rem;
+  height: 1.3rem;
+  margin: 0 auto 0.3rem;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* The entrance: a gap in the Hall's front wall, steps, and a way in. */
+.plan-entrance {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  padding-top: 0.95rem;
+  transform: translate(-50%, 100%);
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.plan-entrance::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 4rem;
+  height: 5px;
+  margin-left: -2rem;
+  background: var(--paper);
+}
+
+.plan-entrance::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3.4rem;
+  height: 0.7rem;
+  margin-left: -1.7rem;
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 4px);
+}
+
+.plan-entrance:hover {
+  color: var(--stamp);
+}
+
+@media (max-width: 900px) {
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'west'
+      'hall'
+      'east';
+    margin-bottom: 1rem;
+  }
+
+  .plan-compass {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .plan-hall {
+    justify-self: center;
+    width: min(18rem, 88%);
+    margin: -5px 0;
+  }
+
+  .plan-hall::before,
+  .plan-hall::after {
+    top: auto;
+    left: 50%;
+    right: auto;
+    width: 3rem;
+    height: 12px;
+    margin: 0 0 0 -1.5rem;
+  }
+
+  .plan-hall::before {
+    top: -9px;
+  }
+
+  .plan-hall::after {
+    bottom: -9px;
+  }
+
+  /* No front wall to cut on a phone: the way in sits inside the Hall. */
+  .plan-entrance {
+    position: static;
+    display: block;
+    margin-top: 0.8rem;
+    padding-top: 0;
+    transform: none;
+  }
+
+  .plan-entrance::before,
+  .plan-entrance::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-bay {
+    transition: none;
+  }
 }
 
 /* ---------- Cards ----------
@@ -5363,22 +7307,76 @@ mark {
 
 /* ---------- How to borrow (/borrow) ---------- */
 
-/* The house rules, numbered like entries in a register: call-number
-   figures in the margin, a hairline between entries. */
+/* The painting as a wide strip across the page, cropped to the mug's body,
+   the book and both biscuits (the rim goes, the handle stays). */
+.borrow-banner {
+  margin: 0 0 1.75rem;
+}
+
+.borrow-banner .painting-frame img {
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: 50% 68%;
+}
+
+/* Everything on the page sits on the centre line (except the intro under
+   the painting, which runs its full width, left-aligned): headings and
+   buttons centred; the steps, rules and questions as centred columns whose
+   lines stay left-aligned, so long sentences still read easily. */
+.borrow-page .section-heading {
+  justify-content: center;
+  text-align: center;
+}
+
+.borrow-page .subhead,
+.borrow-page .subsection > .prose {
+  text-align: center;
+}
+
+.borrow-page .subsection > .prose {
+  margin-inline: auto;
+}
+
+.borrow-page .join-steps,
+.borrow-page .borrow-rules {
+  max-width: 62ch;
+  margin-inline: auto;
+}
+
+.borrow-page .rights-pile {
+  justify-content: center;
+}
+
+.borrow-page .btn-row {
+  justify-content: center;
+}
+
+/* The intro under the banner runs the banner's full width. */
+.prose.borrow-intro {
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  .borrow-banner .painting-frame img {
+    aspect-ratio: 3 / 2;
+  }
+}
+
+/* The house rules: in no order, so a small drawing in the margin of each
+   instead of a number, with a hairline between entries. */
 .borrow-rules {
   list-style: none;
-  counter-reset: rule;
   max-width: 62ch;
   margin: 0;
   padding: 0;
 }
 
 .borrow-rules li {
-  counter-increment: rule;
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.7rem 0;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+  padding: 0.75rem 0;
   line-height: 1.65;
   border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.15);
 }
@@ -5387,36 +7385,377 @@ mark {
   border-top: 1px solid rgba(var(--charcoal-rgb), 0.15);
 }
 
-.borrow-rules li::before {
-  content: counter(rule, decimal-leading-zero);
-  font-family: var(--font-label);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
+.borrow-rules .rule-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.15rem;
   color: var(--stamp);
-  padding-top: 0.2rem;
 }
 
-/* Pennac's rights: short lines, so two columns where there's room. */
-.reader-rights {
-  columns: 2 16rem;
-  column-gap: 2.5rem;
-  max-width: 44rem;
-  margin: 1rem 0 0;
-  padding-left: 1.6rem;
-  font-style: italic;
+/* FAQs: a centred column of groups. Each group folds shut under its
+   heading, and each question opens like a dropdown, one at a time (the
+   shared name on <details>), sliding open where the browser can animate it. */
+.faq-group {
+  max-width: 62ch;
+  margin: 0 auto;
+  interpolate-size: allow-keywords;
+}
+
+.faq-group > .faq-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0;
+  font-family: var(--font-label);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stamp);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-heading::-webkit-details-marker {
+  display: none;
+}
+
+.faq-heading h3 {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.faq-group[open] > .faq-heading {
+  margin-bottom: 0.3rem;
+}
+
+.faq-group:last-of-type[open] {
+  margin-bottom: 0.4rem;
+}
+
+.faq-item {
+  interpolate-size: allow-keywords;
+  border-bottom: 1px solid rgba(var(--charcoal-rgb), 0.15);
+}
+
+.faq-group .faq-item:first-of-type {
+  border-top: 1px solid rgba(var(--charcoal-rgb), 0.15);
+}
+
+.faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron that turns when a question or a group opens. */
+.faq-item summary::after,
+.faq-heading::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.2rem;
+  border-right: 2px solid var(--stamp);
+  border-bottom: 2px solid var(--stamp);
+  transform: translateY(-0.2rem) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.faq-item[open] summary::after,
+.faq-group[open] > .faq-heading::after {
+  transform: translateY(0.1rem) rotate(-135deg);
+}
+
+.faq-item::details-content,
+.faq-group::details-content {
+  height: 0;
+  overflow: hidden;
+  transition:
+    height 0.25s ease,
+    content-visibility 0.25s allow-discrete;
+}
+
+.faq-item[open]::details-content,
+.faq-group[open]::details-content {
+  height: auto;
+}
+
+.faq-item summary:hover {
+  color: var(--stamp);
+}
+
+.faq-answer {
+  padding: 0 2rem 0.9rem 0;
+  line-height: 1.65;
+}
+
+.faq-answer p {
+  margin: 0;
+}
+
+.faq-more {
+  max-width: 62ch;
+  margin: 1.5rem auto 0;
+  text-align: center;
   line-height: 1.7;
 }
 
-.reader-rights li {
-  break-inside: avoid;
-  padding-left: 0.25rem;
+@media (prefers-reduced-motion: reduce) {
+  .faq-item summary::after,
+  .faq-heading::after,
+  .faq-item::details-content,
+  .faq-group::details-content {
+    transition: none;
+  }
 }
 
-.reader-rights li::marker {
+/* The rights pile: Pennac's ten rights as ten volumes lying flat, spines
+   out, a reader's mismatched pile that happens to hold the whole set. The
+   cloth keeps its colours in both themes, like real books; each spine has
+   gilt bands at its ends and its volume number in gilt. A book slides out
+   a little under the pointer, as if being pulled from the pile. */
+.rights-pile {
+  --gilt: #d9b86a;
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(0, 15rem);
+  align-items: end;
+  gap: 0 2rem;
+  margin: 1.25rem 0 0;
+}
+
+.rights-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rights-book {
+  --w: 90%;
+  --x: 0rem;
+  --t: 0deg;
+  --h: 2.7rem;
+  --cloth: #8c3b22;
+  --lettering: var(--gilt);
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) 1.6rem;
+  align-items: center;
+  width: clamp(16rem, var(--w), 100%);
+  min-height: var(--h);
+  margin: 0 auto -1px;
+  padding: 0.35rem 0;
+  background: var(--cloth);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -4px 5px rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(0, 0, 0, 0.3);
+  color: var(--lettering);
+  transform: translateX(var(--x)) rotate(var(--t));
+  transition: transform 0.25s ease;
+}
+
+/* The gilt bands: a pair of fine lines near each end of the spine. */
+.rights-book::before,
+.rights-book::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-left: 1px solid var(--lettering);
+  border-right: 1px solid var(--lettering);
+  opacity: 0.75;
+}
+
+.rights-book::before {
+  left: 2.15rem;
+}
+
+.rights-book::after {
+  right: 0.9rem;
+}
+
+.rights-book:hover {
+  transform: translateX(calc(var(--x) + 0.75rem)) rotate(var(--t));
+}
+
+.rights-vol {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.rights-title {
+  padding: 0 0.6rem;
+  text-align: center;
   font-family: var(--font-label);
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Each volume its own cloth, width, thickness and lie in the pile. */
+.rights-book:nth-child(1) {
+  --w: 74%;
+  --x: 1.2rem;
+  --t: -0.6deg;
+  --h: 2.5rem;
+  --cloth: #2e3a5c;
+}
+.rights-book:nth-child(2) {
+  --w: 82%;
+  --x: -0.8rem;
+  --t: 0.4deg;
+  --h: 2.4rem;
+  --cloth: #8c3b22;
+}
+.rights-book:nth-child(3) {
+  --w: 79%;
+  --x: 0.6rem;
+  --t: -0.3deg;
+  --h: 3rem;
+  --cloth: #3d5a35;
+}
+.rights-book:nth-child(4) {
+  --w: 86%;
+  --x: -1.3rem;
+  --t: 0.5deg;
+  --h: 2.6rem;
+  --cloth: #e4d3b4;
+  --lettering: #5a3d22;
+}
+.rights-book:nth-child(5) {
+  --w: 84%;
+  --x: 0.9rem;
+  --t: -0.5deg;
+  --h: 2.5rem;
+  --cloth: #6a3460;
+}
+.rights-book:nth-child(6) {
+  --w: 90%;
+  --x: -0.4rem;
+  --t: 0.3deg;
+  --h: 2.9rem;
+  --cloth: #85570f;
+}
+.rights-book:nth-child(7) {
+  --w: 88%;
+  --x: 1.1rem;
+  --t: -0.2deg;
+  --h: 2.5rem;
+  --cloth: #3b2c22;
+}
+.rights-book:nth-child(8) {
+  --w: 94%;
+  --x: -1rem;
+  --t: 0.4deg;
+  --h: 2.7rem;
+  --cloth: #2e3a5c;
+}
+.rights-book:nth-child(9) {
+  --w: 92%;
+  --x: 0.3rem;
+  --t: -0.3deg;
+  --h: 3.1rem;
+  --cloth: #6e2a17;
+}
+.rights-book:nth-child(10) {
+  --w: 100%;
+  --x: 0rem;
+  --t: 0deg;
+  --h: 2.9rem;
+  --cloth: #3d5a35;
+}
+
+/* The warning: a library notice propped against the pile, the only
+   stamp-red thing in this part of the page. */
+.rights-notice {
+  margin-bottom: 0.4rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--paper);
+  border: 3px double var(--stamp);
+  box-shadow: 3px 4px 10px rgba(0, 0, 0, 0.18);
+  transform: rotate(2.5deg);
+  transform-origin: bottom left;
   color: var(--stamp);
+}
+
+.rights-notice-label {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-stamp);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.rights-notice-text {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .rights-pile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* Less of a lean on a narrow screen, so no spine runs off the edge. */
+  .rights-book {
+    grid-template-columns: 2.2rem minmax(0, 1fr) 1.3rem;
+    transform: translateX(calc(var(--x) * 0.4)) rotate(var(--t));
+  }
+
+  .rights-book:hover {
+    transform: translateX(calc(var(--x) * 0.4 + 0.5rem)) rotate(var(--t));
+  }
+
+  .rights-book::before {
+    left: 1.8rem;
+  }
+
+  .rights-book::after {
+    right: 0.7rem;
+  }
+
+  .rights-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .rights-notice {
+    max-width: 20rem;
+    margin: 0 auto;
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* No sliding for anyone who prefers less motion: the book just sits a
+   little further out while pointed at. */
+@media (prefers-reduced-motion: reduce) {
+  .rights-book {
+    transition: none;
+  }
 }
 
 .reader-rights-figure {

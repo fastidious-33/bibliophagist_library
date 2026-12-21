@@ -14,9 +14,12 @@ export const metadata: Metadata = {
 
 // Plain views (no typed search) are kept for 12 hours, keyed by their query
 // string. A publish clears them through the same `books` tag as the list.
+// The name outlives deploys, so bump its version whenever the shape of a
+// search result changes (v2: the language filter): otherwise an answer
+// saved by the old code is handed to the new one.
 const cachedSearch = unstable_cache(
   (query: string) => searchBooks(new URLSearchParams(query)),
-  ['catalog-first-search'],
+  ['catalog-first-search-v2'],
   { tags: [BOOKS_TAG], revalidate: 43200 },
 );
 

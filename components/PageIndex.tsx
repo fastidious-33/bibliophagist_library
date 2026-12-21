@@ -37,7 +37,7 @@ const PHONE = '(max-width: 719.98px)';
  * - phones: the same list mirrored into the top-right corner (names
  *   right-aligned against a thin rule, the current one marked with a red
  *   edge), with no box behind it. It sits just below the site header
- *   while that's on screen, and below the Story's filter bar once that's
+ *   (and the literary clock strip under it) while that's on screen, and below the Story's filter bar once that's
  *   stuck. It shows for a moment when the page opens and comes back when
  *   you really scroll (a flick, or most of a screen, not the small nudges
  *   of reading); it lingers a moment after you stop, stays while touched,
@@ -97,6 +97,10 @@ export default function PageIndex({ items, phoneOnly = false }: { items: PageInd
       let top = 12;
       const header = document.querySelector('.site-header')?.getBoundingClientRect();
       if (header && header.bottom > 0) top = Math.max(top, header.bottom + CLEARANCE);
+      // The literary clock strip under the header (most pages): below its
+      // quote too while it's on screen, so the two don't print over each other.
+      const clock = document.querySelector('.literary-clock')?.getBoundingClientRect();
+      if (clock && clock.bottom > 0) top = Math.max(top, clock.bottom + CLEARANCE);
       const bar = document.querySelector('.story-bar')?.getBoundingClientRect();
       if (bar && bar.top <= 1 && bar.bottom > 0) top = Math.max(top, bar.bottom + CLEARANCE);
       nav.current?.style.setProperty('--index-top', `${Math.round(top)}px`);

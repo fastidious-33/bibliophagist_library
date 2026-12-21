@@ -18,9 +18,12 @@ const FIRST_LISTS: Record<string, { title: string; url: string; date: string }> 
   },
 };
 
+/** Regions shown as tabs up to this many; more become a dropdown. */
+const MAX_TABS = 5;
+
 /**
  * What every Book Map page shares: the banner, the title and count, the
- * All · Pune · Goa switcher, an intro, the list (`children`), and at the
+ * All · Pune · Goa switcher (a dropdown past MAX_TABS regions), an intro, the list (`children`), and at the
  * foot the credit and how recently the places were checked.
  */
 export default function MapFrame({
@@ -64,14 +67,23 @@ export default function MapFrame({
               ]
         }
       />
-      <Painting slot="map" className="map-banner" priority sizes="(max-width: 1080px) 100vw, 1080px" />
+      {/* The "All" page has its own banner (Menpes's fruit stall); each region, the Goa map. */}
+      <Painting
+        slot={active === 'all' ? 'mapAll' : 'map'}
+        className="map-banner"
+        priority
+        sizes="(max-width: 1080px) 100vw, 1080px"
+      />
 
       <div className="section-heading">
         <h1>The Book Map</h1>
         <span className="section-count">{countLabel}</span>
       </div>
 
-      {regions.length > 0 && (
+      {/* Tabs while there are few regions; past MAX_TABS, a dropdown of
+          links (opens below without JavaScript, and closes by going to the
+          region picked: keyed, so it's shut on each page). */}
+      {regions.length > 0 && regions.length <= MAX_TABS && (
         <nav className="map-regions" aria-label="Regions">
           {tabs.map((t) => (
             <Link
@@ -83,6 +95,28 @@ export default function MapFrame({
               {t.name}
             </Link>
           ))}
+        </nav>
+      )}
+      {regions.length > MAX_TABS && (
+        <nav aria-label="Regions">
+          <details key={active} className="map-regions-menu">
+            <summary>
+              Region: <span className="map-regions-current">{tabs.find((t) => t.slug === active)?.name ?? 'All'}</span>
+            </summary>
+            <ul>
+              {tabs.map((t) => (
+                <li key={t.slug}>
+                  <Link
+                    href={t.href}
+                    className={`map-regions-link${t.slug === active ? ' is-active' : ''}`}
+                    aria-current={t.slug === active ? 'page' : undefined}
+                  >
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
         </nav>
       )}
 

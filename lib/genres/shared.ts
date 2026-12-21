@@ -4,6 +4,11 @@
 // Genres ARE tags (M1-DESIGN.md): every tag gets a page except the three
 // below, which mean something else.
 
+import type { Book } from '@/lib/sanity/types';
+
+/** A book on a genre page: with the year it first appeared, for sorting. */
+export type GenreBook = Book & { year?: number };
+
 /** Wing tags. They become stamps on genres and books, not genre pages. */
 export const FICTION_TAG = 'Fiction';
 export const NON_FICTION_TAG = 'Non-Fiction';

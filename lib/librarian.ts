@@ -72,6 +72,9 @@ export const ROOMS: Room[] = [
 
 export type Ink = { src: string; width: number; height: number; alt: string };
 
+/** Both tattoos are hers. */
+export const UPASANA = { name: 'Upasana', handle: '@upasanainks', url: 'https://www.instagram.com/upasanainks/' };
+
 export const BODY_ART_INTRO = [
   'Stories have defined me my entire life, and I believe they always will. That’s why most of my body art is related to books in one way or another.',
   'I’ve long been fascinated by body art, and I want to decorate myself with the things that define me. So here are some ideas I wanted to share with you. Hopefully they inspire you too.',
@@ -88,24 +91,56 @@ export const FIRST_TATTOO = {
     'I’d promised myself I would get this tattoo with my first paycheck. I came across my soon-to-be tattoo artist on Instagram at just the right time and messaged her straight away. After our first conversation, I was sure I was getting this inked on my leg soon.',
     'Mannnn, I kid you not: it did hurt, but it was bearable. Whatever it was, it was worth it and more.',
   ],
-  artist: { name: 'Upasana', handle: '@upasanainks', url: 'https://www.instagram.com/upasanainks/' },
+  artist: UPASANA,
+  done: '2024',
   artistNote:
     'She’s not only an amazing person but a damn talented artist, with pretty good patience levels. I can’t recommend her enough!',
 };
 
-export const SECOND_TATTOO: Ink = {
-  src: '/librarian/body-art/saxophone.jpg',
-  width: 1000,
-  height: 1230,
-  alt: 'A tattoo on the leg: a saxophone player in black and grey, the bell of the saxophone filled in blue.',
+export const SECOND_TATTOO = {
+  image: {
+    src: '/librarian/body-art/saxophone.jpg',
+    width: 1000,
+    height: 1230,
+    alt: 'A tattoo on the leg: a saxophone player in black and grey, the bell of the saxophone filled in blue.',
+  } satisfies Ink,
+  text: [
+    'Music complements my every mood, and jazz is one of my favourite genres. I’ve loved the saxophone for a long time now; its pure sound resonates with me like nothing else.',
+    'I’d been planning an Alice in Wonderland tattoo, but a trip to Goa changed that. I watched this old dude play the sax live, and it was just beautiful.',
+    'I took that picture to Upasana, and she turned it into this absolutely gorgeous piece.',
+    'Someday, probably, a jazz trio will wind around my calf to keep him company. Alice can wait; she’s on the list below.',
+  ],
+  artist: UPASANA,
+  done: 'December 2025',
 };
 
-export const DREAM_INKS_INTRO = 'Potential projects, for when I save up again.';
+/**
+ * The jazz playlist linked under the saxophone: the first playlist in the
+ * Music room (Sanity) with "jazz" in its title. Rename it in Studio and the
+ * link falls back to the Music room itself.
+ */
+export const JAZZ_PLAYLIST_MATCH = /jazz/i;
+
+export const DREAM_INKS_INTRO = 'For when I save up again.';
 
 /** Described in words until there's an image that's mine to show. */
-export const DREAM_INKS: string[] = ['A little bookshelf on the ankle.'];
+export const DREAM_INKS: string[] = [
+  'A little bookshelf on the ankle.',
+  'Something from Alice in Wonderland, an utterly whacky book that defines my rabbit holes.',
+];
 
 export const BODY_ART_PS = 'P.S. If you have your own saved designs, do share them with me.';
+
+/**
+ * The ringtone, a single on its own shelf in the Music room: one Apple
+ * Music song link (an album link with ?i=<song> picks the song). Opening it
+ * plays the song's preview straight away.
+ */
+export const RINGTONE = {
+  title: 'Everybody Dances to Techno',
+  url: 'https://music.apple.com/in/album/everybody-dances-to-techno/1720685545?i=1720685548',
+  note: 'It’s what my phone plays when you call.',
+};
 
 export const SPOTIFY_PROFILE = 'https://open.spotify.com/user/31yndornxbj5fn6ibhzxlgmslv2y';
 

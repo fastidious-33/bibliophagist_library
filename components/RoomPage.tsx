@@ -22,12 +22,15 @@ export default function RoomPage({
   slot,
   intro,
   index = [],
+  aside,
   children,
 }: {
   title: string;
   slot: PaintingSlot;
   intro: string[];
   index?: PageIndexItem[];
+  /** Something to stand beside the painting, under the intro (the Music room's ringtone). */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -45,6 +48,7 @@ export default function RoomPage({
               {para}
             </p>
           ))}
+          {aside}
         </div>
       </div>
 

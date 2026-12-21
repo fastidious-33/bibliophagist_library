@@ -4,8 +4,10 @@ const isDev = process.env.NODE_ENV === 'development';
  * Where pages may load things from (Content-Security-Policy). Everything is
  * this site's own, except: book covers (Open Library, which hands most of
  * them to the Internet Archive, and Studio uploads on Sanity's CDN); and
- * Vercel Analytics in dev (on Vercel it's served from this site). A cover
- * from any other site shows blank until its host is added to img-src.
+ * Vercel Analytics in dev (on Vercel it's served from this site); and Apple
+ * Music's player, the only site allowed in a frame (the Music room's record
+ * pop-up, app/librarian/music/RecordPlayer.tsx). A cover from any other site
+ * shows blank until its host is added to img-src.
  *
  * 'unsafe-inline' scripts: Next's own page data and the theme script in
  * app/layout.tsx. The stricter nonce version would make every page render
@@ -20,6 +22,9 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://covers.openlibrary.org https://archive.org https://*.archive.org https://cdn.sanity.io",
   "font-src 'self'",
   "connect-src 'self' https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  'frame-src https://embed.music.apple.com',
+  // The Music room's 30-second song previews (lib/music-links.ts).
+  'media-src https://audio-ssl.itunes.apple.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

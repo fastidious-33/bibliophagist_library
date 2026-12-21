@@ -6,7 +6,18 @@ import BookCard from '@/components/BookCard';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE, CATALOG, GENRES } from '@/components/Breadcrumbs';
 import PageIndex from '@/components/PageIndex';
-import { LIBRARIANS_PICK_TAG, WING_LABEL, genreSlug, getBooksByTag, getGenreBySlug, getGenres } from '@/lib/genres';
+import {
+  LIBRARIANS_PICK_TAG,
+  WING_LABEL,
+  genreFacts,
+  genreSlug,
+  getBooksByTag,
+  getGenreBySlug,
+  getGenres,
+  type Genre,
+  type GenreBook,
+} from '@/lib/genres';
+import { OTHER_FAMILY, familyOf } from '@/lib/genres/families';
 import { GENRE_CONTENT, defaultPaintingSlot } from '@/lib/genres/content';
 import GenreBooksList from './GenreBooksList';
 
@@ -41,6 +52,58 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   };
 }
 
+/** "Fiction · Literary": each wing the genre sits in, with its family there. */
+function cardHeadings(genre: Genre): string[] {
+  return genre.stamps.map((wing) => `${WING_LABEL[wing]} · ${familyOf(wing, genre.tag)?.name ?? OTHER_FAMILY}`);
+}
+
+/**
+ * The genre as a card from a library's card catalogue: its wings and
+ * families along the top, a red rule, the name, what's on the shelf
+ * (worked out from the books), "See also" for the genres most often
+ * shelved with it, and the hole the drawer's rod runs through.
+ */
+function GenreCard({ genre, books }: { genre: Genre; books: GenreBook[] }) {
+  const facts = genreFacts(books);
+  const headings = cardHeadings(genre);
+  const counts = [
+    `${books.length} ${books.length === 1 ? 'book' : 'books'}`,
+    facts.authors > 0 && `${facts.authors} ${facts.authors === 1 ? 'author' : 'authors'}`,
+    facts.years && (facts.years[0] === facts.years[1] ? `${facts.years[0]}` : `${facts.years[0]}–${facts.years[1]}`),
+  ].filter(Boolean);
+
+  return (
+    <article className="genre-card" aria-labelledby="genre-card-name">
+      {headings.length > 0 && <p className="genre-card-head">{headings.join('  /  ')}</p>}
+      <h1 id="genre-card-name" className="genre-card-name">
+        {genre.tag}
+      </h1>
+      <p className="genre-card-line">{counts.join(' · ')}</p>
+      {facts.languages.length > 0 && <p className="genre-card-line">In {facts.languages.join(', ')}</p>}
+      {facts.topAuthor && (
+        <p className="genre-card-line">
+          Most on the shelf: {facts.topAuthor.name} ({facts.topAuthor.count})
+        </p>
+      )}
+      {genre.related.length > 0 && (
+        <nav className="genre-card-see" aria-labelledby="shelved-with">
+          <h2 id="shelved-with" className="genre-card-see-label">
+            See also
+          </h2>
+          <ul>
+            {genre.related.map((tag) => (
+              <li key={tag}>
+                <Link href={`/catalog/genres/${genreSlug(tag)}`}>{tag}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <span className="genre-card-hole" aria-hidden="true" />
+    </article>
+  );
+}
+
 export default async function GenrePage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params;
   const genre = await getGenreBySlug(slug);
@@ -62,43 +125,12 @@ export default async function GenrePage(props: { params: Promise<{ slug: string 
         />
 
         <div>
-          {genre.stamps.length > 0 && (
-            <div className="stamp-row">
-              {genre.stamps.map((wing) => (
-                <span key={wing} className={`status-stamp${wing === 'non-fiction' ? ' status-stamp--muted' : ''}`}>
-                  {WING_LABEL[wing]}
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="section-heading">
-            <h1>{genre.tag}</h1>
-            <span className="section-count">
-              {books.length} {books.length === 1 ? 'book' : 'books'}
-            </span>
-          </div>
-
+          <GenreCard genre={genre} books={books} />
           {content?.intro?.map((para, i) => (
-            <p key={i} className="prose prose-lg">
+            <p key={i} className="prose prose-lg genre-intro">
               {para}
             </p>
           ))}
-
-          {genre.related.length > 0 && (
-            <nav className="genre-related" aria-label="Related genres">
-              <h2 id="shelved-with" className="eyebrow-label">
-                Often shelved with
-              </h2>
-              <div className="book-theme-tags">
-                {genre.related.map((tag) => (
-                  <Link key={tag} href={`/catalog/genres/${genreSlug(tag)}`} className="book-theme-tag">
-                    {tag}
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          )}
         </div>
       </div>
 
@@ -106,7 +138,7 @@ export default async function GenrePage(props: { params: Promise<{ slug: string 
       <PageIndex
         phoneOnly
         items={[
-          ...(genre.related.length > 0 ? [{ id: 'shelved-with', label: 'Often shelved with' }] : []),
+          ...(genre.related.length > 0 ? [{ id: 'shelved-with', label: 'See also' }] : []),
           ...(picks.length > 0 ? [{ id: 'genre-picks', label: 'Librarian’s picks' }] : []),
           { id: 'on-the-shelf', label: 'On the shelf' },
         ]}

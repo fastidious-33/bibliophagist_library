@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
 import { PAINTINGS, type Painting } from '@/lib/paintings';
+import { COVERS } from '@/lib/music-covers';
 
 export const metadata: Metadata = {
   title: 'Sources',
@@ -33,7 +34,10 @@ export default function SourcesPage() {
         </p>
 
         <h2 className="subhead">Paintings</h2>
-        <p>Every painting on the site is in the public domain, from these collections.</p>
+        <p>
+          Every painting on the site is in the public domain, from these collections. Where the copy used was made by
+          someone who asks for credit, they&rsquo;re named beside it.
+        </p>
         {collections.map(({ name, terms, paintings }) => (
           <div key={name} className="sources-group">
             <h3>
@@ -46,11 +50,35 @@ export default function SourcesPage() {
                     <cite>{p.title}</cite>
                   </Out>
                   , {p.artist}, {p.year}
+                  {p.credit && (
+                    <>
+                      {' '}
+                      &middot; <Out href={p.credit.url}>{p.credit.text}</Out>,{' '}
+                      <Out href={p.credit.licenceUrl}>{p.credit.licence}</Out>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
           </div>
         ))}
+
+        <div className="sources-group">
+          <h3>
+            Record covers in the Music room{' '}
+            <span className="sources-terms">&middot; public domain, via Wikimedia Commons</span>
+          </h3>
+          <ul>
+            {COVERS.map((c) => (
+              <li key={c.src}>
+                <Out href={c.sourceUrl}>
+                  <cite>{c.title}</cite>
+                </Out>
+                , {c.artist}, {c.year}
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <h2 className="subhead">Textures and photographs</h2>
         <ul>
@@ -62,6 +90,11 @@ export default function SourcesPage() {
           <li>
             &ldquo;Antique books and encyclopedias&rdquo;, a photograph by Annie Spratt (CC0, via{' '}
             <Out href="https://commons.wikimedia.org/">Wikimedia Commons</Out>): the books in the secret bookshelf.
+          </li>
+          <li>
+            &ldquo;Old paper&rdquo; (public domain, via{' '}
+            <Out href="https://commons.wikimedia.org/wiki/File:Old_paper1.jpg">Wikimedia Commons</Out>): the aged page
+            that each place on the Book Map opens on.
           </li>
         </ul>
 

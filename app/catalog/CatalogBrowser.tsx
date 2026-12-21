@@ -116,14 +116,17 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
   // their most-common-first order — the sort is stable.
   // Worked out once per answer from the search, not on every keystroke in
   // the search box; with steady handlers, the filters (memo) skip redrawing.
+  // A list missing from the answer (one saved before that filter existed)
+  // counts as empty, so an old answer can't break the page.
   const { tagOptions, seriesOptions, languageOptions, bandOptions } = useMemo(() => {
-    const bands = new Set(data.options.bands);
+    const options: Partial<BooksSearchResponse['options']> = data.options ?? {};
+    const bands = new Set(options.bands ?? []);
     return {
-      tagOptions: [...data.options.tags]
+      tagOptions: [...(options.tags ?? [])]
         .sort((a, b) => Number(b === LIBRARIANS_PICK_TAG) - Number(a === LIBRARIANS_PICK_TAG))
         .map((v): FilterOption => ({ value: v, label: v })),
-      seriesOptions: data.options.series.map((v): FilterOption => ({ value: v, label: v })),
-      languageOptions: data.options.language.map((v): FilterOption => ({ value: v, label: v })),
+      seriesOptions: (options.series ?? []).map((v): FilterOption => ({ value: v, label: v })),
+      languageOptions: (options.language ?? []).map((v): FilterOption => ({ value: v, label: v })),
       bandOptions: YEAR_BANDS.filter((b) => bands.has(b.id)).map((b): FilterOption => ({
         value: b.id,
         label: b.label,

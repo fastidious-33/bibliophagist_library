@@ -250,8 +250,8 @@ can move to its own repo); its styles are the "Literary clock" blocks in
 | `/browse` | Every way into the library: how to borrow, search, genres, Librarian's Picks, the story of the shelves |
 | `/catalog` | Searchable, filterable catalog, with a genre shelf that filters in place |
 | `/catalog/[slug]` | Book detail |
-| `/catalog/genres` | All genres (tags), grouped Fiction / Non-Fiction / Both |
-| `/catalog/genres/[slug]` | One genre: its books, picks and related genres. ISR, static params from the tags |
+| `/catalog/genres` | All genres (tags), drawn as a floor plan of the library: rooms of families, the Hall (both sides), the balcony, the returns cart |
+| `/catalog/genres/[slug]` | One genre: its catalogue card (facts, See also), picks and books (sortable). ISR, static params from the tags |
 | `/catalog/random` | Redirects to a random book. Always dynamic |
 | `/borrow` | How to borrow, the rules, the rights of the reader |
 | `/account` | A member's card and tabs: Books · Wishlist · Waitlist · Payments · Details (+ Map for keepers). The wishlist (books saved from their pages, up to 50, `lib/wishlist.ts`) offers Request it now or Join the waitlist, either of which takes the book off; the librarian sees only "On N wishlists" on a book's page. Never cached |
@@ -450,8 +450,10 @@ shelves, dates, and genres, so every new book needs its tags added in
 Studio. Series markers in titles ("(Mistborn, #3)") move into the Series
 field; format junk ("[Paperback] …") is cut off.
 
-New genre tags show as **Other** on the Story's wheel until they're added
-to a family in `lib/genres/families.ts`.
+New genre tags show as **Other** on the Story's wheel, and on the returns
+cart in the genres index's floor plan, until they're added to a family in
+`lib/genres/families.ts`. The plan's rooms (which families share a room)
+are the `ROOMS` list in the same file.
 
 ---
 
@@ -504,8 +506,11 @@ Things that look wrong but are deliberate:
   lever book cut from it). The bookcase's lever and shelf-front positions in
   `globals.css` are measured from that image; re-cropping it means
   re-measuring them.
-- **Prototypes** — earlier door designs are archived outside the repo, in
-  `bibliophagist_library/prototypes/home-doors/`, with restore steps.
+- **Prototypes** — earlier designs are archived outside the repo, with
+  restore steps: the home page doors in
+  `bibliophagist_library/prototypes/home-doors/`, and the Music room's
+  turntable and gatefold pop-ups (the gramophone won) in
+  `bibliophagist_library/prototypes/music-player/`.
 
 ## Working on this
 
@@ -527,7 +532,25 @@ Things that look wrong but are deliberate:
 - **Security headers** are set in `next.config.js` (`contentSecurityPolicy`).
   Pages may load only from this site plus a short list: book covers from
   Open Library (and the Internet Archive, where it keeps them) and Sanity's
-  CDN. No other site may be shown in a frame. **Adding covers, images,
+  CDN. The only site that may be shown in a frame is Apple Music's player
+  (`embed.music.apple.com`), in the Music room's record pop-up; adding
+  Spotify's means adding its host to `frame-src` and `PLAYABLE` in
+  `lib/music-links.ts`. Audio may come only from Apple's preview server
+  (`audio-ssl.itunes.apple.com`, `media-src`): the Music room's previews.
+- **Music room previews:** in Studio, a playlist's **Preview songs (Music
+  room)** takes Apple Music song links (Share → Copy Link on a song). When a
+  record opens on `/librarian/music`, one of them, picked at random, plays
+  Apple's 30-second preview, with Pause and Play in the pop-up. The site
+  looks the previews up with Apple's free iTunes lookup (no key), on the
+  server, cached for a day. A record without songs opens silently.
+- **Music room covers:** each playlist's record stands in a sleeve with a
+  public-domain painting as its cover, listed in `lib/music-covers.ts`
+  (matched by the playlist's name in Studio, or its link) and credited on
+  the Sources page. To give a playlist a cover: crop the painting square,
+  save it at 700px in `public/covers/` (keep the original in
+  `assets/covers/`, outside git), and add an entry. Without one, a playlist
+  gets a designed cover in its shelf's colour. Renaming a playlist in
+  Studio means renaming its entry's `match` too. **Adding covers, images,
   embeds or scripts from a new site?** Add its host there, or it quietly
   won't load; the browser console names what was blocked.
 

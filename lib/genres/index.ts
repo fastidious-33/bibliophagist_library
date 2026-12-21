@@ -1,9 +1,8 @@
 import { cache } from 'react';
 import { sanityClient, isSanityConfigured } from '@/lib/sanity/client';
 import { PLACEHOLDER_BOOKS } from '@/lib/sanity/placeholder-books';
-import type { Book } from '@/lib/sanity/types';
 import { getAllBooks } from '@/lib/search/sanity';
-import { FICTION_TAG, NON_FICTION_TAG, genreSlug, isGenreTag, stampsFor, type Wing } from './shared';
+import { FICTION_TAG, NON_FICTION_TAG, genreSlug, isGenreTag, stampsFor, type GenreBook, type Wing } from './shared';
 
 export * from './shared';
 
@@ -86,7 +85,7 @@ export const getGenreBySlug = cache(async (slug: string): Promise<Genre | undefi
  * Every book carrying `tag`, title order. Throws on a Sanity failure so the
  * genre page shows its error boundary (a 5xx) instead of an empty genre.
  */
-export async function getBooksByTag(tag: string): Promise<Book[]> {
+export async function getBooksByTag(tag: string): Promise<GenreBook[]> {
   const lower = tag.toLowerCase();
   if (!isSanityConfigured || !sanityClient) {
     return PLACEHOLDER_BOOKS.filter((b) => toArray(b.tags).some((t) => t.toLowerCase() === lower));
@@ -103,5 +102,42 @@ export async function getBooksByTag(tag: string): Promise<Book[]> {
       author: b.author,
       tags: b.tags,
       coverUrl: b.coverUrl,
+      language: b.language,
+      year: b.year,
     }));
+}
+
+/** What a genre's catalogue card says about its books (the genre page). */
+export interface GenreFacts {
+  authors: number;
+  /** The earliest and latest years the books first appeared, if any have one. */
+  years?: [number, number];
+  /** Languages on the shelf, most books first. */
+  languages: string[];
+  /** The author with the most books here, when that's more than one. */
+  topAuthor?: { name: string; count: number };
+}
+
+export function genreFacts(books: GenreBook[]): GenreFacts {
+  const authors = new Map<string, { name: string; count: number }>();
+  const languages = new Map<string, number>();
+  const years: number[] = [];
+  for (const book of books) {
+    const name = book.author?.trim();
+    if (name) {
+      const key = name.toLowerCase();
+      const seen = authors.get(key) ?? { name, count: 0 };
+      seen.count++;
+      authors.set(key, seen);
+    }
+    if (book.language) languages.set(book.language, (languages.get(book.language) ?? 0) + 1);
+    if (book.year) years.push(book.year);
+  }
+  const top = [...authors.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
+  return {
+    authors: authors.size,
+    years: years.length > 0 ? [Math.min(...years), Math.max(...years)] : undefined,
+    languages: [...languages].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l),
+    topAuthor: top && top.count > 1 ? top : undefined,
+  };
 }
