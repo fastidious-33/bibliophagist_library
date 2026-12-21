@@ -116,20 +116,21 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
       ? member
       : null;
   const wishes = viewer?.kind === 'librarian' ? (viewer.wishes[bookId] ?? 0) : 0;
-  // Sits beside Request / Join the waitlist, in the same row.
-  const wish =
-    wisher && book ? (
-      <WishToggle
-        bookId={bookId}
-        saved={Boolean(wisher.wished[bookId])}
-        full={wisher.wishlistCount >= wisher.wishlistLimit}
-        max={wisher.wishlistLimit}
-      />
-    ) : null;
 
   return (
     <div className="borrow-panel">
-      {book && <Availability book={book} />}
+      {/* The badge, and "Save for later" on the same line. */}
+      <div className="borrow-status">
+        {book && <Availability book={book} />}
+        {wisher && book && (
+          <SaveForLater
+            bookId={bookId}
+            saved={Boolean(wisher.wished[bookId])}
+            full={wisher.wishlistCount >= wisher.wishlistLimit}
+            max={wisher.wishlistLimit}
+          />
+        )}
+      </div>
       {waitlist ? (
         <WaitlistArea
           bookId={bookId}
@@ -137,11 +138,9 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
           count={waitlist.waitlists}
           max={waitlist.waitlistLimit}
           onChange={reload}
-          wish={wish}
         />
       ) : (
-        viewer &&
-        book && <RequestArea bookId={bookId} available={book.available} viewer={viewer} onSent={reload} wish={wish} />
+        viewer && book && <RequestArea bookId={bookId} available={book.available} viewer={viewer} onSent={reload} />
       )}
       {wishes > 0 && <p className="borrow-why">On {wishes === 1 ? '1 wishlist' : `${wishes} wishlists`}.</p>}
     </div>
@@ -149,43 +148,33 @@ export default function BorrowPanel({ bookId }: { bookId: string }) {
 }
 
 /**
- * The row under the badge: the main button (Request this book, Join the
- * waitlist) and the wishlist toggle side by side, wrapping on phones. Notes
- * and errors inside it take a line of their own. Nothing when both are empty.
- */
-function ActionRow({ primary, wish }: { primary?: ReactNode; wish: ReactNode }) {
-  if (!primary && !wish) return null;
-  return (
-    <div className="borrow-actions">
-      {primary}
-      {wish}
-    </div>
-  );
-}
-
-/**
- * "Add to wishlist" / "On your wishlist": one button with a bookmark
- * ribbon, filled once saved; tapping it again takes the book off. The
- * label says which, for screen readers too. The list itself is on the
+ * "Save for later" beside the availability badge, in the badge's own boxed
+ * label style (with a ribbon), so the two read as one line. Once saved,
+ * the box fills: "Saved" (tap again to take it off), with "See it" for the
  * account's Wishlist tab. The server checks again.
  *
- * A tap is one request: the button already knows its new state, so the
- * panel isn't asked again (the "list full" note can be a tap behind if
- * they save from two tabs at once; the server still enforces the cap).
+ * A tap is one request: it keeps the state it set, and the panel isn't
+ * asked again (the "full" note can be a tap behind across two tabs; the
+ * server still enforces the cap).
  */
-function WishToggle({ bookId, saved, full, max }: { bookId: string; saved: boolean; full: boolean; max: number }) {
+function SaveForLater({ bookId, saved, full, max }: { bookId: string; saved: boolean; full: boolean; max: number }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  // What the last tap did: the state from here on (the panel isn't re-asked).
+  // What the last tap did: the state from here on.
   const [tapped, setTapped] = useState<boolean | null>(null);
   const on = tapped ?? saved;
 
+  const seeIt = (
+    <Link href="/account?tab=wishlist" className="borrow-save-link">
+      See it
+    </Link>
+  );
+
   if (!on && full) {
     return (
-      <p className="borrow-why borrow-note">
-        Your wishlist has {max} books, the most. Remove one on <Link href="/account?tab=wishlist">your account</Link> to
-        add this.
-      </p>
+      <span className="borrow-save is-full">
+        <span className="borrow-save-label">Wishlist full ({max})</span> {seeIt}
+      </span>
     );
   }
 
@@ -205,29 +194,31 @@ function WishToggle({ bookId, saved, full, max }: { bookId: string; saved: boole
     });
 
   return (
-    <>
-      <button type="button" className="btn btn-secondary borrow-wish" disabled={pending} onClick={toggle}>
+    <span className={`borrow-save${on ? ' is-saved' : ''}`}>
+      <button
+        type="button"
+        className="borrow-save-label borrow-save-button"
+        disabled={pending}
+        onClick={toggle}
+        aria-label={on && !pending ? 'Saved to your wishlist. Tap to take it off.' : undefined}
+      >
         <RibbonIcon filled={on} />
-        {pending ? (on ? 'Removing…' : 'Adding…') : on ? 'On your wishlist' : 'Add to wishlist'}
+        {pending ? (on ? 'Removing…' : 'Saving…') : on ? 'Saved' : 'Save for later'}
       </button>
-      {on && (
-        <p className="borrow-note">
-          <Link href="/account?tab=wishlist">See your wishlist</Link>
-        </p>
-      )}
+      {on && !pending && seeIt}
       {error && (
-        <p className="member-error borrow-note" role="alert">
+        <span className="member-error borrow-save-error" role="alert">
           {error}
-        </p>
+        </span>
       )}
-    </>
+    </span>
   );
 }
 
-/** A bookmark ribbon: an outline to add, filled once the book is saved. */
+/** A bookmark ribbon: an outline to save, filled once saved. */
 function RibbonIcon({ filled }: { filled: boolean }) {
   return (
-    <svg className="borrow-wish-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg className="borrow-save-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path
         d="M6.5 3.5h11v17l-5.5-4.2-5.5 4.2z"
         fill={filled ? 'currentColor' : 'none'}
@@ -249,14 +240,12 @@ function WaitlistArea({
   count,
   max,
   onChange,
-  wish,
 }: {
   bookId: string;
   place: number | undefined;
   count: number;
   max: number;
   onChange: () => void;
-  wish: ReactNode;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -291,7 +280,6 @@ function WaitlistArea({
           It&rsquo;s on loan. You&rsquo;re on {max} waitlists, the most at once: leave one on{' '}
           <Link href="/account?tab=waitlist">your account</Link> to join this one.
         </p>
-        <ActionRow wish={wish} />
       </>
     );
   }
@@ -301,25 +289,20 @@ function WaitlistArea({
       <p className="borrow-why">
         It&rsquo;s on loan. Join the waitlist and I&rsquo;ll set it aside for you when it&rsquo;s your turn.
       </p>
-      <ActionRow
-        primary={
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                const result = await joinWaitlist(bookId);
-                if (result.status === 'error') setError(result.message ?? 'That didn’t work. Try again.');
-                else onChange();
-              })
-            }
-          >
-            {pending ? 'Joining…' : 'Join the waitlist'}
-          </button>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            const result = await joinWaitlist(bookId);
+            if (result.status === 'error') setError(result.message ?? 'That didn’t work. Try again.');
+            else onChange();
+          })
         }
-        wish={wish}
-      />
+      >
+        {pending ? 'Joining…' : 'Join the waitlist'}
+      </button>
       {error && (
         <p className="member-error" role="alert">
           {error}
@@ -390,13 +373,11 @@ function RequestArea({
   available,
   viewer,
   onSent,
-  wish,
 }: {
   bookId: string;
   available: boolean;
   viewer: Viewer;
   onSent: () => void;
-  wish: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
@@ -411,33 +392,25 @@ function RequestArea({
   }
 
   const reason = whyNot(viewer, bookId, available);
-  if (reason === '') return <ActionRow wish={wish} />;
+  if (reason === '') return null;
   if (reason !== null) {
     return (
       <>
         <p className="borrow-why">{reason}</p>
-        <ActionRow wish={wish} />
       </>
     );
   }
 
   if (!open) {
     return (
-      <ActionRow
-        primary={
-          <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-            Request this book
-          </button>
-        }
-        wish={wish}
-      />
+      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+        Request this book
+      </button>
     );
   }
 
-  // The form keeps the full width; the toggle stays above it.
   return (
     <>
-      <ActionRow wish={wish} />
       <RequestForm
         bookId={bookId}
         onSent={() => {

@@ -5,7 +5,6 @@ import { getBookBySlug } from '@/lib/sanity';
 import { getRecentBookSlugs } from '@/lib/sanity/queries';
 import Image from 'next/image';
 import { COVER_WIDTH, coverSrc } from '@/lib/covers';
-import RandomBookLink from '@/components/RandomBookLink';
 import BorrowPanel from '@/components/BorrowPanel';
 import { isAuthConfigured } from '@/lib/auth/server';
 import Breadcrumbs, { BROWSE, CATALOG } from '@/components/Breadcrumbs';
@@ -124,7 +123,17 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
               </Link>
             </p>
           )}
-          {imprint && <p className="book-detail-imprint">{imprint}</p>}
+          {(imprint || book.link) && (
+            <p className="book-detail-imprint">
+              {imprint}
+              {imprint && book.link && ' · '}
+              {book.link && (
+                <a href={book.link} target="_blank" rel="noopener noreferrer" className="read-link">
+                  Find this book &rarr;
+                </a>
+              )}
+            </p>
+          )}
           {isPick && <p className="book-detail-pick">A librarian&rsquo;s pick</p>}
 
           {book.description && <p className="prose prose-lg">{book.description}</p>}
@@ -156,21 +165,18 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
             </div>
           )}
 
-          <div id="borrow-it">
+          <div id="borrow-it" className="borrow-it">
             {/* M3: availability, "Request this book" and the waitlist, fetched
                 in the browser for signed-in people, so this page stays cached
                 for everyone. Not shown on a deployment without sign-in. */}
             {isAuthConfigured && <BorrowPanel bookId={book._id} />}
-            <div className="btn-row borrow-links">
-              <Link href="/borrow" className="btn btn-secondary">
-                How borrowing works
+            {/* Part of the same step: just under Request / Join the
+                waitlist (or the message), for everyone. */}
+            <p className="borrow-how">
+              <Link href="/borrow" className="read-link">
+                How borrowing works &rarr;
               </Link>
-              {book.link && (
-                <a href={book.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-                  Find this book &rarr;
-                </a>
-              )}
-            </div>
+            </p>
           </div>
         </div>
       </div>
@@ -180,7 +186,6 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
           <Link href="/catalog" className="btn btn-secondary">
             &larr; Back to the catalog
           </Link>
-          <RandomBookLink className="btn btn-secondary" />
         </div>
       </div>
     </section>

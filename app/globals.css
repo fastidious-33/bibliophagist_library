@@ -8250,33 +8250,115 @@ mark {
   margin: 0 0 1rem;
 }
 
-/* Request this book (or Join the waitlist) and the wishlist toggle, side by
-   side; they wrap on phones. A note or error in the row takes its own line. */
-.borrow-actions {
+/* The availability badge and "Save for later" on one line (wrapping on
+   phones). The badge's own margin moves to the line. */
+.borrow-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 1rem;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.9rem;
 }
 
-.borrow-actions > .borrow-note {
-  flex-basis: 100%;
+.borrow-status .availability {
   margin: 0;
-  font-size: 0.9rem;
 }
 
-/* The wishlist toggle: a ribbon before the label, filled once saved. */
-.borrow-wish {
+/* "Save for later": the availability badge's boxed label (same type, size
+   and border), in the stamp colour so it reads as tappable; the box fills
+   on hover, and stays filled once saved ("Saved", with "See it" after). */
+.borrow-save {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+}
+
+.borrow-save-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  line-height: inherit;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.55rem;
+  border: 1.5px solid currentColor;
+  background: none;
+  color: var(--stamp);
 }
 
-.borrow-wish-icon {
+.borrow-save-button {
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.borrow-save-button:hover,
+.borrow-save.is-saved .borrow-save-button {
+  background: var(--stamp);
+  color: var(--paper);
+  border-color: var(--stamp);
+}
+
+.borrow-save-button:disabled {
+  cursor: progress;
+}
+
+/* Full: the same box, dimmed and not a button. */
+.borrow-save.is-full .borrow-save-label {
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.borrow-save-icon {
   flex: none;
   width: 1.1em;
   height: 1.1em;
+}
+
+.borrow-save-link {
+  font-size: 0.9rem;
+  color: var(--stamp);
+}
+
+.borrow-save-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+/* The borrow area on a book page: "How borrowing works →" just under
+   Request / Join the waitlist, as part of the same step; a little more
+   room between the badge line and the button. */
+.borrow-it .borrow-panel {
+  margin-bottom: 0.5rem;
+}
+
+.borrow-it .borrow-panel > .btn {
+  margin-bottom: 0;
+}
+
+.borrow-it .borrow-status {
+  margin-bottom: 1.1rem;
+}
+
+/* Its main buttons (Request this book, Join the waitlist, Send request)
+   in the stamp colour, matching Save for later and the links, rather than
+   the site-wide ink fill. */
+.borrow-it .btn-primary {
+  background: var(--stamp);
+  border-color: var(--stamp);
+  color: var(--paper);
+}
+
+.borrow-how {
+  margin: 0 0 1rem;
+}
+
+.borrow-how .read-link {
+  font-size: 0.9rem;
 }
 
 .borrow-form {
