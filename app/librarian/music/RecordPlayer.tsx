@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Entry } from '@/lib/sanity/content';
 import { PLAYABLE, musicLink, type Preview } from '@/lib/music-links';
 import RecordLabel from './RecordLabel';
+import { coverFor } from '@/lib/music-covers';
 import Gramophone from './Gramophone';
 
 /**
@@ -102,6 +103,7 @@ export default function RecordPlayer({
                 />
               </span>
             }
+            cover={coverFor(playing.entry)?.src ?? null}
             playing={sound?.state === 'playing'}
             startLabel={startLabel}
             onToggle={onToggle}
