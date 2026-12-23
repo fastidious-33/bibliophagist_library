@@ -47,6 +47,14 @@ export const COVERS: Cover[] = [
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Doremefasolasido.jpg',
   },
   {
+    match: 'Some rock',
+    src: '/covers/roerich-himalayas-sikkim.jpg',
+    title: 'Himalayas, Sikkim',
+    artist: 'Nicholas Roerich',
+    year: 'c. 1928–29',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Nicholas_Roerich_-_Himalayas,_Sikkim.jpg',
+  },
+  {
     match: RINGTONE.url,
     src: '/covers/af-klint-buddhas-standpoint.jpg',
     title: 'Buddha’s Standpoint in the Earthly Life, No. 3a',

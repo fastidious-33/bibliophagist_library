@@ -151,7 +151,12 @@ export const SPOTIFY_PROFILE = 'https://open.spotify.com/user/31yndornxbj5fn6ibh
 
 const TSBC_SITE = 'https://tsbc-website-eta.vercel.app';
 
-/** The club's own links (not the librarian's: those are CONTACT in lib/site.ts). */
+/**
+ * The club's own links (not the librarian's: those are CONTACT in lib/site.ts).
+ * `site`, `events` and `team` (and the initiatives' `url`s below) aren't
+ * linked from the TSBC room while the TSBC site is a work in progress
+ * (2026-12-23); kept here to link again once it's live.
+ */
 export const TSBC = {
   site: TSBC_SITE,
   events: `${TSBC_SITE}/events`,
@@ -163,9 +168,10 @@ export const TSBC = {
   email: 'thesaturdaybookcommunity@gmail.com',
 };
 
+/** "Who we are", in the club's own words (the TSBC site's About page), then mine. */
 export const TSBC_INTRO = [
+  'We’re a social group of readers, simply put. We want to create a space where people can join in, interact with fellow readers, and geek out to their heart’s content — growing a reading community in Pune and reviving a declining habit, one Sunday at a time.',
   'I co-founded it with Tanmay and Prathamesh in January 2024.',
-  'The Saturday Book Community is a reading group in Pune. We meet one theme at a time, and keep a catalog of the books we recommend.',
 ];
 
 /** "How it started": a few lines, then a link to the full origin story. */
@@ -174,27 +180,29 @@ export const TSBC_ORIGIN = [
   'Those afternoons made us want a meetup that was all about books, so we started one: the first Books’ Maska, named after bun maska.',
 ];
 
-/** What we run: one line each, linking to the initiative's page on the TSBC site. */
+/** What we run, as the TSBC site's About page puts it. Each `url` is its page there (not linked for now: see TSBC). */
 export const TSBC_INITIATIVES = [
   {
     title: 'Books’ Maska',
     url: `${TSBC_SITE}/initiatives/books-maska`,
     blurb:
-      'Our monthly meetup, usually on a Sunday, 4–6 PM: one theme to talk around, a book swap every couple of months, and a themed bookmark to take home.',
+      'Monthly, Sundays 4–6 PM. Our flagship meetup. Each month we pick a theme and gather to talk about books that fit it, with a book swap every couple of months and a themed bookmark to take home.',
   },
   {
     title: 'BOTQ: Book of the Quarter',
     url: `${TSBC_SITE}/initiatives/botq`,
-    blurb: 'One book each quarter, picked by a poll.',
+    blurb:
+      'We pick our next quarterly read together, voted on by the community over social media, then read and discuss it as a group.',
   },
   {
     title: 'Misc Art',
     url: `${TSBC_SITE}/initiatives/misc-art`,
-    blurb: 'Art swaps and crafts.',
+    blurb:
+      'Hobbies and creative outlets beyond literature: art swaps, crafts, and anything else worth making time for.',
   },
   {
     title: 'Group Outings',
     url: `${TSBC_SITE}/initiatives/group-outings`,
-    blurb: 'Galleries, museums and trips around the city.',
+    blurb: 'Visits to art galleries, museums, and anything else interesting happening around the city.',
   },
 ];

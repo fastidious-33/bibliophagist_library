@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE } from '@/components/Breadcrumbs';
-import { glance } from '@/lib/story';
+import { glance, storyGenres } from '@/lib/story';
 import { getStoryData } from '@/lib/story-server';
 import { storyView } from '@/lib/story-view';
 import Story from './Story';
@@ -17,10 +17,14 @@ export const metadata: Metadata = {
 // refreshes on publish; this is only the safety net.
 export const revalidate = 86400;
 
-// Chapter 1's paragraph. A DRAFT for you to rewrite in your own voice; the
-// other chapters' lines are generated from the data (commentary() in lib/story.ts).
-const INTRO =
-  'A library gathered one book at a time ends up with a shape nobody planned. This is the shape of this one: what the shelves hold, who wrote it, when, and at what length. Pick a wing or a genre in the wheel below, and the rest of the story retells itself for it.';
+// Chapter 1: the librarian's own story of the shelves. The genre count is
+// the wheel's (storyGenres in lib/story.ts), so it keeps up with the
+// catalog; the other chapters' lines are generated from the data
+// (commentary() in lib/story.ts).
+const INTRO_START =
+  'My reading journey started when I was about ten. My mom read Enid Blyton to me at first; then I started on my own, with the Famous Five and the Hardy Boys, and I haven’t stopped since.';
+const INTRO_END =
+  'Relatives gave me vouchers for Crossword and Landmark, and every year my grandfather took me to the Strand Book Stall. Now it’s usually just me, scouring the city for raddiwalas and second-hand bookshops, and discovering the city and its community spots along the way.';
 
 const number = (n: number) => n.toLocaleString('en-GB');
 const plural = (n: number, word: string, many = `${word}s`) => `${number(n)} ${n === 1 ? word : many}`;
@@ -38,6 +42,7 @@ export default async function StoryPage() {
   const { version, books, base } = await getStoryData();
 
   const g = glance(books);
+  const genres = storyGenres(books).length;
   // Dated on the server, when the page was built, so the browser doesn't
   // re-date it (and so it says when the numbers were counted).
   const tallied = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -52,14 +57,21 @@ export default async function StoryPage() {
       <div className="genre-hero story-hero">
         <Painting slot="story" priority sizes="(max-width: 760px) 100vw, 420px" />
         <div>
-          <p className="prose prose-lg">{INTRO}</p>
+          <p className="prose prose-lg">{INTRO_START}</p>
+          <p className="prose">
+            I started with Amar Chitra Katha comics and Tintin, then young adult, and now I&rsquo;ve read and own books
+            across {genres > 0 ? plural(genres, 'genre') : 'many genres'}.
+          </p>
+          {/* On phones the opening stops after the second paragraph
+              (.story-hero-more), so the painting doesn't push the story far down. */}
+          <p className="prose story-hero-more">{INTRO_END}</p>
           {g.books > 0 && (
-            <p className="prose">
+            <p className="prose story-hero-more">
               {plural(g.books, 'book')} by {plural(g.authors, 'author')}
               {g.oldest !== undefined &&
                 g.newest !== undefined &&
                 `, first published between ${g.oldest} and ${g.newest}`}
-              .
+              . Pick a wing or a genre in the wheel below, and the rest of the story retells itself for it.
             </p>
           )}
         </div>

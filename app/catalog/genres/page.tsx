@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Painting from '@/components/Painting';
 import Breadcrumbs, { BROWSE, CATALOG } from '@/components/Breadcrumbs';
 import PageIndex from '@/components/PageIndex';
-import { getGenres } from '@/lib/genres';
+import { getGenres, getLanguages } from '@/lib/genres';
 import { buildLibraryPlan } from '@/lib/genres/plan';
 import LibraryPlan from './LibraryPlan';
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function GenresIndexPage() {
-  const genres = await getGenres();
+  const [genres, languages] = await Promise.all([getGenres(), getLanguages()]);
   const byName = [...genres].sort((a, b) => a.tag.localeCompare(b.tag));
 
   const plan = buildLibraryPlan(byName);
@@ -34,7 +34,8 @@ export default async function GenresIndexPage() {
         <Painting slot="genresIndex" priority sizes="(max-width: 760px) 100vw, 420px" />
         <p className="prose prose-lg">
           Every tag on the shelves has a page of its own, and a place in the plan below. Most genres live on one side of
-          the library; a few &mdash; Indian Authors, Translated Works &mdash; stand in the Hall between the two.
+          the library; a few &mdash; Indian Authors, Translated Works &mdash; stand in the Hall between the two
+          {languages.length > 0 ? ', and a small room off it keeps the books in other languages' : ''}.
         </p>
       </div>
 
@@ -47,7 +48,7 @@ export default async function GenresIndexPage() {
       />
 
       <div className="subsection">
-        <LibraryPlan plan={plan} />
+        <LibraryPlan plan={plan} languages={languages} />
       </div>
 
       <div className="back-row">

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 
 /**
- * "Share the library" in the footer: opens a card with a big QR code for the
+ * "Share the library" in the footer: opens a card with a QR code for the
  * site, to hold up on a phone for someone to scan, and "Send the link" for
  * the phone's own share sheet (only where the browser has one).
  *

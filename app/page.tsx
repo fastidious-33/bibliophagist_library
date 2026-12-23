@@ -96,9 +96,7 @@ export default async function HomePage() {
         <h2 id="clock-heading" className="home-title">
           The quotes clock
         </h2>
-        <p className="home-line">
-          Why see the time in such a mundane way? A different line from a book for every minute.
-        </p>
+        <p className="home-line">Why read the time off a dial? Every minute of the day, told by a line from a book.</p>
         <ClockPage bookBase="/catalog" />
       </section>
 
@@ -128,7 +126,7 @@ export default async function HomePage() {
           The Book Map
         </h2>
         <p className="home-line">
-          Bookshops, libraries, raddiwalas and book clubs, with my notes.
+          Bookshops, libraries, raddiwalas and book clubs I know, with my notes on each.
           <br />
           <Link href="/map" className="read-link">
             Open the map &rarr;
@@ -143,6 +141,10 @@ export default async function HomePage() {
             {hasPicks ? 'On the librarian’s desk' : 'Recently shelved'}
           </h2>
           <p className="home-line">
+            {hasPicks
+              ? 'Books that stayed with me long after the last page, the ones I keep going back to.'
+              : 'The newest books on the shelves.'}
+            <br />
             <Link href="/catalog" className="read-link">
               See the full catalog &rarr;
             </Link>

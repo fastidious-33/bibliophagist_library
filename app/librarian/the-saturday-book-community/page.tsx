@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import RoomPage, { EntryList } from '@/components/RoomPage';
+import RoomPage from '@/components/RoomPage';
 import { TSBC, TSBC_INITIATIVES, TSBC_INTRO, TSBC_ORIGIN } from '@/lib/librarian';
 
 export const metadata: Metadata = {
@@ -10,8 +10,10 @@ export const metadata: Metadata = {
 
 /**
  * The club in brief (PLAN.md, "The Saturday Book Community room"): static
- * text from lib/librarian.ts. The TSBC site keeps the details (meetups,
- * team, catalog), so every section points there.
+ * text from lib/librarian.ts. Nothing links to the TSBC site while it's a
+ * work in progress (2026-12-23): meetups are found on Instagram, and the
+ * initiatives are named without links. The site's addresses are kept in
+ * lib/librarian.ts (TSBC) for when it's live.
  */
 export default function TsbcPage() {
   return (
@@ -46,7 +48,15 @@ export default function TsbcPage() {
         <h2 id="tsbc-initiatives-heading" className="subhead">
           What we run
         </h2>
-        <EntryList entries={TSBC_INITIATIVES} />
+        {/* Named, not linked, while the TSBC site is a work in progress. */}
+        <ul className="entry-list">
+          {TSBC_INITIATIVES.map((e) => (
+            <li key={e.title} className="entry">
+              <span className="entry-title entry-title--plain">{e.title}</span>
+              <p className="entry-blurb">{e.blurb}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="subsection" aria-labelledby="tsbc-join-heading">
@@ -60,9 +70,9 @@ export default function TsbcPage() {
               1
             </span>
             <p>
-              <strong>Find the next meetup</strong> on the{' '}
-              <a href={TSBC.events} target="_blank" rel="noopener noreferrer">
-                TSBC Events page
+              <strong>Find the next meetup</strong> on our Instagram,{' '}
+              <a href={TSBC.instagram} target="_blank" rel="noopener noreferrer">
+                {TSBC.instagramHandle}
               </a>
               , and fill in its sign-up form.
             </p>
@@ -72,7 +82,7 @@ export default function TsbcPage() {
               2
             </span>
             <p>
-              <strong>Come along.</strong>
+              <strong>Show up to any meetup</strong>, usually Sundays, 4 to 6 PM.
             </p>
           </li>
           <li className="join-step">
@@ -80,7 +90,8 @@ export default function TsbcPage() {
               3
             </span>
             <p>
-              <strong>Join the WhatsApp community.</strong> You&rsquo;re added to it after the meetup.
+              <strong>Join the WhatsApp community.</strong> Once you&rsquo;ve attended, you&rsquo;re added to it for
+              future updates.
             </p>
           </li>
         </ol>
@@ -90,29 +101,30 @@ export default function TsbcPage() {
         <h2 id="tsbc-elsewhere-heading" className="subhead">
           Elsewhere
         </h2>
-        <p>
-          <a href={TSBC.site} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-            Visit the TSBC site &rarr;
-          </a>
-        </p>
-        <p className="prose">
-          Instagram:{' '}
-          <a href={TSBC.instagram} target="_blank" rel="noopener noreferrer">
-            {TSBC.instagramHandle}
-          </a>
-          . Substack:{' '}
-          <a href={TSBC.substack} target="_blank" rel="noopener noreferrer">
-            thesaturdaybookcommunity.substack.com
-          </a>
-          . Email: <a href={`mailto:${TSBC.email}`}>{TSBC.email}</a>.
-        </p>
-        <p className="prose">
-          Meet{' '}
-          <a href={TSBC.team} target="_blank" rel="noopener noreferrer">
-            the rest of the team
-          </a>{' '}
-          on the TSBC site.
-        </p>
+        <dl className="contact-list">
+          <div>
+            <dt>Instagram</dt>
+            <dd>
+              <a href={TSBC.instagram} target="_blank" rel="noopener noreferrer">
+                {TSBC.instagramHandle}
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>Substack</dt>
+            <dd>
+              <a href={TSBC.substack} target="_blank" rel="noopener noreferrer">
+                thesaturdaybookcommunity.substack.com
+              </a>
+            </dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>
+              <a href={`mailto:${TSBC.email}`}>{TSBC.email}</a>
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <p className="room-note">

@@ -70,10 +70,15 @@ export default async function CatalogPage({
 
       <div className="genre-hero">
         <Painting slot="catalog" priority sizes="(max-width: 760px) 100vw, 420px" />
-        <p className="prose prose-lg">
-          Every book on the shelves, by title, author or tag. Search for something particular, or pull a book at random
-          and see where it takes you.
-        </p>
+        <div>
+          <p className="prose prose-lg">
+            Every book on the shelves, by title, author or tag. Search for something particular, or pull a book at
+            random and see where it takes you.
+          </p>
+          <p className="prose">
+            My mom&rsquo;s Marathi books are on these shelves too. Search them in English letters or in Devanagari.
+          </p>
+        </div>
       </div>
 
       <div className="subsection catalog-results" id="catalog-results">

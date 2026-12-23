@@ -62,10 +62,13 @@ export type PaintingSlot =
   | 'signin'
   /** The desk's one painting: the Inbox when nothing is waiting. */
   | 'deskEmpty'
-  /** The banner across every region of The Book Map (/map/[region]). */
+  /** The banner across every region of The Book Map (/map/[region]) that
+      has none of its own. */
   | 'map'
   /** The banner across The Book Map's "All" page (/map). */
   | 'mapAll'
+  /** The banner across The Book Map's Pune page (/map/pune). */
+  | 'mapPune'
   /** The old map of India on the home page, pinned with each city
       (components/HomeMap.tsx; the pins are in lib/home-map.ts). */
   | 'homeMap';
@@ -301,8 +304,24 @@ export const PAINTINGS: Record<PaintingSlot, Painting | null> = {
       licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     },
   },
+  // Public domain (Daniell died 1840); Wikimedia Commons, Tate's image via
+  // Art UK, 1200x763. The ceiling trimmed off (1200x600) so the banner's
+  // strip shows the court and the treaty party; the original is in
+  // bibliophagist_library/assets/paintings/.
+  mapPune: {
+    src: '/paintings/daniell-poona-durbar.jpg',
+    width: 1200,
+    height: 600,
+    title: 'Sir Charles Warre Malet, Concluding a Treaty in 1790 in Durbar with the Peshwa of the Maratha Empire',
+    artist: 'Thomas Daniell',
+    year: '1805',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Thomas_Daniell_(1749-1840)_-_Sir_Charles_Warre_Malet,_Concluding_a_Treaty_in_1790_in_Durbar_with_the_Peshwa_of_the_Maratha_Empire_-_T12511_-_Tate.jpg',
+    alt: 'The Peshwa’s court in Pune: under red drapes and a pillared hall, a crowd of courtiers in turbans sits on a pink carpet around the young Peshwa on his cushions, who takes a paper from a British officer in a dark coat, a statue of Ganesha in an alcove behind them.',
+  },
   // Public domain; Wikimedia Commons (scan via Barry Lawrence Ruderman
-  // Antique Maps), resized from 18,856px. The banner for each region.
+  // Antique Maps), resized from 18,856px. The banner for each region
+  // without its own.
   map: {
     src: '/paintings/linschoten-goa-1596.jpg',
     width: 1600,

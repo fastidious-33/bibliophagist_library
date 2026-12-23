@@ -76,6 +76,30 @@ export async function getGenres(): Promise<Genre[]> {
   return buildGenres((await getAllBooks()).map((b) => b.tags));
 }
 
+/** A language other than English on the shelves, with how many books are in it. */
+export interface ShelfLanguage {
+  name: string;
+  count: number;
+}
+
+/**
+ * Every language on the shelves other than English (the books' Language
+ * field), largest first: the genres plan's Language Room. From the same
+ * cached book list as the genres. Throws if Sanity can't be reached.
+ */
+export async function getLanguages(): Promise<ShelfLanguage[]> {
+  if (!isSanityConfigured || !sanityClient) return [];
+  const counts = new Map<string, number>();
+  for (const b of await getAllBooks()) {
+    const name = b.language?.trim();
+    if (!name || name.toLowerCase() === 'english') continue;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return Array.from(counts, ([name, count]) => ({ name, count })).sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+  );
+}
+
 export const getGenreBySlug = cache(async (slug: string): Promise<Genre | undefined> => {
   const genres = await getGenres();
   return genres.find((g) => g.slug === slug);

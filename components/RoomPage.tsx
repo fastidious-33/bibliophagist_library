@@ -98,30 +98,19 @@ export function EntryList({ entries }: { entries: Entry[] }) {
 }
 
 /**
- * Headed groups of entries, each its own subsection. `collapsible`: each
- * starts closed and opens from its heading, which shows the link count.
- * Each takes its anchor (`id`, the Studio subheading's) so "On this page"
- * and links from elsewhere can jump to it.
+ * Headed groups of entries, each its own subsection. Each takes its anchor
+ * (`id`, the Studio subheading's) so "On this page" and links from
+ * elsewhere can jump to it.
  */
-export function EntryGroups({ groups, collapsible = false }: { groups: EntryGroup[]; collapsible?: boolean }) {
+export function EntryGroups({ groups }: { groups: EntryGroup[] }) {
   return (
     <>
-      {groups.map((g) =>
-        collapsible ? (
-          <details key={g.heading} id={g.id} className="subsection entry-fold">
-            <summary>
-              <h2 className="subhead">{g.heading}</h2>
-              <span className="fold-count">{g.entries.length}</span>
-            </summary>
-            <EntryList entries={g.entries} />
-          </details>
-        ) : (
-          <section key={g.heading} id={g.id} className="subsection">
-            <h2 className="subhead">{g.heading}</h2>
-            <EntryList entries={g.entries} />
-          </section>
-        ),
-      )}
+      {groups.map((g) => (
+        <section key={g.heading} id={g.id} className="subsection">
+          <h2 className="subhead">{g.heading}</h2>
+          <EntryList entries={g.entries} />
+        </section>
+      ))}
     </>
   );
 }

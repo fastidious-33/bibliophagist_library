@@ -67,9 +67,10 @@ export default function MapFrame({
               ]
         }
       />
-      {/* The "All" page has its own banner (Menpes's fruit stall); each region, the Goa map. */}
+      {/* The "All" page has its own banner (Menpes's fruit stall), Pune its
+          own (Daniell's durbar); every other region, the Goa map. */}
       <Painting
-        slot={active === 'all' ? 'mapAll' : 'map'}
+        slot={active === 'all' ? 'mapAll' : active === 'pune' ? 'mapPune' : 'map'}
         className="map-banner"
         priority
         sizes="(max-width: 1080px) 100vw, 1080px"

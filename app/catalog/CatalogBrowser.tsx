@@ -169,7 +169,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
           name="q"
           autoComplete="off"
           spellCheck={false}
-          placeholder="Title, author, or tag…"
+          placeholder="Title, author or tag, in English or मराठी…"
           value={queryInput}
           onChange={(e) => setQueryInput(e.target.value)}
           aria-label="Search the catalog"

@@ -7,10 +7,12 @@ import { PIN_SPOTS, type MapPin } from '@/lib/home-map';
 import { PAINTINGS } from '@/lib/paintings';
 
 /**
- * The home page's Book Map: an old map of India with a pin at each city,
- * dropped in one after another as the map scrolls into view. Each pin
+ * The home page's Book Map: an old map of India with each city marked by
+ * hand in the librarian's rust ink, a ring round it and its name written
+ * beside, as if circled on the paper. The rings draw themselves one after
+ * another as the map scrolls into view, then the names appear. Each mark
  * opens that city's map. Without JavaScript, or with reduced motion, the
- * pins are simply there.
+ * marks are simply there.
  */
 export function HomeMap({ pins }: { pins: MapPin[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -56,6 +58,12 @@ export function HomeMap({ pins }: { pins: MapPin[] }) {
           <Pin key={p.slug} pin={p} index={i} />
         ))}
       </div>
+      {/* Each city's link already says where it goes, so this is for the eye only. */}
+      {placed.length > 0 && (
+        <p className="home-old-map-hint" aria-hidden="true">
+          Pick a circled city to see its bookshops, libraries and clubs.
+        </p>
+      )}
       <figcaption className="museum-label">
         <cite>{map.title}</cite>
         <span>
@@ -84,13 +92,17 @@ function Pin({ pin, index }: { pin: MapPin; index: number }) {
       style={style}
       aria-label={places ? `${pin.name}: ${places} on The Book Map` : `${pin.name} on The Book Map`}
     >
-      <svg className="map-pin-head" viewBox="0 0 24 34" aria-hidden="true">
-        <path d="M12 33C12 33 2 19.5 2 11.5a10 10 0 0 1 20 0C22 19.5 12 33 12 33z" />
-        <circle cx="12" cy="11.5" r="3.8" />
+      {/* A pen ring, a little uneven, overrunning where it closes. */}
+      <svg className="map-pin-ring" viewBox="0 0 40 32" aria-hidden="true">
+        <path
+          pathLength={1}
+          d="M29 7.5C36 11 36.5 22 26 25.6C16.5 28.8 4.6 25.4 4.4 16.8C4.2 8.6 13.4 4.6 21.6 5C27.2 5.3 31.4 7.6 33.6 10.8"
+        />
+        <circle cx="20" cy="16" r="1.7" />
       </svg>
       <span className="map-pin-tag" aria-hidden="true">
-        {pin.name}
-        {pin.count !== null && <span className="map-pin-count"> · {pin.count}</span>}
+        <span className="map-pin-name">{pin.name}</span>
+        {places && <span className="map-pin-count">{places}</span>}
       </span>
     </Link>
   );

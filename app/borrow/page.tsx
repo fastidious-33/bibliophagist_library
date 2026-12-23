@@ -133,15 +133,6 @@ const QUESTIONS: { heading: string; items: { q: string; a: ReactNode }[] }[] = [
         ),
       },
       {
-        q: 'Can I save a book for later?',
-        a: (
-          <p>
-            Yes: &ldquo;Save for later&rdquo; on a book&rsquo;s page puts it on your wishlist, up to {MAX_WISHLIST}{' '}
-            books. Request it from there whenever you&rsquo;re ready; it leaves the list once you do.
-          </p>
-        ),
-      },
-      {
         q: 'The book I want is out.',
         a: (
           <p>
@@ -171,6 +162,47 @@ const QUESTIONS: { heading: string; items: { q: string; a: ReactNode }[] }[] = [
             the next person in line.
           </p>
         ),
+      },
+    ],
+  },
+  {
+    heading: 'Your wishlist',
+    items: [
+      {
+        q: 'Can I save a book for later?',
+        a: (
+          <p>
+            Yes: &ldquo;Save for later&rdquo; on a book&rsquo;s page puts it on your wishlist, whether it&rsquo;s on the
+            shelf or out on loan. You can save up to {MAX_WISHLIST} books.
+          </p>
+        ),
+      },
+      {
+        q: 'Where do I find it?',
+        a: (
+          <p>
+            On the Wishlist tab of <Link href="/account?tab=wishlist">your account</Link>. Each book says whether
+            it&rsquo;s on the shelf or on loan, with &ldquo;Request it now&rdquo; or &ldquo;Join the waitlist&rdquo;
+            right there.
+          </p>
+        ),
+      },
+      {
+        q: 'Who can see my wishlist?',
+        a: <p>Only you. I see how many wishlists a book is on, never whose.</p>,
+      },
+      {
+        q: 'When does a book come off it?',
+        a: (
+          <p>
+            When you request it or join its waitlist, or when you take it off yourself: tap &ldquo;Saved&rdquo; on the
+            book&rsquo;s page, or Remove on your account.
+          </p>
+        ),
+      },
+      {
+        q: 'Can I keep one before my membership is active?',
+        a: <p>Yes, from the moment I approve you. Requesting a book waits until your membership is active.</p>,
       },
     ],
   },

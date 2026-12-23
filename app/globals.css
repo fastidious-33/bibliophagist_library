@@ -582,11 +582,11 @@ mark {
   text-underline-offset: 3px;
 }
 
-/* Its card (components/ShareQr.tsx): a big QR code to hold up on a phone.
+/* Its card (components/ShareQr.tsx): a QR code to hold up on a phone.
    The code sits on white in both themes, since inverted codes don't scan
    on some phones; the card around it follows the theme. */
 .share-qr {
-  width: min(24rem, calc(100vw - 2rem));
+  width: min(19rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
   border: 1.5px solid var(--ink);
@@ -615,7 +615,7 @@ mark {
 }
 
 .share-qr-code {
-  width: 100%;
+  width: min(100%, 14rem);
   padding: 0.75rem;
   border-radius: 3px;
   background: #fff;
@@ -678,8 +678,8 @@ mark {
 /* ---------- Home: the Book Map, pins on an old map ----------
    components/HomeMap.tsx. The map is as wide as the column allows but
    never taller than most of the screen (--ar is its width / height). Each
-   city's pin drops in as the map scrolls into view, one after another,
-   then its tag; the ink is fixed (it's on the map, in either theme). */
+   city is circled in rust ink as the map scrolls into view, one after
+   another, then its name appears. */
 .home-old-map {
   width: min(100%, 60rem, calc(80vh * var(--ar)));
   margin: 0 auto;
@@ -699,78 +699,123 @@ mark {
   height: auto;
 }
 
-/* A zero-size anchor on the city; the pin's point and the tag hang off it. */
+/* Under the map: what the circled cities do. */
+.home-old-map-hint {
+  margin: 0.6rem 0 0.4rem;
+  text-align: center;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* A zero-size anchor on the city; the ring and the name hang off it. The
+   ink is the site's rust, printed into the paper (multiply), so the map's
+   foxing shows through it; it's on the map, so it's the same in either
+   theme. */
 .map-pin {
-  --ink: #7a2e1a;
-  --paper: #f6edd6;
+  --pin-ink: #8c3b22;
+  --pin-sepia: #4a2e1c;
+  --pin-halo: #efe3c6;
   position: absolute;
   width: 0;
   height: 0;
-  color: var(--ink);
   text-decoration: none;
 }
 
-.map-pin-head {
+.map-pin-ring {
   position: absolute;
-  left: -0.6rem;
-  bottom: 0;
-  width: 1.2rem;
-  height: 1.7rem;
+  left: -1.2rem;
+  top: -0.96rem;
+  width: 2.4rem;
+  height: 1.92rem;
   overflow: visible;
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 1px 1px rgba(40, 20, 10, 0.45));
-  transition: transform 0.15s ease;
+  mix-blend-mode: multiply;
 }
 
-.map-pin-head path {
-  fill: var(--ink);
-  stroke: var(--paper);
-  stroke-width: 1.5;
+.map-pin-ring path {
+  fill: none;
+  stroke: var(--pin-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition:
+    stroke 0.15s ease,
+    stroke-width 0.15s ease;
 }
 
-.map-pin-head circle {
-  fill: var(--paper);
+.map-pin-ring circle {
+  fill: var(--pin-ink);
 }
 
-/* The tag: a slip of paper beside the pin, level with its head. */
+/* The name, written on the map beside the ring, after a short pen stroke;
+   a soft halo of paper keeps it legible over the engraving. */
 .map-pin-tag {
   position: absolute;
-  left: 0.85rem;
-  top: -1.45rem;
-  padding: 0.12rem 0.4rem;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-label);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
+  left: 1.75rem;
+  top: -1.35rem;
+  display: flex;
+  flex-direction: column;
+  color: var(--pin-sepia);
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(40, 20, 10, 0.25);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
+  text-shadow:
+    0 0 2px var(--pin-halo),
+    0 0 4px var(--pin-halo),
+    0 0 6px var(--pin-halo);
+}
+
+.map-pin-tag::before {
+  content: '';
+  position: absolute;
+  top: 0.75rem;
+  left: -0.75rem;
+  width: 0.6rem;
+  border-top: 1.5px solid var(--pin-ink);
+  transform: rotate(-24deg);
+  transform-origin: 100% 50%;
+  mix-blend-mode: multiply;
+}
+
+.map-pin-name {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.15;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.map-pin-count {
+  font-family: var(--font-label);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
 }
 
 .map-pin[data-side='left'] .map-pin-tag {
   left: auto;
-  right: 0.85rem;
+  right: 1.75rem;
+  align-items: flex-end;
 }
 
-.map-pin-count {
-  font-weight: 400;
+.map-pin[data-side='left'] .map-pin-tag::before {
+  left: auto;
+  right: -0.75rem;
+  transform: rotate(24deg);
+  transform-origin: 0 50%;
 }
 
-.map-pin:hover .map-pin-head,
-.map-pin:focus-visible .map-pin-head {
-  transform: translateY(-0.2rem);
+.map-pin:hover .map-pin-ring path,
+.map-pin:focus-visible .map-pin-ring path {
+  stroke: #6b2a16;
+  stroke-width: 2.5;
 }
 
-.map-pin:hover .map-pin-tag,
-.map-pin:focus-visible .map-pin-tag {
-  background: var(--ink);
-  color: var(--paper);
+.map-pin:hover .map-pin-name,
+.map-pin:focus-visible .map-pin-name {
+  text-decoration-color: currentColor;
 }
 
 .map-pin:focus-visible {
@@ -778,47 +823,66 @@ mark {
 }
 
 .map-pin:focus-visible .map-pin-tag {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  outline: 2px solid var(--pin-ink);
+  outline-offset: 3px;
 }
 
 /* Hidden only once the script is there to show them. */
-.home-old-map-frame[data-armed]:not([data-shown]) .map-pin-head,
+.home-old-map-frame[data-armed]:not([data-shown]) .map-pin-ring path {
+  stroke-dashoffset: 1;
+}
+
+.home-old-map-frame[data-armed]:not([data-shown]) .map-pin-ring circle,
 .home-old-map-frame[data-armed]:not([data-shown]) .map-pin-tag {
   opacity: 0;
 }
 
-.home-old-map-frame[data-shown] .map-pin-head {
-  animation: map-pin-drop 0.45s cubic-bezier(0.3, 0.7, 0.4, 1.3) both;
-  animation-delay: calc(var(--i) * 0.2s + 0.2s);
+.home-old-map-frame[data-shown] .map-pin-ring path {
+  animation: map-pin-draw 0.75s ease-in-out both;
+  animation-delay: calc(var(--i) * 0.45s + 0.2s);
+}
+
+.home-old-map-frame[data-shown] .map-pin-ring circle {
+  animation: map-pin-fade 0.2s ease-out both;
+  animation-delay: calc(var(--i) * 0.45s + 0.15s);
 }
 
 .home-old-map-frame[data-shown] .map-pin-tag {
-  animation: map-pin-tag 0.3s ease-out both;
-  animation-delay: calc(var(--i) * 0.2s + 0.55s);
+  animation: map-pin-fade 0.4s ease-out both;
+  animation-delay: calc(var(--i) * 0.45s + 0.85s);
 }
 
-@keyframes map-pin-drop {
+@keyframes map-pin-draw {
   from {
-    opacity: 0;
-    transform: translateY(-1.5rem);
+    stroke-dashoffset: 1;
   }
-  50% {
-    opacity: 1;
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes map-pin-tag {
+@keyframes map-pin-fade {
   from {
     opacity: 0;
-    transform: translateX(-0.3rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .map-pin-name {
+    font-size: 0.9rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-old-map-frame[data-shown] .map-pin-head,
+  .home-old-map-frame[data-shown] .map-pin-ring path,
+  .home-old-map-frame[data-shown] .map-pin-ring circle,
   .home-old-map-frame[data-shown] .map-pin-tag {
     animation: none;
+  }
+
+  .map-pin-ring path,
+  .map-pin-name {
+    transition: none;
   }
 }
 
@@ -3290,6 +3354,12 @@ mark {
   background-size: 100% 1px;
 }
 
+/* A title that isn't a link (the TSBC room's initiatives, for now). */
+.entry-title--plain:hover {
+  color: var(--ink);
+  background-size: 0% 1px;
+}
+
 .entry-meta {
   font-family: var(--font-label);
   font-size: 0.8rem;
@@ -3301,6 +3371,41 @@ mark {
   font-style: italic;
   line-height: 1.6;
   color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+/* Contacts as a short list: a small label, then the link (the TSBC room).
+   On phones the label sits above, so long addresses never break mid-word. */
+.contact-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.contact-list > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.contact-list dt {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(var(--charcoal-rgb), var(--dim));
+}
+
+.contact-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .contact-list > div {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* An aside in the librarian's voice (a P.S.). */
@@ -3493,6 +3598,73 @@ mark {
 
 .record.is-pulled .record-vinyl {
   transform: translateX(62%) rotate(90deg);
+}
+
+/* Phones: two records to a row, as many rows as the shelf needs, so
+   nothing scrolls sideways. Each record is half the shelf (100cqi of the
+   ledge, less the gap and the lip's overhang) and draws its own piece of
+   ledge under its feet; side by side the pieces read as one ledge, and a
+   lone last record gets the whole width. The lean moves to the record's
+   link so the ledge stays level. A record sliding out is clipped at the
+   shelf's edge instead of widening the page. */
+@media (max-width: 640px) {
+  .record-ledge {
+    container-type: inline-size;
+    overflow-x: clip;
+  }
+
+  .record-ledge-row {
+    --rec: calc((100cqi - 2rem) / 2);
+    display: grid;
+    grid-template-columns: repeat(2, var(--rec));
+    gap: 1.9rem 1rem;
+    padding: 0.75rem 0.5rem 0;
+    overflow: visible;
+  }
+
+  .record-ledge-lip {
+    display: none;
+  }
+
+  .record,
+  .record:nth-child(even) {
+    transform: none;
+  }
+
+  .record-link {
+    transform: rotate(-0.8deg);
+    transform-origin: 50% 100%;
+  }
+
+  .record:nth-child(even) .record-link {
+    transform: rotate(0.7deg);
+  }
+
+  .record::after {
+    content: '';
+    position: absolute;
+    right: -0.5rem;
+    bottom: 0;
+    left: -0.5rem;
+    z-index: 3;
+    height: 0.9rem;
+    background: var(--ink);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+  }
+
+  .record:nth-child(odd)::after {
+    border-radius: 2px 0 0 2px;
+  }
+
+  .record:nth-child(even)::after {
+    border-radius: 0 2px 2px 0;
+  }
+
+  .record:last-child:nth-child(odd)::after {
+    right: calc(-100% - 1.5rem);
+    border-radius: 2px;
+  }
 }
 
 .record-cover {
@@ -4928,138 +5100,6 @@ mark {
 @media (prefers-reduced-motion: reduce) {
   .ilc,
   .drawer-divider {
-    transition: none;
-  }
-}
-
-.bookmark-topic {
-  margin-top: 1.25rem;
-  scroll-margin-top: 1.5rem;
-}
-
-/* Lists that open from their heading (bookmark topics, newsletters): a
-   small arrow that turns as it opens, and the number of links beside the
-   title. */
-:is(.bookmark-topic, .entry-fold) summary {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-:is(.bookmark-topic, .entry-fold) summary::-webkit-details-marker {
-  display: none;
-}
-
-:is(.bookmark-topic, .entry-fold) summary::before {
-  content: '▸';
-  flex: none;
-  font-size: 0.85rem;
-  color: rgba(var(--charcoal-rgb), var(--dim));
-  transition: transform 0.2s ease;
-}
-
-.bookmark-topic[open] summary {
-  margin-bottom: 0.3rem;
-}
-
-.entry-fold[open] summary {
-  margin-bottom: 0.6rem;
-}
-
-:is(.bookmark-topic, .entry-fold)[open] summary::before {
-  transform: rotate(90deg);
-}
-
-.bookmark-topic h3 {
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin: 0;
-}
-
-.entry-fold .subhead {
-  margin: 0;
-}
-
-:is(.bookmark-topic, .entry-fold) summary:hover :is(h2, h3) {
-  color: var(--stamp);
-}
-
-.fold-count {
-  font-size: 0.85rem;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: rgba(var(--charcoal-rgb), var(--dim));
-}
-
-/* "Open all" / "Close all": a quiet text link (a button underneath). */
-.toggle-all {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.toggle-all:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Newsletters: the toggle sits above the two lists, at the right. */
-.fold-tools {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 2.25rem;
-}
-
-.fold-tools + .subsection {
-  margin-top: 0.4rem;
-}
-
-.entry-fold + .entry-fold {
-  margin-top: 1.25rem;
-}
-
-/* Bookmarks: the toggle on the heading's line, at the right. */
-.fold-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.6rem;
-}
-
-.fold-heading .subhead {
-  margin: 0;
-}
-
-/* The bookmarks' contents line: every topic with its count, wrapping. */
-.topic-index {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 1.1rem;
-  margin: 0.6rem 0 0.4rem;
-  padding: 0;
-  list-style: none;
-  font-size: 0.95rem;
-}
-
-.topic-index a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: rgba(var(--charcoal-rgb), 0.25);
-  text-underline-offset: 3px;
-}
-
-.topic-index a:hover {
-  color: var(--stamp);
-  text-decoration-color: currentColor;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(.bookmark-topic, .entry-fold) summary::before {
     transition: none;
   }
 }
@@ -7252,6 +7292,31 @@ mark {
 
 .plan-balcony-family + .plan-balcony-family {
   margin-top: 0.5rem;
+}
+
+/* The Language Room: a small room off the Hall, on the ground floor, so
+   solid walls, thinner than the library's own. */
+.plan-annex {
+  position: relative;
+  margin: 1.1rem 0 0.8rem;
+  padding: 1.2rem 0.6rem 0.6rem;
+  border: 3px solid var(--ink);
+}
+
+.plan-annex-name {
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  margin: 0;
+  padding: 0 0.45rem;
+  transform: translateX(-50%);
+  background: var(--paper);
+  white-space: nowrap;
+  font-family: var(--font-label);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .plan-stairs {
@@ -11586,6 +11651,13 @@ a.book-theme-tag:hover {
 /* Painting beside the intro, with room before the first chapter. */
 .story-hero {
   margin-bottom: 2.75rem;
+}
+
+/* On phones the intro keeps only its first two paragraphs. */
+@media (max-width: 760px) {
+  .story-hero-more {
+    display: none;
+  }
 }
 
 .story-block {

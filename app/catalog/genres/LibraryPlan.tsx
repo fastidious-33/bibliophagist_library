@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ShelfLanguage } from '@/lib/genres';
 import type { LibraryPlan as Plan, PlanFamily, PlanGenre, PlanRoom } from '@/lib/genres/plan';
 
 /**
@@ -6,9 +7,11 @@ import type { LibraryPlan as Plan, PlanFamily, PlanGenre, PlanRoom } from '@/lib
  * architect's plan (globals.css, "The library plan"): Fiction's rooms on
  * the west, Non-Fiction's on the east, a bookcase bay per family; the Hall
  * between them for genres on both sides, the balcony above it (dashed, a
- * floor up) for Young Readers and Comics, the stairs, the returns cart for
- * genres not yet placed, and the entrance. Where each genre goes:
- * lib/genres/plan.ts; the rooms: ROOMS in lib/genres/families.ts.
+ * floor up) for Young Readers and Comics, the stairs, the Language Room off
+ * the Hall for books in languages other than English (each opens the
+ * catalog filtered to it), the returns cart for genres not yet placed, and
+ * the entrance. Where each genre goes: lib/genres/plan.ts; the rooms:
+ * ROOMS in lib/genres/families.ts.
  */
 
 const href = (g: PlanGenre) => `/catalog/genres/${g.slug}`;
@@ -99,7 +102,27 @@ function Cart() {
   );
 }
 
-export default function LibraryPlan({ plan }: { plan: Plan }) {
+/** The Language Room: a small room off the Hall, a line per language. */
+function LanguageRoom({ languages }: { languages: ShelfLanguage[] }) {
+  return (
+    <div id="languages" className="plan-annex">
+      <h4 className="plan-annex-name">The Language Room</h4>
+      <p className="plan-note">Beyond English</p>
+      <ul className="plan-bay-list plan-bay-list--center">
+        {languages.map((l) => (
+          <li key={l.name}>
+            <Link href={`/catalog?${new URLSearchParams({ language: l.name })}`}>{l.name}</Link>
+            <span className="plan-count" aria-label={books(l.count)}>
+              {l.count}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function LibraryPlan({ plan, languages }: { plan: Plan; languages: ShelfLanguage[] }) {
   return (
     <div className="plan">
       <div className="plan-title">
@@ -140,6 +163,8 @@ export default function LibraryPlan({ plan }: { plan: Plan }) {
           </div>
         )}
         <Stairs />
+
+        {languages.length > 0 && <LanguageRoom languages={languages} />}
 
         {plan.cart.length > 0 && (
           <div className="plan-cart">
