@@ -1,3 +1,4 @@
+import { wishlistHoldersQuery, type Holder } from '@/lib/availability';
 import { db } from '@/lib/db';
 import { changeRequestsClosed, recentChangeDecisions, type DetailValues } from '@/lib/members';
 import { waitlistPlacesQuery, type WaitlistPlace } from '@/lib/waitlist';
@@ -103,6 +104,13 @@ export interface AccountRecords {
   waitlist: WaitlistPlace[];
   /** Books saved for later, most recently added first. */
   wishlist: WishlistBook[];
+  /**
+   * How many have each wishlist book out or set aside, and when it's due,
+   * for the Wishlist tab's "on the shelf" / "on loan" (availabilityFrom in
+   * lib/availability.ts). The other members' names are dropped as it's
+   * read (each reads "Someone"), so this record never holds them.
+   */
+  wishlistHolders: Holder[];
   /** Every loan they've had, out or returned, and when the first began. */
   stats: { borrowed: number; since: string | null };
 }
@@ -110,7 +118,7 @@ export interface AccountRecords {
 /** One round trip to the database: the reads run as one read-only transaction. */
 export async function getAccountRecords(memberId: string): Promise<AccountRecords> {
   const sql = db();
-  const [payments, requests, ended, loans, changes, decisions, waitlist, wishlist] = await sql.transaction(
+  const [payments, requests, ended, loans, changes, decisions, waitlist, wishlist, wishlistHolders] = await sql.transaction(
     [
       // A member can have refunded deposits on record plus one current
       // payment of each kind (db/schema.sql): take the current one, or the
@@ -150,6 +158,7 @@ export async function getAccountRecords(memberId: string): Promise<AccountRecord
       recentChangeDecisions(memberId),
       waitlistPlacesQuery(memberId),
       wishlistQuery(memberId),
+      wishlistHoldersQuery(memberId),
     ],
     { readOnly: true },
   );
@@ -170,6 +179,8 @@ export async function getAccountRecords(memberId: string): Promise<AccountRecord
     history: allLoans.filter((loan) => loan.returned_at),
     waitlist: waitlist as WaitlistPlace[],
     wishlist: wishlist as WishlistBook[],
+    // Names dropped: a member's own page only needs to know someone has it.
+    wishlistHolders: (wishlistHolders as Holder[]).map(({ book_id, due }) => ({ book_id, name: 'Someone', due })),
     stats: { borrowed: allLoans.length, since: firstLent },
   };
 }

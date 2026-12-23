@@ -31,7 +31,7 @@ import { isSanityConfigured } from '@/lib/sanity/client';
 import { getAllBooks } from '@/lib/search/sanity';
 import { joinFormUrl } from '@/lib/site';
 import { MAX_WAITLISTS, type WaitlistPlace } from '@/lib/waitlist';
-import { getAvailability } from '@/lib/availability';
+import { availabilityFrom, copiesOf } from '@/lib/availability';
 import { MAX_WISHLIST, type WishlistBook } from '@/lib/wishlist';
 import AccountTabs from './AccountTabs';
 import AskMoreTime from './AskMoreTime';
@@ -117,14 +117,16 @@ export default async function AccountPage({
 
   const params = await searchParams;
   // Members with tabs get the Books tab, which needs covers and book-page
-  // links from the catalog's cached list; read it alongside the records.
+  // links from the catalog's cached list, and the Wishlist tab, which needs
+  // each book's copies (cached too); read both alongside the records.
   const hasTabs = tabsFor(member.status, false).length > 0;
   // The librarian's own record (Map keepers K2): a link to the desk, and
   // no "Delete my account" (it's protected).
-  const [records, isLibrarian, catalog] = await Promise.all([
+  const [records, isLibrarian, catalog, copies] = await Promise.all([
     getAccountRecords(member.id),
     librarian().then(Boolean),
     hasTabs ? catalogLookup() : new Map<string, CatalogEntry>(),
+    hasTabs ? copiesOf() : new Map<string, number>(),
   ]);
   // Keepers in good standing (approved, active, paused all have tabs) and
   // the librarian get the Map tab; lib/access.ts checks every save anyway.
@@ -152,7 +154,7 @@ export default async function AccountPage({
         <BooksTab member={member} records={records} catalog={catalog} allHistory={first(params.history) === 'all'} />
       );
     } else if (t === 'wishlist') {
-      panels.wishlist = <WishlistTab member={member} records={records} catalog={catalog} />;
+      panels.wishlist = <WishlistTab member={member} records={records} catalog={catalog} copies={copies} />;
     } else if (t === 'waitlist') {
       panels.waitlist = <WaitlistTab places={records.waitlist} limit={member.borrow_limit} catalog={catalog} />;
     } else if (t === 'payments') {
@@ -629,19 +631,26 @@ function HistoryList({ loans, catalog }: { loans: Loan[]; catalog: Map<string, C
  * Books saved for later (from their pages), newest first: on the shelf or
  * on loan, with what they can do about each right now. "Request it now"
  * and "Join the waitlist" follow the book page's rules (BorrowPanel); the
- * server checks again, and either takes the book off the list.
+ * server checks again, and either takes the book off the list. Who has
+ * each book came with the records (one database trip for the page).
  */
-async function WishlistTab({
+function WishlistTab({
   member,
   records,
   catalog,
+  copies,
 }: {
   member: Member;
   records: AccountRecords;
   catalog: Map<string, CatalogEntry>;
+  copies: Map<string, number>;
 }) {
   const list = records.wishlist;
-  const availability = list.length > 0 ? await getAvailability(list.map((w) => w.book_id)) : {};
+  const availability = availabilityFrom(
+    list.map((w) => w.book_id),
+    records.wishlistHolders,
+    copies,
+  );
   const open = records.requests.length + records.loansOut.length;
   const held = new Set([...records.requests, ...records.loansOut].map((r) => r.book_id));
   const waiting = new Set(records.waitlist.map((w) => w.book_id));

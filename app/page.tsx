@@ -6,16 +6,20 @@ import BookshelfWall from '@/components/BookshelfWall';
 import CastleDoor from '@/components/CastleDoor';
 import DoorInside from '@/components/DoorInside';
 import PageIndex from '@/components/PageIndex';
-import { ClockPage } from '@/components/literary-clock';
+import ClockPage from '@/components/literary-clock/ClockPage';
 import { HomeMap } from '@/components/HomeMap';
 import type { MapPin } from '@/lib/home-map';
+import { PAINTINGS } from '@/lib/paintings';
 import { getAllPlaces, getRegions } from '@/lib/places';
 
 const DOOR_SIZES = '(max-width: 760px) 300px, 340px';
 
-// Revalidate this page at most every 60 seconds so new/updated Sanity
-// books show up on the live site without needing a redeploy.
-export const revalidate = 60;
+// Publishing already refreshes everything here (the `books` and `places`
+// tags). This hourly rebuild is the safety net: if Sanity can't be reached
+// during a rebuild, the page falls back to placeholder books, and this
+// puts the real ones back within the hour. Not a day, like the book pages,
+// because those keep their last good copy instead of falling back.
+export const revalidate = 3600;
 
 const DESK_SIZE = 6;
 
@@ -132,7 +136,9 @@ export default async function HomePage() {
             Open the map &rarr;
           </Link>
         </p>
-        <HomeMap pins={pins} />
+        {/* The painting is read here, on the server, so the browser isn't
+            sent the whole paintings table for one entry. */}
+        <HomeMap map={PAINTINGS.homeMap} pins={pins} />
       </section>
 
       {deskBooks.length > 0 && (

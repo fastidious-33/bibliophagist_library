@@ -1,3 +1,4 @@
+import type { NeonQueryPromise } from '@neondatabase/serverless';
 import { unstable_cache } from 'next/cache';
 import { db } from '@/lib/db';
 import { isSanityConfigured, sanityClient } from '@/lib/sanity/client';
@@ -60,26 +61,54 @@ export async function copiesOf(): Promise<Map<string, number>> {
   }
 }
 
-export async function getAvailability(ids: string[]): Promise<Record<string, BookAvailability>> {
-  const [copies, holders] = await Promise.all([
-    copiesOf(),
-    db()`
-      select l.book_id, coalesce(m.name, l.member_name, 'Someone') as name,
-             (l.due_at at time zone 'Asia/Kolkata')::date::text as due
-      from loans l left join members m on m.id = l.member_id
-      where l.returned_at is null and l.book_id = any(${ids}::text[])
-      union all
-      select r.book_id, m.name, null as due
-      from requests r join members m on m.id = r.member_id
-      where r.status = 'accepted' and r.book_id = any(${ids}::text[])
-      order by due nulls last`,
-  ]);
+/** One open loan or accepted request on a book. Server only: names never go to the browser. */
+export interface Holder {
+  book_id: string;
+  name: string;
+  due: string | null;
+}
 
+/**
+ * Who has each of `books` (open loans, then accepted requests), soonest due
+ * first. `books` is an SQL array of book ids: a list passed in, or a
+ * subquery (wishlistHoldersQuery), so it can join another transaction.
+ */
+function holdersQuery(books: NeonQueryPromise<false, false>) {
+  return db()`
+    select l.book_id, coalesce(m.name, l.member_name, 'Someone') as name,
+           (l.due_at at time zone 'Asia/Kolkata')::date::text as due
+    from loans l left join members m on m.id = l.member_id
+    where l.returned_at is null and l.book_id = any(${books})
+    union all
+    select r.book_id, m.name, null as due
+    from requests r join members m on m.id = r.member_id
+    where r.status = 'accepted' and r.book_id = any(${books})
+    order by due nulls last`;
+}
+
+/**
+ * The holders of the books on one member's wishlist, as a statement for
+ * getAccountRecords' transaction (lib/account.ts), so /account needs no
+ * second trip to the database for the Wishlist tab.
+ */
+export function wishlistHoldersQuery(memberId: string) {
+  return holdersQuery(db()`array(select book_id from wishlist where member_id = ${memberId})`);
+}
+
+export async function getAvailability(ids: string[]): Promise<Record<string, BookAvailability>> {
+  const [copies, holders] = await Promise.all([copiesOf(), holdersQuery(db()`${ids}::text[]`)]);
+  return availabilityFrom(ids, holders as Holder[], copies);
+}
+
+/** Holders and copies made into availability, per book id. No database: the caller reads both. */
+export function availabilityFrom(
+  ids: string[],
+  holders: Holder[],
+  copies: Map<string, number>,
+): Record<string, BookAvailability> {
   const result: Record<string, BookAvailability> = {};
   for (const id of ids) {
-    const forBook = (holders as { book_id: string; name: string; due: string | null }[]).filter(
-      (h) => h.book_id === id,
-    );
+    const forBook = holders.filter((h) => h.book_id === id);
     const dues = forBook.map((h) => h.due).filter((d): d is string => Boolean(d));
     result[id] = {
       available: forBook.length < (copies.get(id) ?? 1),

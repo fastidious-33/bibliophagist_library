@@ -14,7 +14,7 @@ import { BROWSE_LINKS } from '@/lib/browse';
 import { ROOMS } from '@/lib/librarian';
 import AccountLink from '@/components/AccountLink';
 import { isAuthConfigured } from '@/lib/auth/server';
-import { ClockStrip } from '@/components/literary-clock';
+import ClockStrip from '@/components/literary-clock/ClockStrip';
 import ShareQr from '@/components/ShareQr';
 import QRCode from 'qrcode';
 

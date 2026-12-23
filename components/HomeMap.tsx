@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import SiteImage from '@/components/SiteImage';
 import { PIN_SPOTS, type MapPin } from '@/lib/home-map';
-import { PAINTINGS } from '@/lib/paintings';
+import type { Painting } from '@/lib/paintings';
 
 /**
  * The home page's Book Map: an old map of India with each city marked by
@@ -12,9 +12,10 @@ import { PAINTINGS } from '@/lib/paintings';
  * beside, as if circled on the paper. The rings draw themselves one after
  * another as the map scrolls into view, then the names appear. Each mark
  * opens that city's map. Without JavaScript, or with reduced motion, the
- * marks are simply there.
+ * marks are simply there. `map` is PAINTINGS.homeMap, passed in by the
+ * home page so the paintings table stays on the server.
  */
-export function HomeMap({ pins }: { pins: MapPin[] }) {
+export function HomeMap({ map, pins }: { map: Painting | null; pins: MapPin[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [armed, setArmed] = useState(false);
   const [shown, setShown] = useState(false);
@@ -40,7 +41,6 @@ export function HomeMap({ pins }: { pins: MapPin[] }) {
     };
   }, []);
 
-  const map = PAINTINGS.homeMap;
   if (!map) return null;
   const placed = pins.filter((p) => PIN_SPOTS[p.slug]);
 
