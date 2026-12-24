@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Entry } from '@/lib/sanity/content';
 import { PLAYABLE, musicLink, type Preview } from '@/lib/music-links';
 import RecordLabel from './RecordLabel';
@@ -15,8 +15,11 @@ import Gramophone from './Gramophone';
  * notes: the shelf, the playlist's name, date and comment, and the song
  * playing. The service's full player (the PLAYABLE services,
  * lib/music-links.ts) is folded away under "Hear the whole playlist" and
- * loads only when that's opened. Closes with ✕, Escape or a click outside;
- * focus goes back to the record it was opened from. Only the label turns:
+ * loads only when that's opened. The two take turns: a click inside Apple's
+ * player stops the preview, and Start folds Apple's player away (the only
+ * way to silence it from outside). Closes with ✕, Escape, a click outside
+ * or a double-tap on the card (phones leave little room outside); focus
+ * goes back to the record it was opened from. Only the label turns:
  * the grooves look the same at any angle, and the light on the record stays
  * put, as a lamp's would. Styles: globals.css, "Music room".
  */
@@ -25,6 +28,15 @@ export type Playing = { group: string; entry: Entry; colour: string };
 
 /** The preview song playing as the record opens (RecordShelf). */
 export type Sound = { preview: Preview; state: 'starting' | 'playing' | 'paused' | 'blocked' };
+
+/**
+ * Apple's player draws itself a few seconds after its frame loads, and the
+ * site can't see when: the waiting line stays this long after the load.
+ */
+const DRAW_MS = 5000;
+
+/** Two taps this close together close the pop-up. */
+const DOUBLE_TAP_MS = 350;
 
 function monthYear(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -38,19 +50,50 @@ export default function RecordPlayer({
   playing,
   sound,
   onToggle,
+  onStop,
   onClose,
 }: {
   playing: Playing | null;
   sound: Sound | null;
   onToggle: () => void;
+  /** Stops the preview (Apple's player is being used). */
+  onStop: () => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const embedRef = useRef<HTMLIFrameElement>(null);
   // Apple's full player, folded away until asked for; shut again for each record.
   const [fullFor, setFullFor] = useState<string | null>(null);
-  // Apple's player takes a couple of seconds to appear: say so until it has.
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  // Apple's player takes a few seconds to appear: say so until it has (DRAW_MS).
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const drawTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastTap = useRef(0);
+  useEffect(() => () => clearTimeout(drawTimer.current), []);
+
+  const fold = (url: string | null) => {
+    clearTimeout(drawTimer.current);
+    setReadyFor(null);
+    setFullFor(url);
+  };
+
+  // A click inside Apple's player moves focus into its frame, which blurs
+  // this window; the click itself can't be seen. Stop the preview then.
+  // Scrolling it doesn't move focus.
+  useEffect(() => {
+    if (!fullFor) return;
+    let check: ReturnType<typeof setTimeout>;
+    const onBlur = () => {
+      check = setTimeout(() => {
+        if (embedRef.current && document.activeElement === embedRef.current) onStop();
+      }, 0);
+    };
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      clearTimeout(check);
+    };
+  }, [fullFor, onStop]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -69,6 +112,25 @@ export default function RecordPlayer({
   const going = sound?.state === 'playing' || sound?.state === 'starting';
   const startLabel = sound ? (going ? 'Stop' : 'Start') : null;
 
+  // Start folds Apple's player away, which silences it.
+  const toggle = () => {
+    if (!going && fullFor) fold(null);
+    onToggle();
+  };
+
+  // A double-tap on the card closes it, except on its controls and Apple's player.
+  const onCardClick = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('button, a, .record-player-more')) return;
+    const now = e.timeStamp;
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      window.getSelection()?.removeAllRanges();
+      dialogRef.current?.close();
+    } else {
+      lastTap.current = now;
+    }
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -82,6 +144,7 @@ export default function RecordPlayer({
       {playing && (
         <div
           className={`record-player-card crate--${playing.colour}${sound && sound.state !== 'playing' ? ' is-quiet' : ''}`}
+          onClick={onCardClick}
         >
           <button
             type="button"
@@ -106,7 +169,7 @@ export default function RecordPlayer({
             cover={coverFor(playing.entry)?.src ?? null}
             playing={sound?.state === 'playing'}
             startLabel={startLabel}
-            onToggle={onToggle}
+            onToggle={toggle}
           />
 
           <div className="record-player-text">
@@ -140,19 +203,27 @@ export default function RecordPlayer({
               <details
                 className="record-player-more"
                 open={fullFor === playing.entry.url}
-                onToggle={(e) => setFullFor(e.currentTarget.open ? playing.entry.url : null)}
+                onToggle={(e) => {
+                  const url = e.currentTarget.open ? playing.entry.url : null;
+                  if (url !== fullFor) fold(url);
+                }}
               >
                 <summary>
                   {link.kind === 'song' ? 'Hear it on' : 'Hear the whole playlist on'} {link.service}
                 </summary>
-                {fullFor === playing.entry.url && loadedFor !== playing.entry.url && (
+                {fullFor === playing.entry.url && readyFor !== playing.entry.url && (
                   <p className="record-player-wait" role="status">
                     {link.service}&rsquo;s player takes a couple of seconds to appear&hellip;
                   </p>
                 )}
                 {fullFor === playing.entry.url && (
                   <iframe
-                    onLoad={() => setLoadedFor(playing.entry.url)}
+                    ref={embedRef}
+                    onLoad={() => {
+                      const url = playing.entry.url;
+                      clearTimeout(drawTimer.current);
+                      drawTimer.current = setTimeout(() => setReadyFor(url), DRAW_MS);
+                    }}
                     src={embed}
                     title={`${link.service} player: ${playing.entry.title}`}
                     className={`record-player-embed record-player-embed--${link.kind}`}

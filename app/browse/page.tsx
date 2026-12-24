@@ -21,8 +21,9 @@ export default function BrowsePage() {
       <p className="prose prose-lg">Every way into the library, starting with how to take a book home.</p>
 
       {/* Phones only: the pages under Browse, straight from the same list as
-          the cards below. */}
-      <PageIndex phoneOnly items={CARDS.map((link) => ({ href: link.href, label: link.title }))} />
+          the cards below, less a leading "The" ("Story of the Shelves",
+          "Book Map") to keep it narrow. */}
+      <PageIndex phoneOnly items={CARDS.map((link) => ({ href: link.href, label: link.title.replace(/^The /, '') }))} />
 
       <ul className="rooms">
         {CARDS.map((link) => (

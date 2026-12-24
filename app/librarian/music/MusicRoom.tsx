@@ -87,6 +87,9 @@ export default function MusicRoom({
     else a.play().catch(() => setSound({ ...sound, state: 'blocked' }));
   };
 
+  // Stopped from the pop-up when Apple's player is used, so the two never play at once.
+  const stop = () => audio.current?.pause();
+
   const open: Room['open'] = (e, group, entry, colour) => {
     // A new-tab or new-window click goes to the playlist as usual.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -115,7 +118,7 @@ export default function MusicRoom({
   return (
     <RoomContext.Provider value={{ pulled, open }}>
       {children}
-      <RecordPlayer playing={playing} sound={sound} onToggle={toggle} onClose={close} />
+      <RecordPlayer playing={playing} sound={sound} onToggle={toggle} onStop={stop} onClose={close} />
     </RoomContext.Provider>
   );
 }
