@@ -135,18 +135,36 @@ export default function SourcesPage() {
         </p>
 
         <h2 className="subhead">Type</h2>
+        <p>Every typeface here was made in India or for Indian scripts.</p>
         <ul>
           <li>
-            <Out href="https://velvetyne.fr/fonts/basteleur/">Basteleur</Out>, from Velvetyne (SIL Open Font License):
-            the titles.
+            <Out href="https://fonts.google.com/specimen/Yatra+One">Yatra One</Out>, by Catherine Leigh Schmidt after
+            Mumbai&rsquo;s hand-painted signs, from Google Fonts (
+            <Out href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</Out>):
+            the titles and buttons.
           </li>
           <li>
-            <Out href="https://www.fontshare.com/fonts/gambetta">Gambetta</Out>, from the Indian Type Foundry via
-            Fontshare (free font licence): the text.
+            <Out href="https://fonts.google.com/specimen/Eczar">Eczar</Out>, by Vaibhav Singh at Rosetta, from Google
+            Fonts (
+            <Out href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</Out>):
+            the headings, book titles and stamps.
           </li>
           <li>
-            <Out href="https://fonts.google.com/specimen/Pinyon+Script">Pinyon Script</Out>, from Google Fonts (SIL Open
-            Font License): the librarian&rsquo;s handwriting.
+            <Out href="https://www.fontshare.com/fonts/gambetta">Gambetta</Out>, by the Indian Type Foundry, from
+            Fontshare (ITF Free Font License 2.0): the text.
+          </li>
+          <li>
+            <Out href="https://fonts.google.com/specimen/Kalam">Kalam</Out>, by the Indian Type Foundry, from Google
+            Fonts (
+            <Out href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</Out>):
+            the librarian&rsquo;s handwriting.
+          </li>
+          <li>
+            <Out href="https://fonts.google.com/specimen/Tiro+Devanagari+Marathi">Tiro Devanagari Marathi</Out> and{' '}
+            <Out href="https://fonts.google.com/specimen/Tiro+Devanagari+Hindi">Hindi</Out>, by John Hudson, Fiona Ross
+            and Paul Hanslow at Tiro Typeworks, from Google Fonts (
+            <Out href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License 1.1</Out>):
+            the Marathi and Hindi.
           </li>
         </ul>
 

@@ -27,7 +27,7 @@ import Availability, { type BookAnswer } from './Availability';
  * sign in, with no request and no sign-in code loaded; the librarian sees
  * only the badge (lending happens at the desk).
  *
- * Under that, "Add to wishlist" for approved, active and paused members
+ * Beside the badge, "Save for later" (the wishlist) for approved, active and paused members
  * (not for books already theirs, asked for or waited on), and for the
  * librarian how many wishlists the book is on.
  *

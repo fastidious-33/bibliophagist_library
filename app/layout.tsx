@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/next';
 import Link from 'next/link';
 import ThemeToggle from '../components/ThemeToggle';
-import { basteleur, gambetta, pinyon } from '@/lib/fonts';
+import { eczar, gambetta, kalam, tiroHindi, tiroMarathi, yatra } from '@/lib/fonts';
 import PrimaryNav from '@/components/PrimaryNav';
 import FooterMap from '@/components/FooterMap';
 import { THEME_COLORS } from '@/lib/theme';
@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${basteleur.variable} ${gambetta.variable} ${pinyon.variable}`}
+      className={`${yatra.variable} ${eczar.variable} ${gambetta.variable} ${kalam.variable} ${tiroMarathi.variable} ${tiroHindi.variable}`}
     >
       <head>
         {/* Before the init script, so the script can find and correct it. */}

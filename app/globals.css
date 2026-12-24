@@ -9,16 +9,19 @@
    Dark (Herbarium): the same room at night under the lamp — dark pressed-
    leaf paper, ivory ink, ochre and moss.
 
-   Type roles (see lib/fonts.ts):
-     display  Basteleur Moonlight (300) — wordmark, page titles, ≥1.4rem
-     stamp    Basteleur Bold (700)      — dates, statuses, error stamps, figures
-     accent   Pinyon Script             — the librarian's marginalia only
-     heading  Gambetta 700              — card titles, anything ≤1.15rem
-     body     Gambetta 400 / italic     — prose, blurbs, attributions
+   Type roles (see lib/fonts.ts; chosen 2026-12-24, Indian-designed faces):
+     display  Yatra One (400)           — wordmark, page and home titles, buttons
+     stamp    Eczar 700                 — dates, statuses, error stamps, figures
+     accent   Kalam                     — the librarian's hand: card titles,
+                                          the slip's heading and signature
+     heading  Eczar 500–700             — subheads, book titles, first letters
+     body     Gambetta 400 / italic     — prose, blurbs, the librarian's notes
      label    Gambetta, tabular figures — call numbers, labels, controls
+   Marathi falls through to Tiro Devanagari Marathi in every role but the
+   accent (Kalam has its own Devanagari); Hindi uses Tiro Devanagari Hindi.
 
-   Weights are 300/400/700 only. Every face ships those as real cuts, so
-   nothing is ever synthesised.
+   Yatra One has one weight (400) and is never asked for another, so it is
+   never synthesised; Eczar and Gambetta are variable, Kalam ships 400/700.
    ========================================================================== */
 
 :root {
@@ -60,12 +63,12 @@
   --dim: 0.7;
   --rule: 0.3;
 
-  --font-display: var(--font-basteleur), Georgia, serif;
-  --font-stamp: var(--font-basteleur), Georgia, serif;
-  --font-accent: var(--font-pinyon), var(--font-basteleur), cursive;
-  --font-heading: var(--font-gambetta), Georgia, serif;
-  --font-body: var(--font-gambetta), Georgia, serif;
-  --font-label: var(--font-gambetta), Georgia, serif;
+  --font-display: var(--font-yatra), var(--font-tiro-mr), Georgia, serif;
+  --font-stamp: var(--font-eczar), var(--font-tiro-mr), Georgia, serif;
+  --font-accent: var(--font-kalam), cursive;
+  --font-heading: var(--font-eczar), var(--font-tiro-mr), Georgia, serif;
+  --font-body: var(--font-gambetta), var(--font-tiro-mr), Georgia, serif;
+  --font-label: var(--font-gambetta), var(--font-tiro-mr), Georgia, serif;
 
   /* Type scale, ~1.2 ratio on a 17px body. */
   --step--2: 0.72rem;
@@ -195,21 +198,24 @@ mark {
 }
 
 /* ---------- Type roles as reusable pieces ----------
-   Display is always weight 300 (Moonlight). Without this, an h1/h2's
-   default bold would silently pick Basteleur Bold — the stamp face. */
+   Display is always weight 400, Yatra One's only weight. Without this, an
+   h1/h2's default bold would be synthesised. */
 
 .vision-title,
 .section-heading h1,
 .section-heading h2,
-.book-detail-title,
 .not-found-title {
   font-family: var(--font-display);
-  font-weight: 300;
+  font-weight: 400;
   color: var(--ink);
   letter-spacing: 0.005em;
-  /* Moonlight's default A and E are uncial and read as lowercase at the
-     start of a heading; ss01 swaps in conventional capitals. */
-  font-feature-settings: 'ss01';
+}
+
+/* A book's own title is a heading, not a sign: Eczar, medium. */
+.book-detail-title {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .stamp-card .stamp-date,
@@ -218,18 +224,6 @@ mark {
 .status-stamp {
   font-family: var(--font-stamp);
   font-weight: 700;
-}
-
-/* Hairline faces thin out on dark paper. A whisper of stroke puts back
-   what the light-on-dark rendering takes away. */
-[data-theme='dark'] .vision-title,
-[data-theme='dark'] .section-heading h1,
-[data-theme='dark'] .section-heading h2,
-[data-theme='dark'] .book-detail-title,
-[data-theme='dark'] .not-found-title,
-[data-theme='dark'] .member-title,
-[data-theme='dark'] .brand {
-  -webkit-text-stroke: 0.012em currentColor;
 }
 
 /* ---------- Dark mode toggle ---------- */
@@ -377,12 +371,11 @@ mark {
 
 .brand {
   font-family: var(--font-display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: clamp(1.35rem, 3.2vw, 1.75rem);
   line-height: 1.15;
   color: var(--ink);
   text-decoration: none;
-  font-feature-settings: 'ss01';
 }
 
 .primary-nav {
@@ -651,11 +644,10 @@ mark {
   margin: 0 0 0.6rem;
   text-align: center;
   font-family: var(--font-display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: var(--step-2);
   color: var(--ink);
   letter-spacing: 0.005em;
-  font-feature-settings: 'ss01';
 }
 
 .home-line {
@@ -888,12 +880,14 @@ mark {
 
 /* ---------- Buttons and links ---------- */
 
-/* Buttons say what happens, so they're set as words (Gambetta), not as
-   labels (mono). */
+/* Buttons are the library's small signs: Yatra One, like the page titles,
+   at its one weight and a size up, since brush lettering needs room. The
+   desk's buttons (below) stay in Gambetta: small, packed, used all day. */
 .btn {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
   line-height: 1.2;
   text-decoration: none;
   padding: 0.75rem 1.35rem;
@@ -929,6 +923,16 @@ mark {
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.9rem;
+}
+
+/* The desk's buttons (/desk and its inbox): words, in Gambetta bold, at the
+   size buttons had before the signs (the desk's tables set theirs smaller,
+   later in this file). */
+.desk-frame .btn {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: normal;
 }
 
 .read-link {
@@ -1022,8 +1026,10 @@ mark {
   }
 }
 
+/* Smaller than --step-4: Yatra One is far heavier than the hairline face
+   this size was set for, and the title sits beside a painting. */
 .vision-title {
-  font-size: var(--step-4);
+  font-size: clamp(1.9rem, 4.3vw, 2.7rem);
   line-height: 1.08;
   margin: 0 0 0.6rem;
 }
@@ -3269,13 +3275,13 @@ mark {
   border-color: var(--stamp);
 }
 
+/* A label pinned to the painting, in the librarian's hand. */
 .tab-card-title {
-  font-family: var(--font-display);
-  font-weight: 300;
+  font-family: var(--font-accent);
+  font-weight: 400;
   font-size: var(--step-1);
   line-height: 1.2;
   color: var(--ink);
-  font-feature-settings: 'ss01';
 }
 
 .tab-card:hover .tab-card-title {
@@ -4694,10 +4700,11 @@ mark {
   opacity: 0.75;
 }
 
+/* Tiro Devanagari Hindi has one weight: 400, so it isn't given a fake bold. */
 .ilc-head [lang='hi'] {
-  font-family: 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Mangal', sans-serif;
+  font-family: var(--font-tiro-hi), 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Mangal', sans-serif;
   font-size: 0.66rem;
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: 0;
 }
 
@@ -4796,8 +4803,10 @@ mark {
   overflow-wrap: anywhere;
   color: #1f3a5f;
   font-family: var(--font-heading);
-  font-size: clamp(1.05rem, 7.5cqi, 1.4rem);
-  font-weight: 700;
+  /* Eczar runs wider than the Gambetta this was sized for: semibold and a
+     smaller ceiling keep long names clear of the postmark. */
+  font-size: clamp(1rem, 7cqi, 1.25rem);
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -4835,7 +4844,7 @@ mark {
 }
 
 .postcard-head [lang='hi'] {
-  font-family: 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Mangal', sans-serif;
+  font-family: var(--font-tiro-hi), 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Mangal', sans-serif;
   font-size: 0.75rem;
   letter-spacing: 0;
 }
@@ -5562,8 +5571,8 @@ mark {
   margin-top: 2.25rem;
 }
 
-/* Sub-heading tier: page title → section h2 (both Basteleur) → subhead
-   (Gambetta Bold) → label (mono). Anything that introduces content is a
+/* Sub-heading tier: page title → section h2 (both Yatra One) → subhead
+   (Eczar Bold) → label (Gambetta). Anything that introduces content is a
    subhead; mono caps are kept for true labels. */
 .subhead {
   font-family: var(--font-heading);
@@ -6186,7 +6195,8 @@ mark {
 .place-page-note::first-letter {
   float: left;
   margin: 0.08em 0.1em 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
+  font-weight: 500;
   font-size: 3.3em;
   line-height: 0.85;
   color: var(--kind);
@@ -8615,11 +8625,10 @@ mark {
 
 .member-title {
   font-family: var(--font-display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: clamp(1.5rem, 3.4vw, 2rem);
   line-height: 1.2;
   letter-spacing: 0.005em;
-  font-feature-settings: 'ss01';
   color: var(--ink);
   margin: 0.45rem 0 0.8rem;
   overflow-wrap: anywhere;
@@ -9443,8 +9452,7 @@ mark {
 .desk-side-title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 300;
-  font-feature-settings: 'ss01';
+  font-weight: 400;
   font-size: var(--step-2);
   line-height: 1.1;
   color: var(--ink);
@@ -9856,8 +9864,7 @@ mark {
 .inbox-rest-line {
   margin: 0.3rem 0 0;
   font-family: var(--font-display);
-  font-weight: 300;
-  font-feature-settings: 'ss01';
+  font-weight: 400;
   font-size: var(--step-2);
   line-height: 1.25;
   color: var(--stamp);
@@ -9866,8 +9873,7 @@ mark {
 .inbox-header-title {
   margin: 0.15rem 0 0;
   font-family: var(--font-display);
-  font-weight: 300;
-  font-feature-settings: 'ss01';
+  font-weight: 400;
   font-size: var(--step-3);
   line-height: 1.1;
   color: var(--ink);
@@ -11607,7 +11613,7 @@ mark {
   margin: 0 0 0.5rem;
 }
 
-/* Notes stay in Gambetta italic — a script past one line is hard to read. */
+/* Notes stay in Gambetta italic — handwriting past one line is hard to read. */
 .librarian-slip-notes {
   font-style: italic;
   font-size: 1.05rem;
@@ -13053,7 +13059,8 @@ summary {
 .clock-page-text::first-letter {
   float: left;
   margin: 0.06em 0.1em 0 0;
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
+  font-weight: 500;
   font-size: 3.3em;
   line-height: 0.85;
   color: var(--stamp);

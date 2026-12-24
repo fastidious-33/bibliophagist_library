@@ -677,7 +677,7 @@ function WishlistTab({
         Wishlist
       </h2>
       {list.length === 0 ? (
-        <p className="account-empty">Nothing saved yet. &ldquo;Add to wishlist&rdquo; on any book&rsquo;s page.</p>
+        <p className="account-empty">Nothing saved yet. &ldquo;Save for later&rdquo; on any book&rsquo;s page.</p>
       ) : (
         <ul className="account-list wishlist">
           {list.map((w) => {

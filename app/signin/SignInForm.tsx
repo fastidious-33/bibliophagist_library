@@ -43,7 +43,8 @@ const WATCH_MS = 15 * 60_000;
  * when this tab is looked at again, and every few seconds while it's
  * visible, for up to 15 minutes. A full page load, so the header and
  * everything else arrive signed in. (A link opened in Gmail's own browser
- * on a phone has separate cookies; there this tab can't see the sign-in.) * The link's own tab lands on /account/signed-in, which says it can be
+ * on a phone has separate cookies; there this tab can't see the sign-in.)
+ * The link's own tab lands on /account/signed-in, which says it can be
  * closed.
  */
 function WaitForSignIn({ next }: { next: SignInDestination }) {
