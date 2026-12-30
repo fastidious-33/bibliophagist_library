@@ -692,6 +692,7 @@ function GenreBubbles({
     responsive: true,
     maintainAspectRatio: false,
     animation,
+    animations: { colors: false },
     onClick: (_e, elements) => {
       const row = byPoint[elements[0]?.index ?? -1];
       if (row) onOpen(row.genre);
@@ -802,6 +803,7 @@ function GenreBooks({ genre, genrePoints, onBack }: { genre: string; genrePoints
     responsive: true,
     maintainAspectRatio: false,
     animation,
+    animations: { colors: false },
     // Every dot under the finger, not just one, so a tap on a clump lists
     // the books in it.
     interaction: { mode: 'point', intersect: true },

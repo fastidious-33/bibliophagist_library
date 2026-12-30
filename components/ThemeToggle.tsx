@@ -5,6 +5,18 @@ import { applyThemeColor } from '@/lib/theme';
 
 const STORAGE_KEY = 'bibliophagist-theme';
 
+function withoutTransitions(change: () => void) {
+  const style = document.createElement('style');
+  style.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.appendChild(style);
+
+  change();
+
+  // Force the new colours to apply while transitions are still off
+  void window.getComputedStyle(document.body).opacity;
+  requestAnimationFrame(() => style.remove());
+}
+
 export default function ThemeToggle() {
   // Starts as null so the button doesn't show (or announce) the wrong
   // label before we know which theme is actually active.
@@ -37,8 +49,16 @@ export default function ThemeToggle() {
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    applyThemeColor(next);
+    const apply = () =>
+      withoutTransitions(() => {
+      document.documentElement.setAttribute('data-theme', next);
+      applyThemeColor(next);
+    });
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
