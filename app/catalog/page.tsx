@@ -83,7 +83,7 @@ export default async function CatalogPage({
 
       <div className="subsection catalog-results" id="catalog-results">
         <Suspense fallback={<p className="catalog-count">Loading…</p>}>
-          <CatalogBrowser initialData={initialData} />
+          <CatalogBrowser initialData={initialData} initialSearch={usp.toString()} />
         </Suspense>
       </div>
 

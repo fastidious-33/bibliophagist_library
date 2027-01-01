@@ -17,6 +17,14 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// The same search can be written differently (page=1, parameter order)
+function canonical(search: string) {
+  const sp = new URLSearchParams(search);
+  if (sp.get('page') === '1') sp.delete('page');
+  sp.sort();
+  return sp.toString();
+}
+
 /**
  * Wraps whichever tokens the search says matched. Built from the plain text
  * plus a token list rather than a pre-marked HTML snippet, so nothing from
@@ -36,7 +44,13 @@ function Highlighted({ text, tokens }: { text: string; tokens?: string[] }) {
   return <>{parts.map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part))}</>;
 }
 
-export default function CatalogBrowser({ initialData }: { initialData: BooksSearchResponse }) {
+export default function CatalogBrowser({
+  initialData,
+  initialSearch,
+}: {
+  initialData: BooksSearchResponse;
+  initialSearch: string;
+}) {
   const { state, search, setPage, setQuery, setMulti, setSort, clearAll, hasActiveFilters } = useCatalogUrl();
 
   const [data, setData] = useState<BooksSearchResponse>(initialData);
@@ -66,25 +80,18 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
   }, [queryInput, state.q, setQuery]);
 
   const abortRef = useRef<AbortController | null>(null);
-  const isFirstRender = useRef(true);
-
-  /**
-   * One effect, one dependency: the URL's query string. Because all state
-   * now lives in the URL, this replaces the previous pair of effects and
-   * the skipNextFilterReset flag they needed to avoid looping. Page resets
-   * happen inside the setters, not here.
-   *
-   * No debounce — the text input debounces before it writes to the URL, so
-   * by the time we get here every change is a deliberate one. Clicking a
-   * page or ticking a filter used to sit through 300ms of nothing.
-   */
+  // Which search the results on screen belong to
+  const shownSearch = useRef(initialSearch);
+  
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false; // SSR already rendered this exact state
+    abortRef.current?.abort();
+    // The results on screen already match the URL
+    if (canonical(search) === canonical(shownSearch.current)) {
+      setLoading(false);
+      setError(null);
       return;
     }
 
-    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -100,6 +107,7 @@ export default function CatalogBrowser({ initialData }: { initialData: BooksSear
         return res.json() as Promise<BooksSearchResponse>;
       })
       .then((result) => {
+        shownSearch.current = search;
         setData(result);
         setLoading(false);
       })
