@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { applyThemeColor } from '@/lib/theme';
 
 const STORAGE_KEY = 'bibliophagist-theme';
@@ -22,7 +22,7 @@ export default function ThemeToggle() {
   // label before we know which theme is actually active.
   const [theme, setTheme] = useState<'light' | 'dark' | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let current = document.documentElement.getAttribute('data-theme');
 
     if (!current) {
@@ -35,12 +35,8 @@ export default function ThemeToggle() {
       }
     }
 
-    // This route (and specifically the not-found/error shell) doesn't
-    // always execute the blocking theme-init <script> the way normal
-    // pages do, so this effect re-checks and corrects the theme
-    // client-side after mount. A lazy useState initializer alone isn't
-    // reliable here across all routes, so we deliberately keep this as
-    // an effect-driven sync rather than a pure render-phase computation.
+    // Restores the theme before paint if React has re-rendered
+    // the page and removed data-theme (e.g. after a hydration error).
     const resolved = current === 'dark' ? 'dark' : 'light';
     applyThemeColor(resolved);
     // eslint-disable-next-line react-hooks/set-state-in-effect
