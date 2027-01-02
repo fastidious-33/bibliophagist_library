@@ -20,7 +20,7 @@ import { useLiteraryClock } from './useLiteraryClock';
  * the typing. With "reduce motion" on, the quote appears whole.
  */
 export default function ClockStrip({ hideOn = [] }: { hideOn?: string[] }) {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
   // On Vercel, the server can see the home page as "/index"
   const pathname = rawPathname === '/index' ? '/' : rawPathname;
   const hidden = hideOn.some((p) => (p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`)));
