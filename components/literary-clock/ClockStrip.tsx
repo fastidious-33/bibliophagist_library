@@ -21,6 +21,8 @@ import { useLiteraryClock } from './useLiteraryClock';
  */
 export default function ClockStrip({ hideOn = [] }: { hideOn?: string[] }) {
   const pathname = usePathname();
+  // On Vercel, the server can see the home page as "/index"
+  const pathname = rawPathname === '/index' ? '/' : rawPathname;
   const hidden = hideOn.some((p) => (p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`)));
   // The strip mounts afresh each time it's shown, so it starts watching for
   // the screen then (left mounted while hidden, it had no element to watch,
